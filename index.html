@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es" data-tema="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>estereoscopIA</title>
+  <meta name="description" content="Catálogos abiertos de objetos 3D vistos en estéreo: plano, paralelo, cruzado y anaglifo.">
+  <link rel="icon" href="img/logo/favicon-A.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/base.css">
+  <script type="importmap">
+    {"imports":{"three":"./vendor/three/build/three.module.js"}}
+  </script>
+</head>
+<body>
+  <a class="saltar" href="#vista">Saltar al contenido</a>
+
+  <header id="cabecera" class="cabecera">
+    <a class="marca" href="#/portal">estereoscop<span class="ia">IA</span></a>
+    <nav id="nav" aria-label="Secciones"></nav>
+    <div class="herramientas">
+      <div id="selector-modo" role="radiogroup" aria-label="Modo estéreo"></div>
+      <select id="tema" aria-label="Tema">
+        <option value="auto">◐ auto</option>
+        <option value="claro">☀ claro</option>
+        <option value="oscuro">☾ oscuro</option>
+      </select>
+      <select id="idioma" aria-label="Idioma">
+        <option value="es">ES</option>
+        <option value="en">EN</option>
+      </select>
+    </div>
+  </header>
+
+  <main id="vista" tabindex="-1">
+    <noscript>Este sitio necesita JavaScript para mostrar los poemas en estéreo y el visor 3D.</noscript>
+  </main>
+
+  <footer id="pie"></footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "version": "F1",
+  "fecha": "6/12/2026",
+  "resumen": "Visor web (Vite + TypeScript + three.js 0.187) que arma su selector desde un catálogo de 13 objetos de fuentes abiertas, cada uno con su ficha de autor, licencia y fuente. Se gira y se hace zoom en vivo, y las reglas estéreo se recalculan en cada cambio de vista: disparidad máxima 2,4 % y convergencia 0,4 % por delante del punto más cercano.",
+  "abrir": "visor/index.html",
+  "hecho": [
+    "Modos mono, cruzado, paralelo, rojo/cian y verde/magenta; los anaglifos usan matrices de Dubois en RGB lineal, después de tone mapping AgX y sRGB.",
+    "Ficha de cada objeto con OBJETO, AUTOR, LICENCIA (con enlace), VISTA, ESTÉREO, LUZ y FUENTE («bajar original»).",
+    "Interfaz dibujada en estéreo en tres niveles de profundidad: título −0,71 %, valores −0,36 % y etiquetas en el plano de la pantalla.",
+    "Impresión por mosaicos (pantalla 1920 × 1200 o A4 a 300 dpi), con placa en estéreo; no imprime si falta el autor o la licencia.",
+    "Exportar la vista a JSON para renderizarla en Blender con Cycles y componer el par cruzado y el anaglifo.",
+    "Pruebas: Vitest 10 de 10; Playwright con 17 capturas en escritorio, celular vertical y celular horizontal.",
+    "Versión de un solo archivo HTML, con solo el catálogo libre (CC0, dominio público, CC BY y CC BY-SA), que abre sin servidor."
+  ],
+  "falta": [
+    "Sombra en Blender: desde vistas muy distintas a la original se ven los bordes del piso de sombra, que es finito.",
+    "Luz: la del visor es una aproximación WebGL de la de Cycles, sin sombras proyectadas.",
+    "Celular vertical en cruzado o paralelo: cada ojo mide unos 195 px y el objeto queda chico; el visor sugiere girar el teléfono.",
+    "Rendimiento de impresión (render targets por tamaño de mosaico) y una capa accesible con botones reales.",
+    "Publicar en la web: pide un repositorio público o GitHub Pages. No se publicó."
+  ],
+  "mediciones": [
+    { "que": "Interfaz, título (escritorio / celular vertical / celular horizontal)", "medido": "−0,705 / −0,725 / −0,710 %", "esperado": "−0,71 %" },
+    { "que": "Interfaz, valores", "medido": "−0,371 / −0,345 / −0,357 %", "esperado": "−0,36 %" },
+    { "que": "Interfaz, etiquetas", "medido": "0,000 %", "esperado": "0 %" },
+    { "que": "Impresión en cruzado, disparidad del modelo (SGBM p0,5 / p50 / p99,5)", "medido": "0,29 / 1,04 / 2,29 %", "esperado": "0 a 2,4 %" },
+    { "que": "Impresión, desvío vertical SIFT (mediana / p95)", "medido": "0,02 / 1,13 px", "esperado": "≈ 0" },
+    { "que": "Vista exportada: Blender frente al visor (SGBM p0,5 / p50 / p99,5)", "medido": "0,50 / 1,21 / 2,30 frente a 0,59 / 1,22 / 2,29 %", "esperado": "iguales" }
+  ],
+  "fuente": "Mediciones sobre el Observatorio Chandra, del resumen de la fase F1 del visor (6/12/2026)."
+}

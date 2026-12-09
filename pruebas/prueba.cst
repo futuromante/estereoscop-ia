@@ -1,0 +1,10 @@
+constelacion 0.1
+# Prueba neutra para el lector mínimo de <estereo-vista> (no es un poema).
+nodo poema clase=poema
+nodo v1 en=poema clase=verso texto="dos ojos"
+nodo v2 en=poema clase=verso
+nodo p1 en=v2 clase=palabra escalera=0.35
+nodo l1 en=p1 clase=letra texto="u"
+nodo l2 en=p1 clase=letra texto="n"
+nodo l3 en=p1 clase=letra texto="a"
+nodo v3 en=poema clase=verso texto="imagen" z=-0.8

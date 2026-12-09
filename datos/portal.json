@@ -1,0 +1,90 @@
+{
+  "frase": "Catálogos abiertos de objetos 3D —telescopios, moléculas, fósiles, montañas— vistos con los dos ojos, como se miraban las viejas tarjetas estereoscópicas. Elegí cómo querés mirar y entrá.",
+  "objeto": {
+    "src": "modelos/observatorio_chandra.glb",
+    "poster": "img/portal/chandra-mono.jpg",
+    "alt": "Modelo 3D del Observatorio de rayos X Chandra, girando lentamente",
+    "titulo": "Observatorio de rayos X Chandra",
+    "credito": "Crédito declarado: NASA/CXC/SAO/A. Jubett et al.; NGST; J. Doroshenko. Smithsonian Astrophysical Observatory / Smithsonian Open Access. Copia reducida.",
+    "licencia": "CC0 1.0",
+    "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "fuente_url": "https://3d-api.si.edu/voyager/3d_package:571330ee-71f5-4f81-b09e-ebb1ff0236d0",
+    "aviso": "El CC0 cubre solo el copyright del modelo digital y no autoriza a usar logos ni marcas. Sin afiliación con la NASA ni con el Smithsonian: ninguno de los dos respalda este sitio."
+  },
+  "puertas": [
+    {
+      "ruta": "mi-acercamiento",
+      "titulo": "Mi acercamiento a la estereoscopía",
+      "texto": "Una casa en Bahía Blanca, las diapositivas dobles de la familia y la cámara Stereo COLORIST III: cómo empezó todo."
+    },
+    {
+      "ruta": "visor",
+      "titulo": "Visor 3D",
+      "texto": "Trece objetos de catálogos abiertos para girar y mirar en plano, paralelo, cruzado o anaglifo."
+    },
+    {
+      "ruta": "visores",
+      "titulo": "Visores y soportes",
+      "texto": "Una cronología de visores y 25 familias de soportes, del daguerrotipo a las monturas de diapositivas, con sus fuentes."
+    },
+    {
+      "ruta": "por-que",
+      "titulo": "Por qué",
+      "texto": "Por qué juntar catálogos 3D abiertos y acercarlos al público en estéreo."
+    },
+    {
+      "ruta": "como-se-hizo",
+      "titulo": "Cómo se hizo",
+      "texto": "Crónica técnica del visor: cámaras off-axis, disparidad medida y anaglifos de Dubois."
+    },
+    {
+      "ruta": "editor",
+      "titulo": "Editor",
+      "texto": "Poemas-objeto en estéreo, letra por letra."
+    },
+    {
+      "ruta": "bibliografia",
+      "titulo": "Bibliografía",
+      "texto": "Las fuentes verificadas que sostienen el sitio, en formato APA 7."
+    }
+  ],
+  "como_veo": [
+    {
+      "modo": "mono",
+      "titulo": "Plano",
+      "pasos": [
+        "Es la vista de siempre, sin relieve: sirve para leer y para quien prefiere no forzar la vista.",
+        "Podés cambiar de modo cuando quieras con los botones de arriba; el sitio recuerda tu elección."
+      ]
+    },
+    {
+      "modo": "paralelo",
+      "titulo": "Paralelo (sin lentes)",
+      "pasos": [
+        "Ubicate a unos 40 cm de la pantalla, con la cabeza derecha.",
+        "Mirá «a través» de la pantalla, como si miraras algo lejano: el ojo izquierdo va a la imagen izquierda y el derecho a la derecha.",
+        "Vas a ver cuatro imágenes borrosas; dejá que las dos del medio se junten en una sola, con relieve.",
+        "Es más fácil si cada imagen mide menos de unos 6 cm de ancho: achicá la ventana si hace falta."
+      ]
+    },
+    {
+      "modo": "cruzado",
+      "titulo": "Cruzado (sin lentes)",
+      "pasos": [
+        "Poné un dedo entre tus ojos y la pantalla y miralo a él.",
+        "Detrás del dedo aparecen tres imágenes; acercá o alejá el dedo hasta que la del medio quede nítida.",
+        "Sacá el dedo sin mover la mirada: la imagen del medio se ve en relieve.",
+        "Si cansa, pará y descansá: nunca fuerces la vista."
+      ]
+    },
+    {
+      "modo": "anaglifo",
+      "titulo": "Anaglifo (lentes rojo-cian)",
+      "pasos": [
+        "Ponete lentes rojo-cian con el filtro ROJO en el ojo IZQUIERDO.",
+        "Mirá la pantalla de frente, con buen brillo.",
+        "Si ves contornos dobles («fantasmas»), alejate un poco o bajá el brillo."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba: <estereo-vista></estereo-vista></title>
+<script type="importmap">
+  {"imports":{"three":"../vendor/three/build/three.module.js"}}
+</script>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; padding: 1rem; background: #121315; color: #e8e5de; margin: 0; }
+  h2 { margin-top: 0; font-size: 1.2rem; }
+  .modo { margin-bottom: 1rem; }
+  .modo button { margin-right: 0.5rem; padding: 0.4rem 0.8rem; cursor: pointer; background: transparent; border: 1px solid #555; color: #e8e5de; }
+  .modo button:hover { border-color: #0097a7; }
+  .instancias { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); margin-bottom: 1rem; }
+  estereo-vista { border: 1px solid #555; background: #121315; display: block; }
+  #estado { margin-top: 1rem; font-family: monospace; font-size: 0.9rem; background: #1b1c1f; border: 1px solid #2b2c30; padding: 0.5rem; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <h2>Prueba de <code>&lt;estereo-vista&gt;</code></h2>
+  <div class="modo">
+    <label style="margin-right:0.5rem;">Modo:</label>
+    <div id="selector"></div>
+    <p style="font-size:0.9rem; color:#a39f96; margin:0.4rem 0 0;">Soporta <code>?modo=cruzado</code> en la URL.</p>
+  </div>
+  <div class="instancias">
+    <estereo-vista tipo="modelo" src="../modelos/observatorio_chandra.glb" alt="Observatorio de rayos X Chandra" girar style="--ev-aspecto: 16/9;"></estereo-vista>
+    <estereo-vista tipo="curva" alt="Hélice cónica" style="--ev-aspecto: 16/9;"></estereo-vista>
+    <estereo-vista tipo="texto" texto="estereoscopIA" alt="estereoscopIA" style="font: 600 3rem/1 Georgia, serif; --ev-aspecto: 16/9;"></estereo-vista>
+    <estereo-vista tipo="cst" src="prueba.cst" alt="Constelación de prueba: dos ojos, una imagen" elevacion="0" azimut="25" style="--ev-aspecto: 16/9; font-family: Georgia, serif;"></estereo-vista>
+  </div>
+  <div id="estado">--</div>
+  <script type="module">
+    import { MODOS, fijarModo } from '../js/estereo/modo.js';
+    import '../js/estereo/estereo-vista.js';
+
+    const params = new URLSearchParams(location.search);
+    const modoUrl = params.get('modo');
+    if (MODOS.includes(modoUrl)) fijarModo(modoUrl);
+
+    const selector = document.getElementById('selector');
+    for (const m of MODOS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = m;
+      b.addEventListener('click', () => fijarModo(m));
+      selector.appendChild(b);
+    }
+
+    const elementos = Array.from(document.querySelectorAll('estereo-vista'));
+    let lista = false;
+    function actualizar() {
+      const vals = elementos.map((el) => el.dataset.estado);
+      window.__estados = vals;
+      if (!lista && vals.length === elementos.length && vals.every((v) => v === 'listo' || v === '2d' || v === 'error')) {
+        window.__pruebaLista = true;
+        lista = true;
+      }
+      document.getElementById('estado').textContent = JSON.stringify(vals) + '  __pruebaLista=' + window.__pruebaLista;
+    }
+    for (const el of elementos) {
+      el.addEventListener('estereo-vista:listo', () => actualizar());
+    }
+    const curvaEl = document.querySelector('estereo-vista[tipo="curva"]');
+    if (curvaEl) {
+      curvaEl.curva = (t) => [
+        Math.cos(12 * Math.PI * t) * (1 - t),
+        Math.sin(12 * Math.PI * t) * (1 - t),
+        t * 1.5
+      ];
+    }
+    actualizar();
+    setInterval(actualizar, 300);
+  </script>
+</body>
+</html>

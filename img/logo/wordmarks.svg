@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700">
+  <g>
+    <g transform="translate(45 160) scale(1.15)">
+      <g style="isolation:isolate">
+        <circle cx="60" cy="50" r="40" fill="#D7262E"/>
+        <circle cx="100" cy="50" r="40" fill="#00A3C4" style="mix-blend-mode:multiply"/>
+      </g>
+    </g>
+    <text x="250" y="250" font-family="serif" font-size="112"><tspan fill="#000000">estereoscop</tspan><tspan fill="#8A2B2B">IA</tspan></text>
+    <text x="250" y="292" fill="#777777" font-family="serif" font-size="24">propuesta de wordmark</text>
+  </g>
+  <g>
+    <g transform="translate(45 415) scale(1.15)">
+      <g style="isolation:isolate">
+        <circle cx="60" cy="50" r="40" fill="#D7262E"/>
+        <circle cx="100" cy="50" r="40" fill="#00A3C4" style="mix-blend-mode:multiply"/>
+      </g>
+    </g>
+    <text x="250" y="505" font-family="serif" font-size="112"><tspan fill="#000000">estereoscop-</tspan><tspan fill="#8A2B2B">IA</tspan></text>
+    <text x="250" y="547" fill="#777777" font-family="serif" font-size="24">propuesta de wordmark</text>
+  </g>
+</svg>

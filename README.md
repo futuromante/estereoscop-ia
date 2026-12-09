@@ -1,0 +1,57 @@
+# estereoscopIA
+
+**Site:** https://futuromante.github.io/estereoscop-ia/
+
+Open catalogs of 3D objects (telescopes, molecules, fossils, mountains) seen with both eyes, the way old stereoscopic cards were viewed. Every object can be viewed flat, in parallel view, in cross-eyed view, or as a red-cyan anaglyph (red on the left eye).
+
+*The site is in Spanish, with the interface also in English. En castellano: ver [LEEME.md](LEEME.md).*
+
+## What it is for
+
+A huge number of three-dimensional objects have been digitized and released under open licenses by museums, space agencies and scientific archives, but they are almost always viewed on a flat screen. estereoscopIA gathers them and brings them to the public in stereo, using artificial intelligence to help write and review the code that makes that work repeatable: reading each format, normalizing size and orientation, computing eye separation and depth, and building the stereo pair.
+
+It is a personal project by Gabriel Alejandro Chapunov. It began in his work as coordinator of the Space and Nuclear Studies Group (GEEyN) of the Institute of International Relations (IRI-UNLP), as a tool for teaching space technology and astronomy with real objects. It is not an official publication of IRI-UNLP.
+
+## What is on the site
+
+- **Portal**: the Chandra X-ray Observatory (Smithsonian Open Access, CC0) in stereo, and the viewing-mode selector that applies to the whole site.
+- **Mi acercamiento a la estereoscopía** (My path to stereoscopy): the family story behind the project, with Enrique Chapunov, Betty Kerlleñevich and the Stereo COLORIST III camera, with sources.
+- **Visor 3D** (3D viewer): thirteen objects from open catalogs to rotate and view in all four modes, each with its author, license and source.
+- **Visores y soportes** (Viewers and media): a timeline of viewers and 25 families of stereoscopic media, from the daguerreotype to slide mounts.
+- **Editor**: object-poems in stereo, letter by letter (the CONSTELACIÓN workshop).
+- **Cómo se hizo** (How it was made) and **Por qué** (Why): the technical chronicle of the viewer and the reason for the project.
+- **Bibliografía** (Bibliography): the site's references.
+
+## Repository contents
+
+| Folder or file | What it is |
+|---|---|
+| `index.html`, `js/`, `css/` | The site: native ES modules, no build step, hash routing. |
+| `js/estereo/` | The `<estereo-vista>` web component and the stereo logic (parallel off-axis cameras, Dubois anaglyph). |
+| `contenido/es/` | Long texts in Markdown (Spanish). |
+| `datos/` | Portal, viewer and bibliography data (JSON). |
+| `visor/` | The 3D viewer as a single file. |
+| `editor/` | The CONSTELACIÓN editor as a single file. |
+| `modelos/`, `img/` | The Chandra model, logos and site images. |
+| `vendor/three/`, `fuentes/` | three.js and the fonts, with their licenses. |
+| `pruebas/` | Test page for the `<estereo-vista>` component. |
+
+## Run it locally
+
+```bash
+python3 -m http.server 8000     # in this folder
+# open http://localhost:8000/
+```
+It does not work from `file://`: ES modules and `fetch` need a server.
+
+## Licenses
+
+- Code: MIT ([LICENSE](LICENSE)). three.js: MIT ([vendor/three/LICENSE](vendor/three/LICENSE)).
+- Texts by Gabriel Alejandro Chapunov: CC BY 4.0 ([LICENSE-CONTENT](LICENSE-CONTENT)).
+- Photo of the Stereo COLORIST III camera: Gabriel Chapunov, CC BY 4.0.
+- Third-party 3D objects keep their own license, shown on their card. The Chandra Observatory is CC0 1.0 (Smithsonian Open Access); CC0 does not grant use of logos or trademarks, and neither NASA nor the Smithsonian endorses this site.
+- Fonts (Source Serif 4, Inter, JetBrains Mono): SIL Open Font License 1.1.
+
+## Contact
+
+On X: [@futuromante](https://x.com/futuromante).

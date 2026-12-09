@@ -1,0 +1,569 @@
+[
+ {
+  "id": "wheatstone1838",
+  "grupo": "Visión binocular y estereoscopía",
+  "type": "article-journal",
+  "author": [
+   {
+    "family": "Wheatstone",
+    "given": "Charles"
+   }
+  ],
+  "issued": {
+   "date-parts": [
+    [
+     1838
+    ]
+   ]
+  },
+  "title": "Contributions to the physiology of vision.—Part the first. On some remarkable, and hitherto unobserved, phenomena of binocular vision",
+  "volume": "128",
+  "page": "371–394",
+  "DOI": "10.1098/rstl.1838.0019",
+  "container-title": "Philosophical Transactions of the Royal Society of London"
+ },
+ {
+  "id": "julesz1960",
+  "grupo": "Visión binocular y estereoscopía",
+  "type": "article-journal",
+  "author": [
+   {
+    "family": "Julesz",
+    "given": "Bela"
+   }
+  ],
+  "issued": {
+   "date-parts": [
+    [
+     1960
+    ]
+   ]
+  },
+  "title": "Binocular depth perception of computer-generated patterns",
+  "volume": "39",
+  "issue": "5",
+  "page": "1125–1162",
+  "DOI": "10.1002/j.1538-7305.1960.tb03954.x",
+  "container-title": "Bell System Technical Journal"
+ },
+ {
+  "id": "howard2012",
+  "grupo": "Visión binocular y estereoscopía",
+  "type": "book",
+  "author": [
+   {
+    "family": "Howard",
+    "given": "Ian P."
+   },
+   {
+    "family": "Rogers",
+    "given": "Brian J."
+   }
+  ],
+  "issued": {
+   "date-parts": [
+    [
+     2012
+    ]
+   ]
+  },
+  "title": "Perceiving in depth: Volume 2. Stereoscopic vision",
+  "publisher": "Oxford University Press",
+  "DOI": "10.1093/acprof:oso/9780199764150.001.0001"
+ },
+ {
+  "id": "hoffman2008",
+  "grupo": "Visión binocular y estereoscopía",
+  "type": "article-journal",
+  "author": [
+   {
+    "family": "Hoffman",
+    "given": "David M."
+   },
+   {
+    "family": "Girshick",
+    "given": "Ahna R."
+   },
+   {
+    "family": "Akeley",
+    "given": "Kurt"
+   },
+   {
+    "family": "Banks",
+    "given": "Martin S."
+   }
+  ],
+  "issued": {
+   "date-parts": [
+    [
+     2008
+    ]
+   ]
+  },
+  "title": "Vergence–accommodation conflicts hinder visual performance and cause visual fatigue",
+  "volume": "8",
+  "issue": "3",
+  "page": "33",
+  "DOI": "10.1167/8.3.33",
+  "container-title": "Journal of Vision"
+ },
+ {
+  "id": "lambooij2009",
+  "grupo": "Visión binocular y estereoscopía",
+  "type": "article-journal",
+  "author": [
+   {
+    "family": "Lambooij",
+    "given": "Marc"
+   },
+   {
+    "family": "Fortuin",
+    "given": "Marten"
+   },
+   {
+    "family": "Heynderickx",
+    "given": "Ingrid"
+   },
+   {
+    "family": "IJsselsteijn",
+    "given": "Wijnand"
+   }
+  ],
+  "issued": {
+   "date-parts": [
+    [
+     2009
+    ]
+   ]
+  },
+  "title": "Visual discomfort and visual fatigue of stereoscopic displays: A review",
+  "volume": "53",
+  "issue": "3",
+  "page": "030201",
+  "DOI": "10.2352/J.ImagingSci.Technol.2009.53.3.030201",
+  "container-title": "Journal of Imaging Science and Technology"
+ },
+ {
+  "id": "woods1993",
+  "grupo": "Visión binocular y estereoscopía",
+  "type": "paper-conference",
+  "author": [
+   {
+    "family": "Woods",
+    "given": "Andrew J."
+   },
+   {
+    "family": "Docherty",
+    "given": "Tom"
+   },
+   {
+    "family": "Koch",
+    "given": "Rolf"
+   }
+  ],
+  "issued": {
+   "date-parts": [
+    [
+     1993
+    ]
+   ]
+  },
+  "title": "Image distortions in stereoscopic video systems",
+  "page": "36–48",
+  "publisher": "SPIE",
+  "DOI": "10.1117/12.157041",
+  "container-title": "Stereoscopic Displays and Applications IV (Proceedings of SPIE, Vol. 1915)"
+ },
+ {
+  "id": "waack",
+  "grupo": "Visión binocular y estereoscopía",
+  "type": "webpage",
+  "author": [
+   {
+    "family": "Waack",
+    "given": "F. G."
+   }
+  ],
+  "title": "Stereo photography: Exposure criteria for stereo photographs",
+  "URL": "https://www.stereoscopy.com/library/waack-ch-4.html",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  },
+  "container-title": "Stereoscopy.com"
+ },
+ {
+  "id": "dubois2001",
+  "grupo": "Técnica del visor",
+  "type": "paper-conference",
+  "author": [
+   {
+    "family": "Dubois",
+    "given": "Eric"
+   }
+  ],
+  "issued": {
+   "date-parts": [
+    [
+     2001
+    ]
+   ]
+  },
+  "title": "A projection method to generate anaglyph stereo images",
+  "volume": "3",
+  "page": "1661–1664",
+  "publisher": "IEEE",
+  "DOI": "10.1109/ICASSP.2001.941256",
+  "container-title": "2001 IEEE International Conference on Acoustics, Speech, and Signal Processing. Proceedings"
+ },
+ {
+  "id": "threejs",
+  "grupo": "Técnica del visor",
+  "type": "software",
+  "author": [
+   {
+    "literal": "three.js authors"
+   }
+  ],
+  "issued": {
+   "date-parts": [
+    [
+     2026
+    ]
+   ]
+  },
+  "title": "three.js (Versión 0.187.0) [Software]",
+  "URL": "https://github.com/mrdoob/three.js"
+ },
+ {
+  "id": "meshopt",
+  "grupo": "Técnica del visor",
+  "type": "software",
+  "author": [
+   {
+    "family": "Kapoulkine",
+    "given": "Arseny"
+   }
+  ],
+  "title": "meshoptimizer [Software]",
+  "URL": "https://github.com/zeux/meshoptimizer",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "gltf",
+  "grupo": "Técnica del visor",
+  "type": "software",
+  "author": [
+   {
+    "literal": "Khronos Group"
+   }
+  ],
+  "title": "glTF: Runtime 3D asset delivery [Especificación]",
+  "URL": "https://github.com/KhronosGroup/glTF",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "blender-estereo",
+  "grupo": "Técnica del visor",
+  "type": "webpage",
+  "author": [
+   {
+    "literal": "Blender Online Community"
+   }
+  ],
+  "title": "Stereoscopy",
+  "URL": "https://docs.blender.org/manual/en/latest/render/output/properties/stereoscopy/index.html",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  },
+  "container-title": "Blender Manual"
+ },
+ {
+  "id": "vite",
+  "grupo": "Técnica del visor",
+  "type": "software",
+  "author": [
+   {
+    "literal": "Vite"
+   }
+  ],
+  "title": "Vite [Software]",
+  "URL": "https://vite.dev/",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "playwright",
+  "grupo": "Técnica del visor",
+  "type": "software",
+  "author": [
+   {
+    "literal": "Microsoft"
+   }
+  ],
+  "title": "Playwright [Software]",
+  "URL": "https://github.com/microsoft/playwright",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "opencode",
+  "grupo": "Técnica del visor",
+  "type": "software",
+  "author": [
+   {
+    "literal": "OpenCode"
+   }
+  ],
+  "title": "OpenCode [Software]",
+  "URL": "https://opencode.ai/",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "suto-spm",
+  "grupo": "Técnica del visor",
+  "type": "software",
+  "author": [
+   {
+    "family": "Suto",
+    "given": "Masuji"
+   }
+  ],
+  "title": "StereoPhoto Maker [Software]",
+  "URL": "https://stereo.jpn.org/eng/stphmkr/",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "si-chandra",
+  "grupo": "Catálogos abiertos",
+  "type": "dataset",
+  "author": [
+   {
+    "literal": "Smithsonian Astrophysical Observatory"
+   }
+  ],
+  "title": "Chandra X-ray Observatory [Modelo 3D]",
+  "publisher": "Smithsonian Open Access",
+  "URL": "https://3d-api.si.edu/voyager/3d_package:571330ee-71f5-4f81-b09e-ebb1ff0236d0",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "nasa3d",
+  "grupo": "Catálogos abiertos",
+  "type": "webpage",
+  "author": [
+   {
+    "literal": "NASA"
+   }
+  ],
+  "title": "3D resources",
+  "URL": "https://science.nasa.gov/3d-resources/",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  },
+  "container-title": "NASA Science"
+ },
+ {
+  "id": "nasa3d-github",
+  "grupo": "Catálogos abiertos",
+  "type": "dataset",
+  "author": [
+   {
+    "literal": "NASA"
+   }
+  ],
+  "title": "NASA-3D-Resources [Repositorio]",
+  "publisher": "GitHub",
+  "URL": "https://github.com/nasa/NASA-3D-Resources",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "ldraw",
+  "grupo": "Catálogos abiertos",
+  "type": "webpage",
+  "author": [
+   {
+    "literal": "LDraw.org"
+   }
+  ],
+  "title": "LDraw.org",
+  "URL": "https://www.ldraw.org/",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "cc0",
+  "grupo": "Catálogos abiertos",
+  "type": "webpage",
+  "author": [
+   {
+    "literal": "Creative Commons"
+   }
+  ],
+  "title": "CC0 1.0 Universal: Public domain dedication",
+  "URL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "stereoscopy-colorist",
+  "grupo": "La cámara de la familia y la fotografía estéreo",
+  "type": "webpage",
+  "author": [
+   {
+    "literal": "Stereoscopy.com"
+   }
+  ],
+  "title": "Stereo cameras: TDC Stereo Colorist",
+  "URL": "https://www.stereoscopy.com/cameras/tdc-colorist-1.html",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "tdc-manual",
+  "grupo": "La cámara de la familia y la fotografía estéreo",
+  "type": "manuscript",
+  "author": [
+   {
+    "literal": "Three Dimension Company"
+   }
+  ],
+  "title": "Stereo Colorist camera [Manual de instrucciones; copia digital de M. Butkus]",
+  "publisher": "Butkus camera manual library",
+  "URL": "https://butkus.org/chinon/stereo/stereo_colorist/stereo_colorist.pdf",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "mutter2018",
+  "grupo": "La cámara de la familia y la fotografía estéreo",
+  "type": "report",
+  "author": [
+   {
+    "family": "Mutter",
+    "given": "George L."
+   },
+   {
+    "family": "Fishman",
+    "given": "Barry P."
+   }
+  ],
+  "issued": {
+   "date-parts": [
+    [
+     2018
+    ]
+   ]
+  },
+  "title": "Digitization of historic stereophotographs",
+  "publisher": "Photoarchive3D",
+  "URL": "https://photoarchive3d.org/Downloads/Digitization%20of%20Historic%20Stereophotographs_ScreenRez.pdf"
+ }
+]
