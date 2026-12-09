@@ -34,17 +34,14 @@ export async function montar(el, ctx) {
   const section = document.createElement('section');
   section.className = 'portal-hero';
 
-  // ----- Título h1 con estereo-vista tipo="texto" -----
+  // ----- Título h1: texto plano, una sola vez en todos los modos -----
   const h1 = document.createElement('h1');
   h1.className = 'portal-titulo';
-  const estereoTitulo = document.createElement('estereo-vista');
-  estereoTitulo.setAttribute('tipo', 'texto');
-  estereoTitulo.setAttribute('texto', 'estereoscopIA');
-  estereoTitulo.setAttribute('alt', 'estereoscopIA');
-  const srOnly = document.createElement('span');
-  srOnly.className = 'sr-only';
-  srOnly.textContent = 'estereoscopIA';
-  h1.append(estereoTitulo, srOnly);
+  h1.textContent = 'estereoscop';
+  const ia = document.createElement('span');
+  ia.className = 'ia';
+  ia.textContent = 'IA';
+  h1.append(ia);
   const colTexto = document.createElement('div');
   colTexto.className = 'portal-texto';
   colTexto.append(h1);

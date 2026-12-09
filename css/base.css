@@ -83,7 +83,7 @@ header.sitio, body > header {
   padding: var(--esp-2) clamp(1rem, 4vw, 2.5rem); border-bottom: 1px solid var(--linea);
 }
 .marca { font: 600 1.25rem/1 var(--serif); color: var(--texto); text-decoration: none; letter-spacing: -.01em; }
-.marca .ia { color: var(--acento-texto); }
+.marca .ia, .portal-titulo .ia { color: var(--acento-texto); }
 #nav { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .92rem; flex: 1 1 auto; }
 #nav a { color: var(--suave); text-decoration: none; padding: .25rem 0; border-bottom: 1px solid transparent; }
 #nav a:hover { color: var(--texto); }
@@ -137,7 +137,7 @@ aside.nota-margen {
 /* ── Portal ── */
 body[data-ruta="portal"] main#vista { padding-top: var(--esp-2); }
 .portal-hero { display: grid; gap: var(--esp-3); grid-template-columns: 1fr; align-items: center; }
-.portal-titulo { margin: var(--esp-2) 0 0; font-size: clamp(2.2rem, 7vw, 4.2rem); line-height: 1; }
+.portal-titulo { font: 600 clamp(2.5rem, 5vw, 4rem)/1.1 var(--serif); margin: var(--esp-2) 0; }
 .portal-titulo estereo-vista { --ev-aspecto: 6 / 1; max-width: 40rem; font: 600 clamp(2.2rem, 7vw, 4.2rem)/1 var(--serif); color: var(--texto); }
 .portal-frase { font: 400 clamp(1.15rem, 2.4vw, 1.45rem)/1.5 var(--serif); max-width: 34rem; color: var(--texto); }
 .portal-objeto { margin: 0; }
