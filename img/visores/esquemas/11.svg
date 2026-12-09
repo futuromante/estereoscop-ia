@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 24 224 112" role="img">
+  <title>Placa de vidrio de 6 × 13 cm</title>
+  <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Doble contorno: cinta de encuadernado -->
+    <rect x="16" y="32" width="208" height="96" rx="3"/>
+    <rect x="22" y="38" width="196" height="84" rx="2" stroke-width="1" opacity=".55"/>
+    <!-- Dos ventanas grandes -->
+    <rect x="32" y="46" width="84" height="68" fill="currentColor" fill-opacity=".08"/>
+    <rect x="124" y="46" width="84" height="68" fill="currentColor" fill-opacity=".08"/>
+    <g stroke-width="1" opacity=".55">
+      <path d="M35 88h78M50 82l12-18 12 18"/>
+      <path d="M127 88h78M142 82l12-18 12 18"/>
+    </g>
+  </g>
+</svg>

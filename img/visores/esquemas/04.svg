@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 20 212 120" role="img">
+  <title>Libro estéreo con lentes incorporadas</title>
+  <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Libro abierto -->
+    <path d="M22 30C70 24 100 34 120 40C140 34 170 24 218 30V130C170 136 140 126 120 120C100 126 70 136 22 130Z"/>
+    <path d="M120 40V120" stroke-width="1" opacity=".55"/>
+    <path d="M36 56H104M36 66H100M36 76H104" stroke-width="1" opacity=".55"/>
+    <!-- Marco con lentes prismáticas, unido al lomo -->
+    <path d="M120 54H132"/>
+    <rect x="132" y="40" width="82" height="28" rx="3"/>
+    <circle cx="153" cy="54" r="10"/>
+    <circle cx="193" cy="54" r="10"/>
+    <g stroke-width="1" opacity=".55">
+      <circle cx="153" cy="54" r="6.5"/>
+      <circle cx="193" cy="54" r="6.5"/>
+    </g>
+    <!-- Par de fotos en la página derecha -->
+    <rect x="132" y="78" width="38" height="44" fill="currentColor" fill-opacity=".08"/>
+    <rect x="176" y="78" width="38" height="44" fill="currentColor" fill-opacity=".08"/>
+    <g stroke-width="1" opacity=".55">
+      <path d="M135 105h32m-26-6 6-9 6 9"/>
+      <path d="M179 105h32m-26-6 6-9 6 9"/>
+    </g>
+  </g>
+</svg>

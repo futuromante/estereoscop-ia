@@ -48,7 +48,12 @@ const TEXTOS = {
     'editor.abrir': 'Abrir el editor',
     'biblio.formato': 'Formato: CSL-JSON en datos/bibliografia.json; estilo APA 7.',
     'portal.como-veo': '¿Cómo veo esto?',
-    'portal.fuente': 'Fuente'
+    'portal.fuente': 'Fuente',
+    'galeria.etiqueta': 'Las 25 familias de soportes',
+    'galeria.esquema': 'esquema, no es una foto',
+    'ficha.esquema': 'Esquema, no es una foto.',
+    'ficha.original': 'ver la imagen original',
+    'esquema.alt': 'Esquema de'
   },
   en: {
     titulo: 'estereoscopIA',
@@ -93,7 +98,12 @@ const TEXTOS = {
     'editor.abrir': 'Open the editor',
     'biblio.formato': 'Format: CSL-JSON in datos/bibliografia.json; APA 7 style.',
     'portal.como-veo': 'How do I see this?',
-    'portal.fuente': 'Source'
+    'portal.fuente': 'Source',
+    'galeria.etiqueta': 'The 25 mount families',
+    'galeria.esquema': 'diagram, not a photo',
+    'ficha.esquema': 'Diagram, not a photo.',
+    'ficha.original': 'view the original image',
+    'esquema.alt': 'Diagram of'
   }
 };
 

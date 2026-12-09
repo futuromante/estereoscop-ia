@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 34 222 98" role="img">
+  <title>Montura plástica RBT de barras y pines</title>
+  <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Doble contorno: volumen de la montura -->
+    <rect x="22" y="48" width="200" height="76" rx="4" stroke-width="1" opacity=".55"/>
+    <rect x="16" y="42" width="200" height="76" rx="4"/>
+    <rect x="34" y="54" width="72" height="48" fill="currentColor" fill-opacity=".08"/>
+    <rect x="126" y="54" width="72" height="48" fill="currentColor" fill-opacity=".08"/>
+    <g stroke-width="1" opacity=".55">
+      <!-- Dos barras horizontales finas por ventana, pisando el borde de la película -->
+      <path d="M31 57h78M31 99h78M123 57h78M123 99h78"/>
+      <!-- Pines en las cuatro esquinas de cada ventana -->
+      <circle cx="38" cy="57" r="2"/><circle cx="102" cy="57" r="2"/>
+      <circle cx="38" cy="99" r="2"/><circle cx="102" cy="99" r="2"/>
+      <circle cx="130" cy="57" r="2"/><circle cx="194" cy="57" r="2"/>
+      <circle cx="130" cy="99" r="2"/><circle cx="194" cy="99" r="2"/>
+    </g>
+    <g stroke-width="1" opacity=".55">
+      <path d="M39 82h62M58 82l6-9 6 9"/>
+      <path d="M131 82h62M150 82l6-9 6 9"/>
+    </g>
+  </g>
+</svg>

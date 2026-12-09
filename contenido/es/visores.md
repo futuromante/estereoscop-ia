@@ -27,7 +27,7 @@ Estas son 25 familias y subfamilias de soporte, montaje o diseño editorial, doc
 
 Cómo leer las fichas: la fecha es la que respaldan las fuentes para ejemplos o períodos concretos, no necesariamente el primer uso en el mundo. Cuando el texto dice «lectura del proyecto», es nuestra interpretación técnica, no lo que afirma la fuente. Si una fuente no da fecha u origen, la ficha lo dice.
 
-Las fichas no llevan imágenes: las fotos de los objetos pertenecen a los museos y archivos que los conservan, y se pueden ver en el enlace de cada fuente. Las marcas se nombran solo para identificar productos históricos; este sitio no tiene relación con ninguna de esas empresas ni con sus sucesoras.
+La galería de abajo reúne las 25 familias; cada casilla lleva a su ficha. Cuando existe una foto del objeto con licencia libre comprobada (dominio público, CC0 o licencias Creative Commons como BY y BY-SA), la ficha la muestra con su autor, la institución que la conserva y la licencia. Algunas de esas fotos muestran otro ejemplar de la misma familia y no el objeto exacto que estudia la ficha; debajo de la imagen de cada ficha, el pie dice qué se ve. Cuando no encontramos una foto libre, o la licencia no estaba clara, va un esquema dibujado para este sitio, que muestra la forma del soporte sin copiar ninguna foto y lleva la leyenda «esquema, no es una foto». En «Ver el objeto en» están los museos, archivos y guías donde se puede mirar cada pieza. Las marcas se nombran solo para identificar productos históricos; este sitio no tiene relación con ninguna de esas empresas ni con sus sucesoras.
 
 ### 01. Daguerrotipo estéreo
 
@@ -37,7 +37,7 @@ Un par sobre metal plateado, protegido como una joya, no una copia sobre cartón
 
 *Lectura del proyecto:* la placa da un detalle finísimo, pero los reflejos y la protección complican mirarla y conservarla.
 
->> Fuentes: [Cleveland Museum of Art, ficha 2021.53](https://www.clevelandart.org/art/2021.53); [Library of Congress, colección de estereogramas (contexto)](https://loc.gov/pictures/collection/stereo/background.html).
+>> Ver el objeto en: [Cleveland Museum of Art, ficha 2021.53](https://www.clevelandart.org/art/2021.53); [Library of Congress, colección de estereogramas (contexto)](https://loc.gov/pictures/collection/stereo/background.html).
 
 ### 02. Tarjeta plana de albúmina
 
@@ -47,7 +47,7 @@ Dos copias opacas pegadas a un cartón con leyendas y sello del editor: la forma
 
 *Lectura del proyecto:* es la más fácil de imprimir hoy; el tamaño y la separación entre las dos fotos siguen condicionando que se pueda fusionar sin visor.
 
->> Fuentes: [Library of Congress, colección de estereogramas (contexto)](https://loc.gov/pictures/collection/stereo/background.html); [Jensen, «Albert Bierstadt and the stereographic landscape», Nineteenth-Century Art Worldwide (2013)](https://www.19thc-artworldwide.org/autumn13/jensen-on-albert-bierstadt-and-the-stereographic-landscape).
+>> Ver el objeto en: [Library of Congress, colección de estereogramas (contexto)](https://loc.gov/pictures/collection/stereo/background.html); [Jensen, «Albert Bierstadt and the stereographic landscape», Nineteenth-Century Art Worldwide (2013)](https://www.19thc-artworldwide.org/autumn13/jensen-on-albert-bierstadt-and-the-stereographic-landscape).
 
 ### 03. Transparencia de vidrio de gran formato
 
@@ -57,7 +57,7 @@ Positivos transparentes sobre vidrio, que se miran a contraluz. Las guías de di
 
 *Lectura del proyecto:* más frágil y pesada que el cartón; ni una pantalla ni un papel reproducen la luz transmitida del original.
 
->> Fuentes: [Getty Research Institute, colección 113YMJ](https://www.getty.edu/research/collections/collection/113YMJ); [Musée suisse de l'appareil photographique (Vevey), fotografía estereoscópica](https://www.cameramuseum.ch/en/discover/permanent-exhibition/the-plate-era/stereoscopic-photography/); [Mutter Stereo / photoarchive3d, «Digitization of Historic Stereophotographs»](https://photoarchive3d.org/Downloads/Digitization%20of%20Historic%20Stereophotographs_ScreenRez.pdf).
+>> Ver el objeto en: [Getty Research Institute, colección 113YMJ](https://www.getty.edu/research/collections/collection/113YMJ); [Musée suisse de l'appareil photographique (Vevey), fotografía estereoscópica](https://www.cameramuseum.ch/en/discover/permanent-exhibition/the-plate-era/stereoscopic-photography/); [Mutter Stereo / photoarchive3d, «Digitization of Historic Stereophotographs»](https://photoarchive3d.org/Downloads/Digitization%20of%20Historic%20Stereophotographs_ScreenRez.pdf).
 
 ### 04. Libro estéreo con lentes incorporadas
 
@@ -67,7 +67,7 @@ Un libro compacto de pares en papel salado con lentes prismáticas integradas, c
 
 *Lectura del proyecto:* ofrece secuencia y contexto, con menos libertad que las tarjetas sueltas.
 
->> Fuentes: [The Metropolitan Museum of Art, ficha 858102](https://www.metmuseum.org/art/collection/search/858102); [Jensen, «Albert Bierstadt and the stereographic landscape», Nineteenth-Century Art Worldwide (2013)](https://www.19thc-artworldwide.org/autumn13/jensen-on-albert-bierstadt-and-the-stereographic-landscape).
+>> Ver el objeto en: [The Metropolitan Museum of Art, ficha 858102](https://www.metmuseum.org/art/collection/search/858102); [Jensen, «Albert Bierstadt and the stereographic landscape», Nineteenth-Century Art Worldwide (2013)](https://www.19thc-artworldwide.org/autumn13/jensen-on-albert-bierstadt-and-the-stereographic-landscape).
 
 ### 05. French tissue: una tarjeta para el día y la noche
 
@@ -77,7 +77,7 @@ Cartón frontal con dos ventanas, fotografía de albúmina en papel fino, papel 
 
 *Lectura del proyecto:* una impresión opaca no puede reproducir el efecto.
 
->> Fuentes: [LACMA Unframed, conservación de las Diableries (2019)](https://unframed.lacma.org/2019/10/31/skeleton-or-gelatin-closet-conservation-diableries); [Klahr, artículo en Early Popular Visual Culture (2022), DOI 10.1080/17460654.2022.2064322](https://doi.org/10.1080/17460654.2022.2064322).
+>> Ver el objeto en: [LACMA Unframed, conservación de las Diableries (2019)](https://unframed.lacma.org/2019/10/31/skeleton-or-gelatin-closet-conservation-diableries); [Klahr, artículo en Early Popular Visual Culture (2022), DOI 10.1080/17460654.2022.2064322](https://doi.org/10.1080/17460654.2022.2064322).
 
 ### 06. Diableries
 
@@ -87,7 +87,7 @@ Una subfamilia del French tissue: escenarios modelados del infierno, con sátira
 
 *Lectura del proyecto:* no hay evidencia de un fabricante único; es una variante editorial, no un estándar óptico nuevo.
 
->> Fuentes: [LACMA Unframed, conservación de las Diableries (2019)](https://unframed.lacma.org/2019/10/31/skeleton-or-gelatin-closet-conservation-diableries).
+>> Ver el objeto en: [LACMA Unframed, conservación de las Diableries (2019)](https://unframed.lacma.org/2019/10/31/skeleton-or-gelatin-closet-conservation-diableries).
 
 ### 07. Cartón curvo comercial
 
@@ -97,7 +97,7 @@ El soporte es físicamente curvo, no solo una impresión distinta. La guía de d
 
 *Lectura del proyecto:* esa ventaja no se traslada a una pantalla plana: curvar digitalmente una foto solo agregaría un defecto.
 
->> Fuentes: [Mutter Stereo / photoarchive3d, «Digitization of Historic Stereophotographs»](https://photoarchive3d.org/Downloads/Digitization%20of%20Historic%20Stereophotographs_ScreenRez.pdf).
+>> Ver el objeto en: [Mutter Stereo / photoarchive3d, «Digitization of Historic Stereophotographs»](https://photoarchive3d.org/Downloads/Digitization%20of%20Historic%20Stereophotographs_ScreenRez.pdf).
 
 ### 08. Placa Vérascope de 45 × 107 mm
 
@@ -107,7 +107,7 @@ Vidrio compacto, desarrollado para la cámara Vérascope de Richard. Equipos má
 
 *Lectura del proyecto:* los 45 × 107 mm son la placa entera, no la ventana de cada ojo.
 
->> Fuentes: [Stereoscopy History, compendio: formato 45×107](https://stereoscopyhistory.net/compendium/45x107-format); [Musée suisse de l'appareil photographique (Vevey), fotografía estereoscópica](https://www.cameramuseum.ch/en/discover/permanent-exhibition/the-plate-era/stereoscopic-photography/).
+>> Ver el objeto en: [Stereoscopy History, compendio: formato 45×107](https://stereoscopyhistory.net/compendium/45x107-format); [Musée suisse de l'appareil photographique (Vevey), fotografía estereoscópica](https://www.cameramuseum.ch/en/discover/permanent-exhibition/the-plate-era/stereoscopic-photography/).
 
 ### 09. Kromogram
 
@@ -117,7 +117,7 @@ Un conjunto de transparencias de separación de color, con filtros rojo, verde y
 
 *Lectura del proyecto:* es mucho más que dos fotos en color en un marco; no es un anaglifo ni un autocromo.
 
->> Fuentes: [Science Museum Group, Kromskop stereo viewer](https://collection.sciencemuseumgroup.org.uk/objects/co8093121/kromskop-stereo-viewer); [Science Museum Group, seis Kromograms y dos estereogramas de vidrio](https://collection.sciencemuseumgroup.org.uk/objects/co8985387/six-kromograms-and-two-glass-stereograms).
+>> Ver el objeto en: [Science Museum Group, Kromskop stereo viewer](https://collection.sciencemuseumgroup.org.uk/objects/co8093121/kromskop-stereo-viewer); [Science Museum Group, seis Kromograms y dos estereogramas de vidrio](https://collection.sciencemuseumgroup.org.uk/objects/co8985387/six-kromograms-and-two-glass-stereograms).
 
 ### 10. Viaje en caja con mapa y guía
 
@@ -127,7 +127,7 @@ Series temáticas de 50 a 100 tarjetas con libro y mapas que ordenaban un recorr
 
 *Lectura del proyecto:* aporta contexto y navegación, pero el itinerario del editor no es una mirada neutral sobre el lugar.
 
->> Fuentes: [Mutter Stereo / photoarchive3d, «Digitization of Historic Stereophotographs»](https://photoarchive3d.org/Downloads/Digitization%20of%20Historic%20Stereophotographs_ScreenRez.pdf).
+>> Ver el objeto en: [Mutter Stereo / photoarchive3d, «Digitization of Historic Stereophotographs»](https://photoarchive3d.org/Downloads/Digitization%20of%20Historic%20Stereophotographs_ScreenRez.pdf).
 
 ### 11. Placa de vidrio de 6 × 13 cm
 
@@ -137,7 +137,7 @@ Vidrio de formato mayor que el 45 × 107, con el que convivió. La fuente dice e
 
 *Lectura del proyecto:* más superficie, y también más volumen de archivo; las ventanas hay que medirlas en cada ejemplar.
 
->> Fuentes: [Stereoscopy History, compendio: formato 6×13](https://stereoscopyhistory.net/compendium/6x13-format).
+>> Ver el objeto en: [Stereoscopy History, compendio: formato 6×13](https://stereoscopyhistory.net/compendium/6x13-format).
 
 ### 12. Gabinete educativo Keystone
 
@@ -147,7 +147,7 @@ Tarjetas organizadas en cajas por tema y acompañadas de guías docentes: un dis
 
 *Lectura del proyecto:* se puede rescatar la ficha de lección sin repetir su autoridad ni sus prejuicios.
 
->> Fuentes: [Gavin, tesis sobre la Keystone View Company (repositorio institucional)](http://hdl.handle.net/1802/33794); [Online Archive of California, fondo Keystone (SDSU)](https://oac.cdlib.org/findaid/ark:/13030/c8542m87/).
+>> Ver el objeto en: [Gavin, tesis sobre la Keystone View Company (repositorio institucional)](http://hdl.handle.net/1802/33794); [Online Archive of California, fondo Keystone (SDSU)](https://oac.cdlib.org/findaid/ark:/13030/c8542m87/).
 
 ### 13. Autocromo estéreo
 
@@ -157,7 +157,7 @@ Positivo de vidrio en color, hecho con un mosaico de granos de almidón teñidos
 
 *Lectura del proyecto:* un filtro «nostálgico» no reproduce el proceso ni su luminosidad.
 
->> Fuentes: [Early Photography, entrada sobre autocromo estéreo](http://www.earlyphotography.co.uk/site/entry_F76.html); [Mutter Stereo / photoarchive3d, «Digitization of Historic Stereophotographs»](https://photoarchive3d.org/Downloads/Digitization%20of%20Historic%20Stereophotographs_ScreenRez.pdf).
+>> Ver el objeto en: [Early Photography, entrada sobre autocromo estéreo](http://www.earlyphotography.co.uk/site/entry_F76.html); [Mutter Stereo / photoarchive3d, «Digitization of Historic Stereophotographs»](https://photoarchive3d.org/Downloads/Digitization%20of%20Historic%20Stereophotographs_ScreenRez.pdf).
 
 ### 14. Postal estéreo La Stéréo Carte
 
@@ -167,7 +167,7 @@ Diez postales impresas y, aparte, un visor plegable de cartón con lentes prism�
 
 *Lectura del proyecto:* pensada como recuerdo y para circular por correo, con el límite de detalle de la impresión.
 
->> Fuentes: [Science Museum Group, La Stéréo Carte viewer](https://collection.sciencemuseumgroup.org.uk/objects/co8206271/la-stereo-carte-viewer).
+>> Ver el objeto en: [Science Museum Group, La Stéréo Carte viewer](https://collection.sciencemuseumgroup.org.uk/objects/co8206271/la-stereo-carte-viewer).
 
 ### 15. Tira de película Tru-Vue
 
@@ -177,7 +177,7 @@ Una tira de película con pares sucesivos que avanza en horizontal dentro de su 
 
 *Lectura del proyecto:* muchas escenas en poco espacio, a cambio de depender del mecanismo de su visor.
 
->> Fuentes: [Toronto Metropolitan University Library, «Camera trends: seeing in 3D» (2012)](https://library.torontomu.ca/asc/2012/07/camera-trends-seeing-in-3d/).
+>> Ver el objeto en: [Toronto Metropolitan University Library, «Camera trends: seeing in 3D» (2012)](https://library.torontomu.ca/asc/2012/07/camera-trends-seeing-in-3d/).
 
 ### 16. Disco View-Master
 
@@ -187,7 +187,7 @@ Un disco de cartón con catorce transparencias que forman siete pares estéreo. 
 
 *Lectura del proyecto:* su secuencia compacta depende de su propia óptica y de su mecanismo de avance.
 
->> Fuentes: [Tulane University, exposición sobre estereoscopía: View-Master](https://exhibits.tulane.edu/exhibit/lalstereo/viewmst/); [Toronto Metropolitan University Library, «Camera trends: seeing in 3D» (2012)](https://library.torontomu.ca/asc/2012/07/camera-trends-seeing-in-3d/).
+>> Ver el objeto en: [Tulane University, exposición sobre estereoscopía: View-Master](https://exhibits.tulane.edu/exhibit/lalstereo/viewmst/); [Toronto Metropolitan University Library, «Camera trends: seeing in 3D» (2012)](https://library.torontomu.ca/asc/2012/07/camera-trends-seeing-in-3d/).
 
 ### 17. Stéréofilm Bruguière
 
@@ -197,7 +197,7 @@ Las mismas series que antes se hacían en vidrio de 45 × 107, ahora sobre celul
 
 *Lectura del proyecto:* menos riesgo de rotura que el vidrio no significa estabilidad química ilimitada.
 
->> Fuentes: [Image stéréoscopique / Le Stéréopôle, Bruguière Éditions](https://imagestereoscopiques.com/stereopedia/les-editeurs/bruguiere-editions/).
+>> Ver el objeto en: [Image stéréoscopique / Le Stéréopôle, Bruguière Éditions](https://imagestereoscopiques.com/stereopedia/les-editeurs/bruguiere-editions/).
 
 ### 18. Kodaslide: la diapositiva estéreo de laboratorio
 
@@ -207,7 +207,7 @@ Dos transparencias en un portadiapositivas doble, para el visor de mano. El manu
 
 *Lectura del proyecto:* es el tipo de soporte más cercano a las diapositivas dobles de los viajes de la familia, aunque las de Enrique todavía no se midieron.
 
->> Fuentes: [Eastman Kodak, manual de la Kodak Stereo Camera (copia de cameramanuals.org)](https://www.cameramanuals.org/stereo/kodak_stereo.pdf); [Wikimedia Commons, montura Kodak tardía (archivo Kodakmountlaterfr.jpg)](https://commons.wikimedia.org/wiki/File:Kodakmountlaterfr.jpg).
+>> Ver el objeto en: [Eastman Kodak, manual de la Kodak Stereo Camera (copia de cameramanuals.org)](https://www.cameramanuals.org/stereo/kodak_stereo.pdf); [Wikimedia Commons, montura Kodak tardía (archivo Kodakmountlaterfr.jpg)](https://commons.wikimedia.org/wiki/File:Kodakmountlaterfr.jpg).
 
 ### 19. Tarjeta de película Tru-Vue con contenido Disney
 
@@ -217,7 +217,7 @@ Tarjetas con transparencias que cuentan un relato por escenas. ACMI registra un 
 
 *Lectura del proyecto:* Disney aporta el contenido, no el soporte: no es un inventor nuevo. No es la tira de 1931 ni el disco View-Master.
 
->> Fuentes: [ACMI (Melbourne), visor y tarjetas Tru-Vue 3-D](https://www.acmi.net.au/works/99472--tru-vue-3-d-film-card-viewer-and-assorted-film-cards/).
+>> Ver el objeto en: [ACMI (Melbourne), visor y tarjetas Tru-Vue 3-D](https://www.acmi.net.au/works/99472--tru-vue-3-d-film-card-viewer-and-assorted-film-cards/).
 
 ### 20. Multitarjeta Stéréoclic de Lux
 
@@ -227,7 +227,7 @@ Tarjetas de 9 × 17 cm con ocho pares y vistas de 12 × 12 mm, documentadas por 
 
 *Lectura del proyecto:* no conviene suponer diez pares por analogía con otras tarjetas.
 
->> Fuentes: [3D Muzeum (Polonia), ítem 139](https://3d-muzeum.pl/items/show/139); [Image stéréoscopique / Le Stéréopôle, Bruguière Éditions](https://imagestereoscopiques.com/stereopedia/les-editeurs/bruguiere-editions/).
+>> Ver el objeto en: [3D Muzeum (Polonia), ítem 139](https://3d-muzeum.pl/items/show/139); [Image stéréoscopique / Le Stéréopôle, Bruguière Éditions](https://imagestereoscopiques.com/stereopedia/les-editeurs/bruguiere-editions/).
 
 ### 21. Tarjeta promocional Vistascreen
 
@@ -237,7 +237,7 @@ Tarjetas opacas coleccionables para un visor plegable, entregadas como publicida
 
 *Lectura del proyecto:* fácil de imprimir y coleccionar; la compatibilidad con un visor exige medir las tarjetas.
 
->> Fuentes: [Science Museum Group, visores Vistascreen de Weetabix](https://collection.sciencemuseumgroup.org.uk/objects/co8227876/two-weetabix-vistascreen-stereo-viewers-with-set-of-stereoscopic-images).
+>> Ver el objeto en: [Science Museum Group, visores Vistascreen de Weetabix](https://collection.sciencemuseumgroup.org.uk/objects/co8227876/two-weetabix-vistascreen-stereo-viewers-with-set-of-stereoscopic-images).
 
 ### 22. Multitarjeta Lestrade Simplex
 
@@ -247,7 +247,7 @@ Tarjetas de 10 × 17 cm con diez pares, cada vista de 12 × 15 mm. La palanca me
 
 *Lectura del proyecto:* no es intercambiable con la tarjeta Bruguière de ocho pares.
 
->> Fuentes: [3D Muzeum (Polonia), ítem 140](https://3d-muzeum.pl/items/show/140).
+>> Ver el objeto en: [3D Muzeum (Polonia), ítem 140](https://3d-muzeum.pl/items/show/140).
 
 ### 23. Máscara de aluminio EMDE
 
@@ -257,7 +257,7 @@ Aluminio troquelado con canales que sujetan y alinean los fragmentos de películ
 
 *Lectura del proyecto:* se documenta cómo funciona, no cuándo ni dónde se empezó a fabricar.
 
->> Fuentes: [Encyclopedia of 3D (rmm3d.com), sección de montaje](https://rmm3d.com/3d.encyclopedia/mounting/section1.html).
+>> Ver el objeto en: [Encyclopedia of 3D (rmm3d.com), sección de montaje](https://rmm3d.com/3d.encyclopedia/mounting/section1.html).
 
 ### 24. Montura de cartón de precisión Spicer
 
@@ -267,7 +267,7 @@ Cartón que se cierra con cinta, con variedad de aperturas y sin resaltes de ali
 
 *Lectura del proyecto:* cambia la forma de montar y la libertad de ajuste, no solo el aspecto.
 
->> Fuentes: [Encyclopedia of 3D (rmm3d.com), sección de montaje](https://rmm3d.com/3d.encyclopedia/mounting/section1.html).
+>> Ver el objeto en: [Encyclopedia of 3D (rmm3d.com), sección de montaje](https://rmm3d.com/3d.encyclopedia/mounting/section1.html).
 
 ### 25. Montura plástica RBT de barras y pines
 
@@ -277,7 +277,7 @@ Barras y pines que fijan los fragmentos de película y permiten regular la venta
 
 *Lectura del proyecto:* es ingeniería de montaje, no una decoración.
 
->> Fuentes: [Encyclopedia of 3D (rmm3d.com), sección de montaje](https://rmm3d.com/3d.encyclopedia/mounting/section1.html).
+>> Ver el objeto en: [Encyclopedia of 3D (rmm3d.com), sección de montaje](https://rmm3d.com/3d.encyclopedia/mounting/section1.html).
 
 ## Lo que falta en esta investigación
 

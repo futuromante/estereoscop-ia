@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="22 8 210 130" role="img">
+  <title>Gabinete educativo Keystone</title>
+  <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Caja en perspectiva isométrica simple -->
+    <path d="M30 48L52 32H182L160 48V130H30Z"/>
+    <path d="M160 48L182 32V114L160 130"/>
+    <!-- Tres filas de cajones en el frente, con tirador chico -->
+    <rect x="36" y="56" width="118" height="22"/>
+    <rect x="36" y="82" width="118" height="22"/>
+    <rect x="36" y="108" width="118" height="20"/>
+    <g stroke-width="1" opacity=".55">
+      <path d="M88 72h14M88 70v4M102 70v4"/>
+      <path d="M88 97h14M88 95v4M102 95v4"/>
+      <path d="M88 122h14M88 120v4M102 120v4"/>
+    </g>
+    <!-- Tarjeta estéreo saliendo hacia arriba del cajón superior abierto -->
+    <rect x="58" y="16" width="84" height="46" rx="1"/>
+    <rect x="64" y="22" width="32" height="26" fill="currentColor" fill-opacity=".08"/>
+    <rect x="104" y="22" width="32" height="26" fill="currentColor" fill-opacity=".08"/>
+    <g stroke-width="1" opacity=".55">
+      <path d="M67 41h26M72 41l6-10 6 10"/>
+      <path d="M107 41h26M112 41l6-10 6 10"/>
+    </g>
+    <!-- Librito de guía docente, cerrado -->
+    <path d="M188 82L196 74H224L216 82V126H188Z"/>
+    <path d="M216 82L224 74V118L216 126"/>
+    <path d="M196 74V126" stroke-width="1" opacity=".55"/>
+  </g>
+</svg>

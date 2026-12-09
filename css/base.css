@@ -179,3 +179,40 @@ ol.biblio li { padding-left: 2rem; text-indent: -2rem; margin-bottom: var(--esp-
 .texto .figura { margin: var(--esp-4) 0; }
 .texto .figura img { width: 100%; height: auto; display: block; border-radius: 4px; }
 .texto .figura figcaption { font-size: .8rem; color: var(--suave); margin-top: var(--esp-1); line-height: 1.5; }
+
+/* ── Visores: galería de familias y miniaturas de las fichas ── */
+/* La galería cruza también la columna de notas al margen. */
+article.texto--margen > .galeria-visores { max-width: none; }
+.galeria-visores { margin: var(--esp-4) 0; }
+.galeria-visores ol {
+  list-style: none; padding: 0; margin: 0;
+  display: grid; gap: var(--esp-2); grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 40rem) {
+  .galeria-visores ol { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+}
+.galeria-visores a {
+  display: flex; flex-direction: column; gap: .25rem; height: 100%;
+  padding: var(--esp-1); border: 1px solid var(--linea); border-radius: var(--radio);
+  background: var(--fondo); color: var(--texto); text-decoration: none;
+}
+.galeria-visores a:hover, .galeria-visores a:focus-visible { border-color: var(--acento); }
+.casilla-imagen {
+  display: flex; align-items: center; justify-content: center;
+  aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--radio); background: var(--superficie);
+}
+.casilla-imagen img { width: 100%; height: 100%; object-fit: contain; }
+.casilla-esquema { color: var(--acento-texto); padding: var(--esp-1); }
+.casilla-esquema svg { display: block; width: 100%; height: 100%; }
+.casilla-numero { font: 400 .75rem/1 var(--mono); color: var(--acento-texto); }
+.casilla-familia { font: 400 .9rem/1.35 var(--sans); }
+.casilla-aviso { font: 400 .7rem/1.3 var(--sans); color: var(--suave); }
+/* Miniatura dentro de cada ficha: imagen y créditos contenidos. */
+.ficha-imagen { margin: var(--esp-2) 0 var(--esp-3); }
+.ficha-imagen img { display: block; max-width: min(22rem, 100%); height: auto; }
+.ficha-esquema { display: block; max-width: min(22rem, 100%); background: var(--superficie); border-radius: var(--radio); padding: var(--esp-1); color: var(--acento-texto); }
+.ficha-esquema svg { display: block; width: 100%; height: auto; }
+.ficha-imagen figcaption { font: 400 .85rem/1.5 var(--sans); color: var(--texto); }
+.ficha-esquema + figcaption { font-size: .75rem; color: var(--suave); }
+.ficha-imagen .ficha-pie { display: block; }
+.ficha-imagen .ficha-credito { display: block; margin-top: .15rem; font-size: .75rem; color: var(--suave); }

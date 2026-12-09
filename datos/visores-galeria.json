@@ -1,0 +1,246 @@
+[
+ {
+  "n": "01",
+  "familia": "Daguerrotipo estéreo",
+  "tipo": "foto",
+  "img": "img/visores/01.webp",
+  "pie": "«Monkey on Branch», daguerrotipo estéreo, c. 1855",
+  "autor": "Louis Jules Duboscq-Soleil",
+  "institucion": "Cleveland Museum of Art",
+  "licencia": "CC0",
+  "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "pagina": "https://www.clevelandart.org/art/2021.53"
+ },
+ {
+  "n": "02",
+  "familia": "Tarjeta plana de albúmina",
+  "tipo": "foto",
+  "img": "img/visores/02.webp",
+  "pie": "Blondin cruza el Niágara, tarjeta de albúmina, 1859",
+  "autor": "William England (atribuido), The London Stereoscopic Company",
+  "institucion": "Rijksmuseum",
+  "licencia": "CC0",
+  "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "pagina": "https://commons.wikimedia.org/wiki/File:Koorddanser_Emilie_Blondin_loopt_over_de_Niagarawatervallen_Blondin_Crossing_the_Niagara_(titel_op_object)_Blondin's_Tight_Rope_Fear_Crossing_the_Niagara_River_(titel_op_object)_United_States_of_America_(serietitel_op,_RP-F-F11041.jpg"
+ },
+ {
+  "n": "03",
+  "familia": "Transparencia de vidrio de gran formato",
+  "tipo": "foto",
+  "img": "img/visores/03.webp",
+  "pie": "Saint-Étienne-du-Mont, París, vidrio de Ferrier y Soulier, n.º 39",
+  "autor": "Ferrier y Soulier (anónimo según Commons)",
+  "institucion": "Knihovna geografie PřF UK (Praga)",
+  "licencia": "Dominio público",
+  "licencia_url": null,
+  "pagina": "https://commons.wikimedia.org/wiki/File:Ferrier_39_Paris,_Interieur_de_Saint-Etenne-du-Mont.jpg"
+ },
+ {
+  "n": "04",
+  "familia": "Libro estéreo con lentes incorporadas",
+  "tipo": "esquema",
+  "img": "img/visores/esquemas/04.svg"
+ },
+ {
+  "n": "05",
+  "familia": "French tissue",
+  "tipo": "foto",
+  "img": "img/visores/05.webp",
+  "pie": "Escena de «Fausto», serie «Les théâtres de Paris», BK, años 1880",
+  "autor": "Anónimo",
+  "institucion": "Musikverket (Swedish Performing Arts Agency)",
+  "licencia": "Dominio público",
+  "licencia_url": null,
+  "pagina": "https://commons.wikimedia.org/wiki/File:Stereokort,_Faust_1,_La_vision_-_SMV_-_S25a.tif"
+ },
+ {
+  "n": "06",
+  "familia": "Diableries",
+  "tipo": "foto",
+  "img": "img/visores/06.webp",
+  "pie": "«Les Patineurs de l’Enfer», Diableries, 1868–1873",
+  "autor": "Anónimo; editor Adolphe Block",
+  "institucion": "Rijksmuseum",
+  "licencia": "CC0",
+  "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "pagina": "https://commons.wikimedia.org/wiki/File:Schaatsers_in_de_hel,_omringd_door_skeletten_Les_Patineurs_de_l%27Enfer_(titel_op_object)_Les_Diableries_(serietitel),_RP-F-F09667.jpg"
+ },
+ {
+  "n": "07",
+  "familia": "Cartón curvo comercial",
+  "tipo": "foto",
+  "img": "img/visores/07.webp",
+  "pie": "Exposición de San Luis, tarjeta Keystone, 1904",
+  "autor": "Keystone View Company",
+  "institucion": "Missouri History Museum",
+  "licencia": "Dominio público",
+  "licencia_url": null,
+  "pagina": "https://commons.wikimedia.org/wiki/File:%22Acme_of_Splendor,_Hydrangea_Beds,_Festival_Hall_and_Cascades,_Louisiana_Purchase_Exposition,_St._Louis,_MO,_U.S.A.%22.jpg"
+ },
+ {
+  "n": "08",
+  "familia": "Placa Vérascope de 45 × 107 mm",
+  "tipo": "foto",
+  "img": "img/visores/08.webp",
+  "pie": "Place Duclos, Dinan, placa de Vérascope, 1907",
+  "autor": "Anónimo",
+  "institucion": "Bibliothèque nationale de France (fondo de la Bibliothèque municipale de Brest)",
+  "licencia": "Dominio público",
+  "licencia_url": null,
+  "pagina": "https://commons.wikimedia.org/wiki/File:C%C3%B4tes-du-Nord._,_Place_Duclos_-_Plaque_de_verascope_-_Dinan_-_Sept.1907_-_btv1b101087116_(2_of_2).jpg"
+ },
+ {
+  "n": "09",
+  "familia": "Kromogram",
+  "tipo": "foto",
+  "img": "img/visores/09.webp",
+  "pie": "Kromogram «Vase of flowers», 1897, con la recomposición en color",
+  "autor": "Frederic Eugene Ives (originales); composición en Commons",
+  "institucion": "Museums Victoria (original)",
+  "licencia": "Dominio público",
+  "licencia_url": null,
+  "pagina": "https://commons.wikimedia.org/wiki/File:Kromogram_No_1_Vase_of_flowers_circa_1896_large.jpg"
+ },
+ {
+  "n": "10",
+  "familia": "Viaje en caja con mapa y guía",
+  "tipo": "foto",
+  "img": "img/visores/10.webp",
+  "pie": "Karnak, tarjeta n.º 61 del viaje a Egipto, 1904",
+  "autor": "Underwood & Underwood",
+  "institucion": "Travelers in the Middle East Archive (TIMEA)",
+  "licencia": "CC BY-SA 2.5",
+  "licencia_url": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "pagina": "https://commons.wikimedia.org/wiki/File:Plants_and_animals_brought_to_Egypt_from_the_Pharaohs_campaigns_in_Syria--Karnak,_Thebes,_Egypt._(61)_(1904)_-_front_-_TIMEA.jpg"
+ },
+ {
+  "n": "11",
+  "familia": "Placa de vidrio de 6 × 13 cm",
+  "tipo": "esquema",
+  "img": "img/visores/esquemas/11.svg"
+ },
+ {
+  "n": "12",
+  "familia": "Gabinete educativo Keystone",
+  "tipo": "esquema",
+  "img": "img/visores/esquemas/12.svg"
+ },
+ {
+  "n": "13",
+  "familia": "Autocromo estéreo",
+  "tipo": "foto",
+  "img": "img/visores/13.webp",
+  "pie": "Pont-Aven, placa autocroma estéreo, 1909",
+  "autor": "Anónimo",
+  "institucion": "Musée de Bretagne",
+  "licencia": "Dominio público",
+  "licencia_url": null,
+  "pagina": "https://commons.wikimedia.org/wiki/File:Plaque_st%C3%A9r%C3%A9oscopique_de_Pont-AvenAnonyme_1909.jpg"
+ },
+ {
+  "n": "14",
+  "familia": "Postal estéreo La Stéréo Carte",
+  "tipo": "foto",
+  "img": "img/visores/14.webp",
+  "pie": "Postal estéreo LL n.º 22, Hannover, c. 1900",
+  "autor": "Léon & Lévy; escaneo de Bernd Schwabe",
+  "institucion": null,
+  "licencia": "CC BY-SA 3.0",
+  "licencia_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "pagina": "https://commons.wikimedia.org/wiki/File:Anonymer_Fotograf_Stereokarte_022_Allemagne._Hanover_Le_batiment_des_Eaux_-_LL_22_Deutschland._Hannover._Wasserkunst_LL_Bildseite.jpg"
+ },
+ {
+  "n": "15",
+  "familia": "Tira de película Tru-Vue",
+  "tipo": "esquema",
+  "img": "img/visores/esquemas/15.svg"
+ },
+ {
+  "n": "16",
+  "familia": "Disco View-Master",
+  "tipo": "foto",
+  "img": "img/visores/16.webp",
+  "pie": "Disco View-Master «Toronto and vicinity», 1948",
+  "autor": "sally from Toronto",
+  "institucion": null,
+  "licencia": "CC BY 2.0",
+  "licencia_url": "https://creativecommons.org/licenses/by/2.0/",
+  "pagina": "https://commons.wikimedia.org/wiki/File:Toronto_view-master.jpg"
+ },
+ {
+  "n": "17",
+  "familia": "Stéréofilm Bruguière",
+  "tipo": "foto",
+  "img": "img/visores/17.webp",
+  "pie": "Cajas de Stéréofilms Bruguière y visor",
+  "autor": "Joost J. Bakker",
+  "institucion": null,
+  "licencia": "CC BY 2.0",
+  "licencia_url": "https://creativecommons.org/licenses/by/2.0/",
+  "pagina": "https://commons.wikimedia.org/wiki/File:Stereofilms_Bruguiere_(51888993629).jpg"
+ },
+ {
+  "n": "18",
+  "familia": "Kodaslide",
+  "tipo": "foto",
+  "img": "img/visores/18.webp",
+  "pie": "Diapositiva estéreo en montura de cartón Kodak, después de c. 1958",
+  "autor": "John Alan Elson",
+  "institucion": null,
+  "licencia": "CC BY-SA 4.0",
+  "licencia_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "pagina": "https://commons.wikimedia.org/wiki/File:Kodakmountlaterfr.jpg",
+  "licencia_extra": {
+   "texto": "GFDL",
+   "url": "https://www.gnu.org/licenses/old-licenses/fdl-1.2.html"
+  }
+ },
+ {
+  "n": "19",
+  "familia": "Tarjeta de película Tru-Vue con contenido Disney",
+  "tipo": "foto",
+  "img": "img/visores/19.webp",
+  "pie": "Juego de regalo Tru-Vue n.º 520, 1953, con tarjetas de película",
+  "autor": "Joe Haupt",
+  "institucion": null,
+  "licencia": "CC BY-SA 2.0",
+  "licencia_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "pagina": "https://commons.wikimedia.org/wiki/File:Tru-Vue_Gift_Set_-_box,_viewer_and_film_cards.jpg"
+ },
+ {
+  "n": "20",
+  "familia": "Multitarjeta Stéréoclic de Lux",
+  "tipo": "esquema",
+  "img": "img/visores/esquemas/20.svg"
+ },
+ {
+  "n": "21",
+  "familia": "Tarjeta promocional Vistascreen",
+  "tipo": "esquema",
+  "img": "img/visores/esquemas/21.svg"
+ },
+ {
+  "n": "22",
+  "familia": "Multitarjeta Lestrade Simplex",
+  "tipo": "esquema",
+  "img": "img/visores/esquemas/22.svg"
+ },
+ {
+  "n": "23",
+  "familia": "Máscara de aluminio EMDE",
+  "tipo": "esquema",
+  "img": "img/visores/esquemas/23.svg"
+ },
+ {
+  "n": "24",
+  "familia": "Montura de cartón de precisión Spicer",
+  "tipo": "esquema",
+  "img": "img/visores/esquemas/24.svg"
+ },
+ {
+  "n": "25",
+  "familia": "Montura plástica RBT de barras y pines",
+  "tipo": "esquema",
+  "img": "img/visores/esquemas/25.svg"
+ }
+]

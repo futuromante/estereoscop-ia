@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="22 34 196 100" role="img">
+  <title>Montura de cartón de precisión Spicer</title>
+  <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Cartón plegado y abierto como un librito -->
+    <path d="M30 44C62 40 94 44 118 50V116C94 122 62 126 30 122Z"/>
+    <path d="M122 50C146 44 178 40 210 44V122C178 126 146 122 122 116Z"/>
+    <g stroke-width="1" opacity=".55">
+      <path d="M118 50v66M122 50v66"/>
+    </g>
+    <rect x="38" y="58" width="34" height="48" fill="currentColor" fill-opacity=".08"/>
+    <rect x="76" y="58" width="34" height="48" fill="currentColor" fill-opacity=".08"/>
+    <rect x="130" y="58" width="34" height="48" fill="currentColor" fill-opacity=".08"/>
+    <rect x="168" y="58" width="34" height="48" fill="currentColor" fill-opacity=".08"/>
+    <g stroke-width="1" opacity=".55">
+      <path d="M41 88h28m-22-5 6-10 6 10"/>
+      <path d="M79 88h28m-22-5 6-10 6 10"/>
+      <path d="M133 88h28m-22-5 6-10 6 10"/>
+      <path d="M171 88h28m-22-5 6-10 6 10"/>
+    </g>
+    <!-- Tira de cinta que cierra la montura -->
+    <g stroke-width="1" opacity=".55">
+      <path d="M112 54h16v64h-16z"/>
+      <path d="M112 118l8 8 8-8"/>
+    </g>
+  </g>
+</svg>

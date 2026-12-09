@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 21 224 99" role="img">
+  <title>Tira de película Tru-Vue</title>
+  <defs>
+    <rect id="perf" width="8" height="5" rx="1.5"/>
+    <g id="cuadro">
+      <rect width="28" height="36" fill="currentColor" fill-opacity=".08"/>
+      <path d="M3 23h22M8 18l5-8 5 8" stroke-width="1" opacity=".55"/>
+    </g>
+  </defs>
+  <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Cuerpo de la película -->
+    <rect x="16" y="48" width="208" height="64" rx="2"/>
+    <g stroke-width="1" opacity=".55">
+      <use href="#perf" x="20" y="52"/><use href="#perf" x="37" y="52"/>
+      <use href="#perf" x="54" y="52"/><use href="#perf" x="71" y="52"/>
+      <use href="#perf" x="88" y="52"/><use href="#perf" x="105" y="52"/>
+      <use href="#perf" x="122" y="52"/><use href="#perf" x="139" y="52"/>
+      <use href="#perf" x="156" y="52"/><use href="#perf" x="173" y="52"/>
+      <use href="#perf" x="190" y="52"/><use href="#perf" x="207" y="52"/>
+      <use href="#perf" x="20" y="103"/><use href="#perf" x="37" y="103"/>
+      <use href="#perf" x="54" y="103"/><use href="#perf" x="71" y="103"/>
+      <use href="#perf" x="88" y="103"/><use href="#perf" x="105" y="103"/>
+      <use href="#perf" x="122" y="103"/><use href="#perf" x="139" y="103"/>
+      <use href="#perf" x="156" y="103"/><use href="#perf" x="173" y="103"/>
+      <use href="#perf" x="190" y="103"/><use href="#perf" x="207" y="103"/>
+    </g>
+    <!-- Tres pares sucesivos -->
+    <use href="#cuadro" x="28" y="62"/><use href="#cuadro" x="60" y="62"/>
+    <use href="#cuadro" x="92" y="62"/><use href="#cuadro" x="124" y="62"/>
+    <use href="#cuadro" x="156" y="62"/><use href="#cuadro" x="188" y="62"/>
+    <!-- Avance hacia la izquierda -->
+    <g stroke-width="1" opacity=".55">
+      <path d="M200 34H44"/>
+      <path d="m52 29-8 5 8 5"/>
+    </g>
+  </g>
+</svg>
