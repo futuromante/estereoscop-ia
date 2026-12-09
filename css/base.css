@@ -216,3 +216,21 @@ article.texto--margen > .galeria-visores { max-width: none; }
 .ficha-esquema + figcaption { font-size: .75rem; color: var(--suave); }
 .ficha-imagen .ficha-pie { display: block; }
 .ficha-imagen .ficha-credito { display: block; margin-top: .15rem; font-size: .75rem; color: var(--suave); }
+/* Destacado de la ficha señalada (?ficha=NN) o elegida en la galería. */
+.ficha-destacada {
+  border-left: 3px solid var(--acento);
+  scroll-margin-top: var(--esp-3);
+}
+/* El h3 destacado también lleva la barra lateral, con espacio para el texto,
+   y sin el contorno de foco del navegador (la barra ya marca la ficha). */
+h3.ficha-destacada {
+  border-left: 3px solid var(--acento);
+  padding-left: .3em;
+}
+h3.ficha-destacada:focus { outline: none; }
+/* Control «Copiar enlace» al final de la línea de créditos de cada ficha. */
+.ficha-enlace {
+  font: 400 .75rem/1.3 var(--sans);
+  color: var(--suave);
+}
+.ficha-enlace:hover, .ficha-enlace:focus-visible { color: var(--acento-texto); }

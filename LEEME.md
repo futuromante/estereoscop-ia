@@ -49,6 +49,7 @@ Con `file://` no anda: los módulos ES y `fetch` piden un servidor.
 - Código: MIT ([LICENSE](LICENSE)). three.js: MIT ([vendor/three/LICENSE](vendor/three/LICENSE)).
 - Textos de Gabriel Alejandro Chapunov: CC BY 4.0 ([LICENSE-CONTENT](LICENSE-CONTENT)).
 - Foto de la cámara Stereo COLORIST III: Gabriel Chapunov, CC BY 4.0.
+- Fotos de la galería de «Visores y soportes» (`img/visores/`): cada una conserva su propia licencia y su autor, acreditados en su ficha y listados en `datos/visores-galeria.json` (por ejemplo, la ficha 18 es CC BY-SA 4.0 y GFDL). Los esquemas de `img/visores/esquemas/` son dibujos propios del proyecto.
 - Objetos 3D de terceros: conservan su licencia, indicada en su ficha. El Observatorio Chandra es CC0 1.0 (Smithsonian Open Access); el CC0 no autoriza a usar logos ni marcas, y ni la NASA ni el Smithsonian respaldan este sitio.
 - Tipografías (Source Serif 4, Inter, JetBrains Mono): SIL Open Font License 1.1.
 

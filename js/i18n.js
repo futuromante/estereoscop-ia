@@ -53,6 +53,8 @@ const TEXTOS = {
     'galeria.esquema': 'esquema, no es una foto',
     'ficha.esquema': 'Esquema, no es una foto.',
     'ficha.original': 'ver la imagen original',
+    'ficha.copiar-enlace': 'Copiar enlace',
+    'ficha.enlace-copiado': 'Enlace copiado',
     'esquema.alt': 'Esquema de'
   },
   en: {
@@ -103,6 +105,8 @@ const TEXTOS = {
     'galeria.esquema': 'diagram, not a photo',
     'ficha.esquema': 'Diagram, not a photo.',
     'ficha.original': 'view the original image',
+    'ficha.copiar-enlace': 'Copy link',
+    'ficha.enlace-copiado': 'Link copied',
     'esquema.alt': 'Diagram of'
   }
 };

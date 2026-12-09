@@ -110,6 +110,100 @@ function punto() {
   return document.createTextNode(' · ');
 }
 
+// Enlace propio de una ficha: #/visores?ficha=NN.
+function enlaceFicha(numero) {
+  return '#/visores?ficha=' + numero;
+}
+
+// La ficha que trae el hash (?ficha=NN), si la hay.
+function fichaDelHash() {
+  const corte = location.hash.indexOf('?');
+  if (corte === -1) return null;
+  return new URLSearchParams(location.hash.slice(corte + 1)).get('ficha');
+}
+
+// URL absoluta de la ficha; en file:// se devuelve la URL del archivo
+// (location.href sin su hash) más el hash de la ficha.
+function urlAbsolutaFicha(numero) {
+  const hash = enlaceFicha(numero);
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    return location.origin + location.pathname + hash;
+  }
+  // file:// (u otro protocolo): la base es la URL actual sin su hash.
+  const corte = location.href.indexOf('#');
+  const base = corte === -1 ? location.href : location.href.slice(0, corte);
+  return base + hash;
+}
+
+// Copia al portapapeles la URL de la ficha; sin clipboard, respaldo con execCommand.
+async function copiarEnlaceFicha(numero) {
+  const url = urlAbsolutaFicha(numero);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(url);
+      return true;
+    } catch (_) {
+      // Se cae al respaldo más abajo.
+    }
+  }
+  try {
+    const campo = document.createElement('textarea');
+    campo.value = url;
+    campo.setAttribute('readonly', '');
+    campo.style.position = 'fixed';
+    campo.style.top = '0';
+    campo.style.opacity = '0';
+    document.body.append(campo);
+    campo.focus();
+    campo.select();
+    let copiado = false;
+    if (typeof document.execCommand === 'function') copiado = document.execCommand('copy');
+    document.body.removeChild(campo);
+    return copiado;
+  } catch (_) {
+    return false;
+  }
+}
+
+// Saca el destacado de las demás fichas y deja la indicada: su h3 gana
+// tabindex="-1", la clase ficha-destacada (en el h3 y en su figure) y el foco.
+function fijarFicha(numero, porNumero) {
+  for (const el of document.querySelectorAll('.ficha-destacada')) {
+    el.classList.remove('ficha-destacada');
+  }
+  const h3 = porNumero.get(numero);
+  if (!h3) return null;
+  h3.setAttribute('tabindex', '-1');
+  h3.classList.add('ficha-destacada');
+  const figura = h3.nextElementSibling;
+  if (figura && figura.classList.contains('ficha-imagen')) {
+    figura.classList.add('ficha-destacada');
+  }
+  h3.scrollIntoView();
+  h3.focus({ preventScroll: true });
+  return h3;
+}
+
+// Control «Copiar enlace» de cada ficha: al hacer clic copia la URL propia.
+function crearControlEnlace(entrada, ctx) {
+  const a = document.createElement('a');
+  a.href = enlaceFicha(entrada.n);
+  a.className = 'ficha-enlace';
+  a.textContent = ctx.t('ficha.copiar-enlace');
+  a.setAttribute('aria-live', 'polite');
+  a.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    copiarEnlaceFicha(entrada.n).then((copiado) => {
+      if (!copiado) return;
+      a.textContent = ctx.t('ficha.enlace-copiado');
+      setTimeout(() => {
+        a.textContent = ctx.t('ficha.copiar-enlace');
+      }, 2000);
+    });
+  });
+  return a;
+}
+
 function construirGaleria(entradas, ctx) {
   const nav = document.createElement('nav');
   nav.className = 'galeria-visores';
@@ -119,7 +213,7 @@ function construirGaleria(entradas, ctx) {
   for (const entrada of entradas) {
     const li = document.createElement('li');
     const a = document.createElement('a');
-    a.href = '#/visores';
+    a.href = enlaceFicha(entrada.n);
     a.dataset.ficha = entrada.n;
 
     const recuadro = document.createElement('span');
@@ -169,6 +263,7 @@ function construirFicha(entrada, ctx) {
   const figura = document.createElement('figure');
   figura.className = 'ficha-imagen';
   const caption = document.createElement('figcaption');
+  const control = crearControlEnlace(entrada, ctx);
 
   if (entrada.tipo === 'esquema') {
     const caja = document.createElement('span');
@@ -183,6 +278,8 @@ function construirFicha(entrada, ctx) {
     }
     figura.append(caja);
     caption.textContent = ctx.t('ficha.esquema');
+    caption.append(punto());
+    caption.append(control);
   } else {
     const img = document.createElement('img');
     img.src = entrada.img;
@@ -230,6 +327,8 @@ function construirFicha(entrada, ctx) {
       if (i) credito.append(punto());
       credito.append(parte);
     });
+    if (partes.length) credito.append(punto());
+    credito.append(control);
     caption.append(credito);
   }
 
@@ -284,9 +383,8 @@ export async function montar(el, ctx) {
         ev.preventDefault();
         const ficha = porNumero.get(a.dataset.ficha);
         if (!ficha) return;
-        ficha.setAttribute('tabindex', '-1');
-        ficha.scrollIntoView();
-        ficha.focus({ preventScroll: true });
+        history.pushState(null, '', enlaceFicha(a.dataset.ficha));
+        fijarFicha(a.dataset.ficha, porNumero);
       });
     }
   }
@@ -294,5 +392,20 @@ export async function montar(el, ctx) {
   for (const entrada of entradas) {
     const h3 = porNumero.get(entrada.n);
     if (h3) h3.after(construirFicha(entrada, ctx));
+  }
+
+  // Enlace propio por ficha: si el hash trae ?ficha=NN y la ficha existe,
+  // se destaca y se desplaza hasta su h3.
+  const numeroHash = fichaDelHash();
+  if (numeroHash && porNumero.has(numeroHash)) {
+    const h3 = fijarFicha(numeroHash, porNumero);
+    if (h3) {
+      // El foco de la vista en app.js puede mover el scroll; se reafirma
+      // el desplazamiento en el cuadro siguiente.
+      requestAnimationFrame(() => {
+        h3.scrollIntoView();
+        h3.focus({ preventScroll: true });
+      });
+    }
   }
 }
