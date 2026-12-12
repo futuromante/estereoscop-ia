@@ -8,6 +8,8 @@ const MODULOS = {
   portal: () => import('./vistas/portal.js'),
   'mi-acercamiento': () => import('./vistas/texto.js'),
   visores: () => import('./vistas/texto.js'),
+  lugares: () => import('./vistas/lugares.js'),
+  formulas: () => import('./vistas/formulas.js'),
   visor: () => import('./vistas/visor.js'),
   editor: () => import('./vistas/editor.js'),
   'como-se-hizo': () => import('./vistas/texto.js'),
@@ -20,6 +22,8 @@ const ENLACES = [
   ['mi-acercamiento', 'nav.acercamiento'],
   ['visor', 'nav.visor'],
   ['visores', 'nav.visores'],
+  ['lugares', 'nav.lugares'],
+  ['formulas', 'nav.formulas'],
   ['editor', 'nav.editor'],
   ['como-se-hizo', 'nav.como'],
   ['por-que', 'nav.porque'],
@@ -48,11 +52,13 @@ const REDIRIGIR = { historia: 'mi-acercamiento' };
 
 function rutaDelHash() {
   let crudo = location.hash.replace(/^#\/?/, '').split('?')[0].replace(/\/+$/, '');
-  if (Object.prototype.hasOwnProperty.call(REDIRIGIR, crudo)) {
-    crudo = REDIRIGIR[crudo];
-    history.replaceState(null, '', '#/' + crudo);
+  // El primer segmento decide la pestaña; el resto lo lee cada vista del hash.
+  let ruta = crudo.split('/')[0];
+  if (Object.prototype.hasOwnProperty.call(REDIRIGIR, ruta)) {
+    ruta = REDIRIGIR[ruta];
+    history.replaceState(null, '', '#/' + ruta);
   }
-  return Object.prototype.hasOwnProperty.call(MODULOS, crudo) ? crudo : 'portal';
+  return Object.prototype.hasOwnProperty.call(MODULOS, ruta) ? ruta : 'portal';
 }
 
 function claveNav(ruta) {
@@ -159,7 +165,7 @@ async function montar(ruta) {
   delete document.body.dataset.fondo;
   delete document.body.dataset.diseno;
   if (ruta === 'portal' || ruta === 'visor') document.body.dataset.fondo = 'oscuro';
-  if (ruta === 'mi-acercamiento' || ruta === 'visores' || ruta === 'como-se-hizo' || ruta === 'por-que') {
+  if (ruta === 'mi-acercamiento' || ruta === 'visores' || ruta === 'lugares' || ruta === 'formulas' || ruta === 'como-se-hizo' || ruta === 'por-que') {
     document.body.dataset.diseno = 'margen';
   }
 

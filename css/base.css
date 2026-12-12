@@ -234,3 +234,29 @@ h3.ficha-destacada:focus { outline: none; }
   color: var(--suave);
 }
 .ficha-enlace:hover, .ficha-enlace:focus-visible { color: var(--acento-texto); }
+
+/* ── Lugares: historia, familias de fichas y panel de relieve ── */
+.lugares .figura-credito { display: block; }
+.lugares-3d { margin-top: var(--esp-5); }
+.lugares-familias { display: grid; gap: var(--esp-3); }
+.lugares-botones { display: flex; flex-wrap: wrap; gap: var(--esp-1); }
+.lugares-botones button {
+  font: 500 .9rem/1.3 var(--sans); color: var(--texto); background: var(--superficie);
+  border: 1px solid var(--linea); border-radius: var(--radio); padding: .5rem .8rem; cursor: pointer;
+}
+.lugares-botones button:hover { border-color: var(--acento); }
+.lugares-botones button[aria-pressed="true"] { color: var(--sobre-acento); background: var(--acento); border-color: var(--acento); }
+.lugares-nota { font: 400 .95rem/1.6 var(--serif); color: var(--suave); margin-top: var(--esp-2); }
+.lugar-panel { margin-top: var(--esp-4); }
+.lugar-panel h3 { margin-bottom: var(--esp-1); }
+.lugares-cargando { color: var(--suave); font-size: .92rem; }
+.lugar-control { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); margin: var(--esp-2) 0; font-size: .9rem; }
+.lugar-control input[type="range"] { flex: 1 1 12rem; max-width: 24rem; accent-color: var(--acento); }
+.lugar-figura { margin: 0; }
+.lugar-figura estereo-vista { --ev-aspecto: 16 / 9; width: 100%; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--ev-fondo); }
+.lugar-pie { font: 400 .78rem/1.5 var(--sans); color: var(--suave); margin-top: var(--esp-1); }
+.lugar-pie p { margin: 0 0 .2rem; }
+@media print {
+  .lugar-pie { display: block !important; visibility: visible !important; }
+  .lugar-figura { break-inside: avoid; }
+}

@@ -1,0 +1,62 @@
+{
+  "esquema": "lugar3d/1",
+  "id": "marte-crater-victoria",
+  "familia": "otros-cuerpos",
+  "cuerpo": "Marte",
+  "kind": "heightfield",
+  "titulo": {
+    "es": "Marte: cráter Victoria",
+    "en": "Mars: Victoria crater"
+  },
+  "resumen": {
+    "es": "El cráter Victoria, en Meridiani Planum, que el robot Opportunity exploró desde su borde y su interior. El relieve sale de un modelo digital de terreno hecho con dos imágenes de la cámara HiRISE (Mars Reconnaissance Orbiter) tomadas desde ángulos distintos; en el fondo se ven dunas.",
+    "en": "Victoria crater, in Meridiani Planum, explored by the Opportunity rover from its rim and interior. The relief comes from a digital terrain model made from two HiRISE images (Mars Reconnaissance Orbiter) taken from different angles; dunes cover the floor."
+  },
+  "producto": "DTEEC_021747_1780_022380_1780_U01",
+  "centro_lonlat": [
+    -5.499,
+    -2.054
+  ],
+  "crs": {
+    "origen": "Mars 2015 esfera, proyección equirectangular del producto",
+    "visor": "plano métrico local",
+    "radio_m": 3396190
+  },
+  "datos": {
+    "tipo": "terrarium-local",
+    "url": "datos/lugares/marte-crater-victoria-terrarium.png",
+    "ancho": 512,
+    "alto": 512,
+    "celda_m": 2.569,
+    "nota_recorte": "Recorte cuadrado de 1,3 km alrededor del cráter, tomado del DTM original (1,01 m por píxel) y promediado a la grilla del visor."
+  },
+  "exageracion": {
+    "inicial": 2,
+    "min": 1,
+    "max": 6,
+    "paso": 0.5
+  },
+  "control": {
+    "altura_min_m": -1444,
+    "altura_max_m": -1365
+  },
+  "atribucion": [
+    {
+      "texto": "DTM HiRISE: NASA/JPL/Universidad de Arizona",
+      "url": "https://www.uahirise.org/dtm/about.php"
+    },
+    {
+      "texto": "Distribución: USGS Astrogeology (STAC, colección mro_hirise_socet_dtms), CC0 1.0",
+      "url": "https://stac.astrogeology.usgs.gov/api/collections/mro_hirise_socet_dtms/items/DTEEC_021747_1780_022380_1780_U01"
+    },
+    {
+      "texto": "Squyres y otros (2009), «Exploration of Victoria Crater by the Mars Rover Opportunity», Science 324",
+      "url": "https://doi.org/10.1126/science.1170355"
+    }
+  ],
+  "licencia": {
+    "datos": "CC0 1.0",
+    "ficha": "CC BY 4.0",
+    "codigo": "MIT"
+  }
+}
