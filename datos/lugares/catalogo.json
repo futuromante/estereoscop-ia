@@ -1,0 +1,26 @@
+{
+  "esquema": "lugares-catalogo/1",
+  "familias": [
+    {
+      "id": "tierra",
+      "titulo": {
+        "es": "Tierra",
+        "en": "Earth"
+      },
+      "fichas": [
+        "lugar-aconcagua-horcones"
+      ]
+    },
+    {
+      "id": "otros-cuerpos",
+      "titulo": {
+        "es": "Otros cuerpos celestes",
+        "en": "Other celestial bodies"
+      },
+      "fichas": [
+        "marte-campo-de-dunas-boreal"
+      ],
+      "texto_sin_superficie": "contenido/es/lugares-sol-estrellas.md"
+    }
+  ]
+}

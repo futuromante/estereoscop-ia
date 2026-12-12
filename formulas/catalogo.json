@@ -1,0 +1,15 @@
+{
+  "esquema": "formulas-catalogo/1",
+  "fichas": [
+    {
+      "id": "prueba-paraboloide",
+      "titulo": {
+        "es": "Paraboloide (ficha de prueba)",
+        "en": "Paraboloid (test card)"
+      },
+      "disciplina": "prueba",
+      "tipo": "explicita",
+      "archivo": "formulas/fichas/prueba/prueba-paraboloide.json"
+    }
+  ]
+}

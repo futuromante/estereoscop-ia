@@ -1,0 +1,55 @@
+{
+  "esquema": "lugar3d/1",
+  "id": "lugar-aconcagua-horcones",
+  "familia": "tierra",
+  "cuerpo": "Tierra",
+  "kind": "heightfield",
+  "titulo": {
+    "es": "Aconcagua y valle de Horcones",
+    "en": "Aconcagua and Horcones valley"
+  },
+  "resumen": {
+    "es": "Alta montaña andina en Mendoza: el cerro Aconcagua y el valle de Horcones, con el relieve real a partir de datos abiertos de elevación.",
+    "en": "High Andes in Mendoza: Mount Aconcagua and the Horcones valley, built from open elevation data."
+  },
+  "bbox": [
+    -70.21,
+    -32.85,
+    -69.81,
+    -32.45
+  ],
+  "crs": {
+    "origen": "EPSG:3857 (teselas web)",
+    "visor": "plano métrico local",
+    "utm": "EPSG:32719 (UTM 19 S)"
+  },
+  "datos": {
+    "tipo": "terrarium-teselas",
+    "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+    "z": 12,
+    "grilla_max": 512
+  },
+  "exageracion": {
+    "inicial": 1.5,
+    "min": 1,
+    "max": 5,
+    "paso": 0.5
+  },
+  "control": {
+    "altura_max_esperada_m": 6960
+  },
+  "atribucion": [
+    {
+      "texto": "Elevación: USGS (SRTM/GMTED)",
+      "url": "https://registry.opendata.aws/terrain-tiles/"
+    },
+    {
+      "texto": "Teselas Terrain Tiles en AWS (Tilezen)",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
+    }
+  ],
+  "licencia": {
+    "ficha": "CC BY 4.0",
+    "codigo": "MIT"
+  }
+}

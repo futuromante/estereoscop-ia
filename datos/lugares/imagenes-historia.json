@@ -1,0 +1,34 @@
+[
+  {
+    "archivo": "img/lugares/zeiss-estereoscopio-espejos.webp",
+    "seccion": "Los instrumentos: de la mesa al restituidor",
+    "leyenda": "Estereoscopio de espejos Zeiss, del tipo que se apoyaba sobre un par de fotos aéreas.",
+    "credito": "Foto: Wschmock, Wikimedia Commons",
+    "licencia": "CC0 1.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Zeiss_Spiegelstereoskop.JPG"
+  },
+  {
+    "archivo": "img/lugares/par-aereo-public-roads-1951.webp",
+    "seccion": "Los instrumentos: de la mesa al restituidor",
+    "leyenda": "Par estereoscópico de fotografías aéreas publicado en la revista Public Roads (EE. UU.) hacia 1951.",
+    "credito": "Bureau of Public Roads (EE. UU.), vía National Archives y Wikimedia Commons",
+    "licencia": "Dominio público",
+    "url": "https://commons.wikimedia.org/wiki/File:Airphoto_Stereo-pair_Illustrating_Map_Units_Siv-piu_6_and_Siv-pis_6_-_DPLA_-_9693d150864c0282031ff4db96e1677c.jpg"
+  },
+  {
+    "archivo": "img/lugares/wild-a2.webp",
+    "seccion": "Los instrumentos: de la mesa al restituidor",
+    "leyenda": "Restituidor fotogramétrico universal Wild A2.",
+    "credito": "Foto: DaddabboA, Wikimedia Commons",
+    "licencia": "Dominio público (declarado por el autor)",
+    "url": "https://commons.wikimedia.org/wiki/File:Autografo_Wild_A2.jpg"
+  },
+  {
+    "archivo": "img/lugares/wild-b8s-wuhan.webp",
+    "seccion": "En la Argentina",
+    "leyenda": "Restituidor Wild B8S en la Universidad de Wuhan (China), de la misma familia de aparatos que usó el IGN.",
+    "credito": "Foto: Zhangmoon618, Wikimedia Commons",
+    "licencia": "Dominio público (declarado por el autor)",
+    "url": "https://commons.wikimedia.org/wiki/File:B8S_Stereoplotter.JPG"
+  }
+]
