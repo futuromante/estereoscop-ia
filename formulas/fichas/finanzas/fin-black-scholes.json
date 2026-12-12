@@ -1,0 +1,123 @@
+{
+  "esquema": "formula3d/1",
+  "id": "fin-black-scholes",
+  "titulo": {
+    "es": "Black–Scholes: opción de compra europea",
+    "en": "Black–Scholes: European call option"
+  },
+  "disciplina": "finanzas",
+  "tipo": "explicita",
+  "latex": "C(S,\\tau)=S\\,N(d_1)-K e^{-r\\tau}N(d_2),\\quad d_{1,2}=\\frac{\\ln(S/K)+\\left(r\\pm\\tfrac{\\sigma^2}{2}\\right)\\tau}{\\sigma\\sqrt{\\tau}}",
+  "expr": {
+    "z": "x*(0.5*(1+erf(((log(x/K)+(r+sigma^2/2)*y)/(sigma*sqrt(y)))/sqrt(2)))) - K*exp(-r*y)*(0.5*(1+erf((((log(x/K)+(r+sigma^2/2)*y)/(sigma*sqrt(y)) - sigma*sqrt(y)))/sqrt(2))))"
+  },
+  "parametros": {
+    "K": {
+      "min": 50,
+      "max": 150,
+      "paso": 5,
+      "valor": 100
+    },
+    "r": {
+      "min": 0,
+      "max": 0.1,
+      "paso": 0.005,
+      "valor": 0.05
+    },
+    "sigma": {
+      "min": 0.05,
+      "max": 0.8,
+      "paso": 0.01,
+      "valor": 0.2
+    }
+  },
+  "dominio": {
+    "x": [
+      20,
+      180
+    ],
+    "y": [
+      0.05,
+      2
+    ]
+  },
+  "resolucion": [
+    80,
+    60
+  ],
+  "ejes": {
+    "x": "x = S: precio de la acción",
+    "y": "y = τ: tiempo hasta el vencimiento (años)",
+    "z": "C: precio de la opción"
+  },
+  "color": {
+    "por": "z",
+    "mapa": "viridis"
+  },
+  "camara": {
+    "azimut": 35,
+    "elevacion": 25
+  },
+  "estereo": {
+    "separacion": 0.06
+  },
+  "explicacion": {
+    "es": "Precio de una opción de compra europea en función del precio de la acción S y del tiempo que falta para el vencimiento τ. K es el precio de ejercicio, r la tasa libre de riesgo y σ la volatilidad; N es la distribución normal acumulada (en la ficha, escrita con la función de error). En la vista 3D los dos ejes horizontales se dibujan con la misma longitud, aunque S va de 20 a 180 y τ de 0,05 a 2 años.",
+    "en": "Price of a European call option as a function of the stock price S and time to expiry τ. K is the strike, r the risk-free rate and σ the volatility; N is the cumulative normal distribution (written here with the error function). In the 3D view both horizontal axes are drawn at the same length, even though S runs from 20 to 180 and τ from 0.05 to 2 years."
+  },
+  "fuentes": [
+    {
+      "texto": "Black, F. y Scholes, M. (1973), «The Pricing of Options and Corporate Liabilities», Journal of Political Economy 81(3), 637–654",
+      "url": "https://doi.org/10.1086/260062"
+    },
+    {
+      "texto": "MIT OpenCourseWare 18.642: Black-Scholes (apuntes de la clase 21)",
+      "url": "https://ocw.mit.edu/courses/18-642-topics-in-mathematics-with-applications-in-finance-fall-2024/resources/mit18_642_f24_lec21_pdf/"
+    }
+  ],
+  "historia": {
+    "es": "En 1973 Fischer Black y Myron Scholes publicaron en el Journal of Political Economy una fórmula para el precio de una opción de compra europea sobre una acción; ese mismo año Robert Merton publicó su teoría de la valuación racional de opciones. Dejó de hacer falta adivinar hacia dónde se mueve la acción: el precio depende de datos observables como el precio actual, el de ejercicio, el plazo, la tasa y la volatilidad. En 1997 el premio Nobel de Economía fue para Merton y Scholes; Black había muerto en 1995. El comunicado del Nobel subraya que el método abrió camino a nuevas valuaciones, a nuevos instrumentos financieros y a una gestión del riesgo más eficiente.",
+    "en": "In 1973 Fischer Black and Myron Scholes published in the Journal of Political Economy a formula for the price of a European call option on a stock; the same year Robert Merton published his theory of rational option pricing. Guessing where the stock is heading was no longer needed: the price depends on observable data such as the current price, the strike, the time, the rate and the volatility. In 1997 the Nobel Prize in Economics went to Merton and Scholes; Black had died in 1995. The Nobel announcement stresses that the method opened the way to new valuations, new financial instruments and more efficient risk management."
+  },
+  "historia_fuentes": [
+    {
+      "texto": "Comunicado de prensa del premio Nobel de Economía 1997",
+      "url": "https://www.nobelprize.org/prizes/economic-sciences/1997/press-release/"
+    },
+    {
+      "texto": "Black y Scholes (1973), Journal of Political Economy 81(3), 637–654",
+      "url": "https://doi.org/10.1086/260062"
+    },
+    {
+      "texto": "Merton, R. C. (1973), «Theory of Rational Option Pricing», Bell Journal of Economics and Management Science 4(1), 141–183",
+      "url": "https://doi.org/10.2307/3003143"
+    }
+  ],
+  "enlaces": [
+    {
+      "texto": "Nobel de Economía 1997: comunicado de prensa",
+      "url": "https://www.nobelprize.org/prizes/economic-sciences/1997/press-release/"
+    },
+    {
+      "texto": "MIT OpenCourseWare 18.642, clase 21: valuación neutral al riesgo y ecuación de Black–Scholes",
+      "url": "https://ocw.mit.edu/courses/18-642-topics-in-mathematics-with-applications-in-finance-fall-2024/resources/mit18_642_f24_lec21_pdf/"
+    },
+    {
+      "texto": "MIT OpenCourseWare 18.S096, clase 19: fórmula de Black–Scholes",
+      "url": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/d19208c017ada04f9261cfb41ab8d702_MIT18_S096F13_lecnote19.pdf"
+    },
+    {
+      "texto": "Black y Scholes (1973), artículo original",
+      "url": "https://doi.org/10.1086/260062"
+    },
+    {
+      "texto": "Merton (1973), artículo original",
+      "url": "https://doi.org/10.2307/3003143"
+    }
+  ],
+  "licencia": {
+    "texto": "CC BY 4.0",
+    "codigo": "MIT"
+  },
+  "aspecto": "cuadrado"
+}

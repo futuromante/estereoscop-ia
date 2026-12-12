@@ -1,0 +1,110 @@
+{
+  "esquema": "formula3d/1",
+  "id": "est-normal-bivariada",
+  "titulo": {
+    "es": "Normal bivariada",
+    "en": "Bivariate normal"
+  },
+  "disciplina": "estadistica",
+  "tipo": "densidad",
+  "latex": "f(x,y)=\\frac{1}{2\\pi\\sqrt{1-\\rho^2}}\\exp\\!\\left(-\\frac{x^2-2\\rho xy+y^2}{2(1-\\rho^2)}\\right)",
+  "expr": {
+    "z": "exp(-(x^2 - 2*rho*x*y + y^2) / (2*(1-rho^2))) / (2*pi*sqrt(1-rho^2))"
+  },
+  "parametros": {
+    "rho": {
+      "min": -0.95,
+      "max": 0.95,
+      "paso": 0.05,
+      "valor": 0.5
+    }
+  },
+  "dominio": {
+    "x": [
+      -3,
+      3
+    ],
+    "y": [
+      -3,
+      3
+    ]
+  },
+  "resolucion": [
+    80,
+    80
+  ],
+  "ejes": {
+    "x": "x (variable 1, estandarizada)",
+    "y": "y (variable 2, estandarizada)",
+    "z": "f(x, y): densidad conjunta"
+  },
+  "color": {
+    "por": "z",
+    "mapa": "viridis"
+  },
+  "camara": {
+    "azimut": 35,
+    "elevacion": 25
+  },
+  "estereo": {
+    "separacion": 0.06
+  },
+  "explicacion": {
+    "es": "Densidad conjunta de dos variables normales estandarizadas con correlación ρ. Con ρ = 0 las curvas de nivel son círculos; cuanto más se acerca ρ a 1 o a −1, más se estira la campana sobre una diagonal.",
+    "en": "Joint density of two standardized normal variables with correlation ρ. With ρ = 0 the contours are circles; as ρ approaches 1 or −1 the bell stretches along a diagonal."
+  },
+  "fuentes": [
+    {
+      "texto": "MathWorld (Wolfram): Bivariate Normal Distribution",
+      "url": "https://mathworld.wolfram.com/BivariateNormalDistribution.html"
+    },
+    {
+      "texto": "Wikipedia: Multivariate normal distribution (caso bivariado)",
+      "url": "https://en.wikipedia.org/wiki/Multivariate_normal_distribution"
+    }
+  ],
+  "historia": {
+    "es": "La campana de una variable describe una medida; faltaba describir dos que varían juntas. Francis Galton lo encaró hacia 1888, cuando comparó el tamaño de dos órganos de una misma persona para ver cuánto se asociaban. De ahí salieron su idea de correlación y su formulación de la regresión, que MacTutor vincula con la distribución normal bivariada; el trabajo central, «Co-relations and their measurement», apareció en las Proceedings of the Royal Society. Karl Pearson desarrolló después la teoría de la correlación y la aplicó a problemas de herencia y evolución. Hoy la normal bivariada describe pares de medidas que dependen una de otra. El parámetro ρ de la ficha es esa correlación: con ρ = 0 las curvas de nivel son círculos, y cerca de ±1 se aplastan sobre una diagonal.",
+    "en": "A single-variable bell describes one measurement; two that vary together were still missing. Francis Galton took this up around 1888, comparing the size of two organs in the same person to see how strongly they were associated. From that came his idea of correlation and his formulation of regression, which MacTutor links to the bivariate normal distribution; the key paper, “Co-relations and their measurement”, appeared in the Proceedings of the Royal Society. Karl Pearson later developed the theory of correlation and applied it to problems of heredity and evolution. Today the bivariate normal describes pairs of measurements that depend on each other. The ficha's parameter ρ is that correlation: with ρ = 0 the contours are circles, and near ±1 they flatten onto a diagonal."
+  },
+  "historia_fuentes": [
+    {
+      "texto": "MacTutor (St Andrews): Francis Galton (1888 y la normal bivariada)",
+      "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Galton/"
+    },
+    {
+      "texto": "MacTutor (St Andrews): Karl Pearson (correlación y herencia)",
+      "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Pearson/"
+    },
+    {
+      "texto": "Galton, F. «Co-relations and their measurement, chiefly from anthropometric data». Proc. R. Soc. Lond. 45, 135–145",
+      "url": "https://doi.org/10.1098/rspl.1888.0082"
+    }
+  ],
+  "enlaces": [
+    {
+      "texto": "MacTutor (St Andrews): Francis Galton",
+      "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Galton/"
+    },
+    {
+      "texto": "MacTutor (St Andrews): Karl Pearson",
+      "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Pearson/"
+    },
+    {
+      "texto": "MathWorld (Wolfram): Bivariate Normal Distribution",
+      "url": "https://mathworld.wolfram.com/BivariateNormalDistribution.html"
+    },
+    {
+      "texto": "Galton (1888-89), artículo original, DOI",
+      "url": "https://doi.org/10.1098/rspl.1888.0082"
+    },
+    {
+      "texto": "Pearson (1920), «Notes on the history of correlation», Biometrika 13, 25–45",
+      "url": "https://doi.org/10.1093/biomet/13.1.25"
+    }
+  ],
+  "licencia": {
+    "texto": "CC BY 4.0",
+    "codigo": "MIT"
+  }
+}

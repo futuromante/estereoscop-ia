@@ -1,0 +1,103 @@
+{
+  "esquema": "formula3d/1",
+  "id": "der-formula-hand",
+  "titulo": {
+    "es": "Fórmula de Hand (negligencia)",
+    "en": "Hand formula (negligence)"
+  },
+  "disciplina": "derecho",
+  "tipo": "explicita",
+  "latex": "z = P\\,L - B\\qquad(\\text{hay responsabilidad si } B < P\\,L)",
+  "expr": {
+    "z": "x*y - B"
+  },
+  "parametros": {
+    "B": {
+      "min": 0,
+      "max": 500,
+      "paso": 10,
+      "valor": 100
+    }
+  },
+  "dominio": {
+    "x": [
+      0,
+      1
+    ],
+    "y": [
+      0,
+      1000
+    ]
+  },
+  "resolucion": [
+    60,
+    60
+  ],
+  "ejes": {
+    "x": "x = P: probabilidad del daño (0 a 1)",
+    "y": "y = L: gravedad del daño (unidades monetarias arbitrarias)",
+    "z": "z = P·L − B: positivo si B < P·L (hay responsabilidad)"
+  },
+  "color": {
+    "por": "z",
+    "mapa": "viridis"
+  },
+  "camara": {
+    "azimut": 35,
+    "elevacion": 25
+  },
+  "estereo": {
+    "separacion": 0.06
+  },
+  "propuesta_visualizacion": {
+    "es": "La forma 3D de esta ficha es una propuesta de visualización de este sitio. El juez Hand formuló la desigualdad B < P·L con palabras y como una relación entre tres variables; no dibujó ninguna superficie. Aquí z = P·L − B se grafica para ver dónde cambia de signo.",
+    "en": "The 3D shape of this ficha is a visualization proposal of this site. Judge Hand stated the inequality B < P·L in words and as a relation among three variables; he drew no surface. Here z = P·L − B is plotted to see where it changes sign."
+  },
+  "explicacion": {
+    "es": "Fórmula de negligencia atribuida al juez Learned Hand: se es responsable si la carga B de tomar precauciones es menor que la probabilidad P del daño multiplicada por su gravedad L. La superficie muestra P·L − B; donde es positiva, no tomar la precaución resulta negligente. En la vista 3D los dos ejes horizontales se dibujan con la misma longitud, aunque P va de 0 a 1 y L de 0 a 1000.",
+    "en": "Negligence formula attributed to Judge Learned Hand: one is liable if the burden B of precautions is less than the probability P of harm times its gravity L. The surface shows P·L − B; where it is positive, not taking the precaution is negligent. In the 3D view both horizontal axes are drawn at the same length, even though P runs from 0 to 1 and L from 0 to 1000."
+  },
+  "fuentes": [
+    {
+      "texto": "United States v. Carroll Towing Co., 159 F.2d 169 (2d Cir. 1947), texto de la sentencia",
+      "url": "https://www.neochart.com/catalog/cases/f2d/volume_159/0169_01/index.html"
+    }
+  ],
+  "historia": {
+    "es": "La fórmula sale de una sentencia de 1947, United States v. Carroll Towing Co. (159 F.2d 169), de la Cámara de Apelaciones del Segundo Circuito de Estados Unidos. El caso trataba de la barcaza «Anna C», hundida el 4 de enero de 1944 frente al muelle 51 del North River, en Nueva York. El juez Learned Hand, que integraba ese tribunal desde 1924, escribió que el deber del dueño de prever daños es función de tres variables: la probabilidad de que la barcaza se suelte, la gravedad del daño si lo hace y la carga de las precauciones adecuadas. Expresado con letras, hay responsabilidad si B es menor que P por L. Richard Posner la analizó en términos económicos en «A Theory of Negligence» (1972).",
+    "en": "The formula comes from a 1947 ruling, United States v. Carroll Towing Co. (159 F.2d 169), of the US Court of Appeals for the Second Circuit. The case concerned the barge “Anna C”, sunk on 4 January 1944 off Pier 51 on the North River in New York. Judge Learned Hand, who had sat on that court since 1924, wrote that the owner's duty to provide against injuries is a function of three variables: the probability that the barge will break away, the gravity of the resulting injury if it does, and the burden of adequate precautions. In letters, liability exists if B is less than P times L. Richard Posner analysed it in economic terms in “A Theory of Negligence” (1972)."
+  },
+  "historia_fuentes": [
+    {
+      "texto": "Texto de la sentencia United States v. Carroll Towing Co., 159 F.2d 169 (2d Cir. 1947)",
+      "url": "https://www.neochart.com/catalog/cases/f2d/volume_159/0169_01/index.html"
+    },
+    {
+      "texto": "Federal Judicial Center: Learned Hand (Segundo Circuito, desde 1924)",
+      "url": "https://www.fjc.gov/history/judges/hand-learned"
+    },
+    {
+      "texto": "Posner, R. A. (1972), «A Theory of Negligence», Journal of Legal Studies 1(1), 29–96",
+      "url": "https://doi.org/10.1086/467478"
+    }
+  ],
+  "enlaces": [
+    {
+      "texto": "Sentencia Carroll Towing (texto completo, 159 F.2d 169)",
+      "url": "https://www.neochart.com/catalog/cases/f2d/volume_159/0169_01/index.html"
+    },
+    {
+      "texto": "Federal Judicial Center: biografía del juez Learned Hand",
+      "url": "https://www.fjc.gov/history/judges/hand-learned"
+    },
+    {
+      "texto": "Posner (1972), «A Theory of Negligence»",
+      "url": "https://doi.org/10.1086/467478"
+    }
+  ],
+  "licencia": {
+    "texto": "CC BY 4.0",
+    "codigo": "MIT"
+  },
+  "aspecto": "cuadrado"
+}

@@ -87,6 +87,13 @@ const TEXTOS = {
     'formulas.listaVacia': 'Todavía no hay fórmulas publicadas.',
     'formulas.noEncontrada': 'No se encontró esa fórmula en el catálogo.',
     'formulas.error': 'No se pudo cargar la fórmula.',
+    'formulas.historia': 'Historia',
+    'formulas.ejes': 'Ejes',
+    'formulas.propuesta': 'Propuesta de visualización',
+    'formulas.fuentes': 'Fuentes',
+    'formulas.historiaFuentes': 'Fuentes de esta historia',
+    'formulas.seguirLeyendo': 'Para seguir leyendo',
+    'formulas.sinHistoria': 'Esta ficha todavía no tiene historia.',
     'formulas.disciplina.prueba': 'Prueba'
   },
   en: {
@@ -171,6 +178,13 @@ const TEXTOS = {
     'formulas.listaVacia': 'No formulas have been published yet.',
     'formulas.noEncontrada': 'That formula was not found in the catalogue.',
     'formulas.error': 'The formula could not be loaded.',
+    'formulas.historia': 'History',
+    'formulas.ejes': 'Axes',
+    'formulas.propuesta': 'Visualization proposal',
+    'formulas.fuentes': 'Sources',
+    'formulas.historiaFuentes': 'Sources for this history',
+    'formulas.seguirLeyendo': 'Further reading',
+    'formulas.sinHistoria': 'This formula has no history yet.',
     'formulas.disciplina.prueba': 'Test'
   }
 };

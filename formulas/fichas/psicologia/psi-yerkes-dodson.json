@@ -1,0 +1,126 @@
+{
+  "esquema": "formula3d/1",
+  "id": "psi-yerkes-dodson",
+  "titulo": {
+    "es": "Ley de Yerkes–Dodson extendida",
+    "en": "Extended Yerkes–Dodson law"
+  },
+  "disciplina": "psicologia",
+  "tipo": "explicita",
+  "latex": "R(a,d)=\\exp\\!\\left(-\\frac{\\bigl(a-(a_0-k\\,d)\\bigr)^2}{2w^2}\\right)",
+  "expr": {
+    "z": "exp(-(x - (a0 - k*y))^2 / (2*w^2))"
+  },
+  "parametros": {
+    "a0": {
+      "min": 0.5,
+      "max": 1,
+      "paso": 0.05,
+      "valor": 0.8
+    },
+    "k": {
+      "min": 0,
+      "max": 0.6,
+      "paso": 0.05,
+      "valor": 0.4
+    },
+    "w": {
+      "min": 0.1,
+      "max": 0.5,
+      "paso": 0.05,
+      "valor": 0.25
+    }
+  },
+  "dominio": {
+    "x": [
+      0,
+      1
+    ],
+    "y": [
+      0,
+      1
+    ]
+  },
+  "resolucion": [
+    80,
+    80
+  ],
+  "ejes": {
+    "x": "x = a: nivel de activación (0 a 1)",
+    "y": "y = d: dificultad de la tarea (0 a 1)",
+    "z": "R: rendimiento relativo (máximo = 1)"
+  },
+  "color": {
+    "por": "z",
+    "mapa": "viridis"
+  },
+  "camara": {
+    "azimut": 35,
+    "elevacion": 25
+  },
+  "estereo": {
+    "separacion": 0.06
+  },
+  "propuesta_visualizacion": {
+    "es": "La superficie, su forma matemática (una campana cuyo centro se corre con la dificultad) y las constantes a₀, k y w son una propuesta de visualización de este sitio; no figuran en el artículo de Yerkes y Dodson ni se les atribuyen. Retoma una idea de ese artículo: cuanto más difícil es la tarea, más bajo es el estímulo más favorable.",
+    "en": "The surface, its mathematical form (a bell whose centre shifts with difficulty) and the constants a₀, k and w are a visualization proposal of this site; they do not appear in Yerkes and Dodson's paper and are not attributed to them. It takes up one idea from that paper: the harder the task, the lower the most favourable stimulus."
+  },
+  "explicacion": {
+    "es": "Rendimiento en función de la activación y de la dificultad. Con una dificultad dada, el rendimiento sube hasta un nivel óptimo de activación y luego baja (U invertida); a₀ es el óptimo de una tarea sin dificultad, k cuánto se corre hacia abajo al subir la dificultad y w el ancho de la campana.",
+    "en": "Performance as a function of arousal and difficulty. For a given difficulty, performance rises up to an optimal arousal and then falls (inverted U); a₀ is the optimum for a task with no difficulty, k how far it shifts down as difficulty rises, and w the width of the bell."
+  },
+  "fuentes": [
+    {
+      "texto": "Yerkes, R. M. y Dodson, J. D. (1908), «The relation of strength of stimulus to rapidity of habit-formation», Journal of Comparative Neurology and Psychology 18, 459–482",
+      "url": "https://doi.org/10.1002/cne.920180503"
+    },
+    {
+      "texto": "Texto completo del artículo (Classics in the History of Psychology)",
+      "url": "https://psychclassics.yorku.ca/Yerkes/Law/"
+    }
+  ],
+  "historia": {
+    "es": "En 1908 Robert Yerkes y John Dodson publicaron en el Journal of Comparative Neurology and Psychology un experimento con ratones bailarines. Los animales debían elegir entre una caja blanca y una negra: entrar en la negra les daba una descarga eléctrica. Los autores querían saber si la intensidad de la descarga influye en la rapidez con que aprenden y cuál resulta más favorable. Probaron tres grados de dificultad de discriminación, según cuánto difería el brillo de las cajas. Concluyeron que una intensidad intermedia favorecía más el aprendizaje y que, cuanto más difícil era la discriminación, más se acercaba al umbral el estímulo más favorable. Con el tiempo se la conoció como una «ley» sobre activación y rendimiento.",
+    "en": "In 1908 Robert Yerkes and John Dodson published in the Journal of Comparative Neurology and Psychology an experiment with dancing mice. The animals had to choose between a white box and a black one: entering the black one gave an electric shock. The authors wanted to know whether the strength of the shock affects how quickly they learn and which strength is most favourable. They tried three levels of discrimination difficulty, according to how much the boxes differed in brightness. They concluded that an intermediate strength favoured learning most and that, the harder the discrimination, the closer to the threshold the most favourable stimulus lay. In time it came to be known as a “law” about arousal and performance."
+  },
+  "historia_fuentes": [
+    {
+      "texto": "Yerkes y Dodson (1908), texto completo",
+      "url": "https://psychclassics.yorku.ca/Yerkes/Law/"
+    },
+    {
+      "texto": "Yerkes y Dodson (1908), J. Comp. Neurol. Psychol. 18, 459–482",
+      "url": "https://doi.org/10.1002/cne.920180503"
+    },
+    {
+      "texto": "APA Dictionary of Psychology: Yerkes–Dodson law",
+      "url": "https://dictionary.apa.org/yerkes-dodson-law"
+    },
+    {
+      "texto": "Teigen, K. H. (1994), «Yerkes-Dodson: A Law for all Seasons», Theory & Psychology 4(4), 525–547",
+      "url": "https://doi.org/10.1177/0959354394044004"
+    }
+  ],
+  "enlaces": [
+    {
+      "texto": "Yerkes y Dodson (1908): artículo original completo",
+      "url": "https://psychclassics.yorku.ca/Yerkes/Law/"
+    },
+    {
+      "texto": "Yerkes y Dodson (1908), DOI",
+      "url": "https://doi.org/10.1002/cne.920180503"
+    },
+    {
+      "texto": "APA Dictionary of Psychology: Yerkes–Dodson law",
+      "url": "https://dictionary.apa.org/yerkes-dodson-law"
+    },
+    {
+      "texto": "Teigen (1994), «Yerkes-Dodson: A Law for all Seasons»",
+      "url": "https://doi.org/10.1177/0959354394044004"
+    }
+  ],
+  "licencia": {
+    "texto": "CC BY 4.0",
+    "codigo": "MIT"
+  }
+}

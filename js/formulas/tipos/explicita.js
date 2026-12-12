@@ -41,6 +41,12 @@ export function construir(THREE, ficha, valores, { resolucionFactor = 1 } = {}) 
   if (!Number.isFinite(min) || !Number.isFinite(max)) min = max = 0;
 
   const grilla = { alturas, ancho, alto, celdaX, celdaY, min, max };
+  if (ficha.aspecto === 'cuadrado') {
+    // La huella horizontal es cuadrada; el muestreo ya usó las celdas reales del dominio.
+    const celda = 1 / (Math.max(ancho, alto) - 1);
+    grilla.celdaX = celda;
+    grilla.celdaY = celda;
+  }
   const malla = mallaDesdeGrilla(THREE, grilla, {
     rampa: 'viridis',
     exageracion: exageracionRelativa(grilla)

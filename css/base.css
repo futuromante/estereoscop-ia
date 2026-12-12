@@ -284,6 +284,28 @@ h3.ficha-destacada:focus { outline: none; }
 .formulas-exportar button:hover, .formulas-codigo button:hover { border-color: var(--acento); }
 .formulas-codigo { margin: var(--esp-2) 0; }
 .formulas-codigo pre { max-height: 28rem; margin-bottom: var(--esp-1); }
+.formulas-subtabs { display: flex; gap: var(--esp-1); border-bottom: 1px solid var(--linea); margin: var(--esp-3) 0 var(--esp-2); }
+.formulas-subtab {
+  font: 500 .95rem/1.3 var(--sans); color: var(--suave); background: transparent;
+  border: 0; border-bottom: 2px solid transparent; padding: .5rem .2rem; margin-bottom: -1px; cursor: pointer;
+}
+.formulas-subtab:hover { color: var(--acento-texto); }
+.formulas-subtab[aria-selected="true"] { color: var(--acento-texto); border-bottom-color: var(--acento); }
+.formulas-subtab:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+.formula-propuesta {
+  border-left: 3px solid var(--acento); background: var(--superficie);
+  padding: var(--esp-2); margin: var(--esp-3) 0;
+}
+.formula-propuesta strong {
+  display: block; font: 600 .75rem/1.2 var(--sans); letter-spacing: .08em;
+  text-transform: uppercase; color: var(--acento-texto); margin-bottom: var(--esp-1);
+}
+.formula-propuesta p { margin: 0; font: 400 1rem/1.6 var(--serif); }
+.formulas-ejes h3, .formulas-fuentes h3 { margin: var(--esp-3) 0 var(--esp-1); font-size: 1rem; }
+.formulas-ejes ul, .formulas-fuentes ul {
+  list-style: none; padding: 0; margin: 0 0 var(--esp-2); display: grid; gap: .35rem;
+}
+.formulas-enlaces { font-size: .92rem; line-height: 1.5; }
 @media print {
   .lugar-pie { display: block !important; visibility: visible !important; }
   .lugar-figura { break-inside: avoid; }

@@ -1,0 +1,122 @@
+{
+  "esquema": "formula3d/1",
+  "id": "com-gravitatorio",
+  "titulo": {
+    "es": "Modelo gravitatorio del comercio",
+    "en": "Gravity model of trade"
+  },
+  "disciplina": "comercio",
+  "tipo": "explicita",
+  "latex": "F=\\frac{G\\,M_1 M_2}{D^{\\beta}}",
+  "expr": {
+    "z": "G*x*M2/y^beta"
+  },
+  "parametros": {
+    "G": {
+      "min": 0.1,
+      "max": 3,
+      "paso": 0.1,
+      "valor": 1
+    },
+    "M2": {
+      "min": 0.5,
+      "max": 10,
+      "paso": 0.5,
+      "valor": 5
+    },
+    "beta": {
+      "min": 0.5,
+      "max": 2.5,
+      "paso": 0.1,
+      "valor": 1
+    }
+  },
+  "dominio": {
+    "x": [
+      0.5,
+      10
+    ],
+    "y": [
+      0.5,
+      10
+    ]
+  },
+  "resolucion": [
+    80,
+    80
+  ],
+  "ejes": {
+    "x": "x = M₁: tamaño económico del país 1 (unidades arbitrarias)",
+    "y": "y = D: distancia entre los países (unidades arbitrarias)",
+    "z": "F: flujo de comercio relativo"
+  },
+  "color": {
+    "por": "z",
+    "mapa": "viridis"
+  },
+  "camara": {
+    "azimut": 35,
+    "elevacion": 25
+  },
+  "estereo": {
+    "separacion": 0.06
+  },
+  "explicacion": {
+    "es": "Flujo de comercio entre dos países según el tamaño de sus economías (M₁ y M₂) y la distancia D, por analogía con la gravitación de Newton. G es una constante de escala y β mide cuánto pesa la distancia (con β = 1 es la forma más simple). Las unidades son arbitrarias: la ficha muestra la forma de la relación, no datos reales.",
+    "en": "Trade flow between two countries according to the size of their economies (M₁ and M₂) and the distance D, by analogy with Newtonian gravitation. G is a scale constant and β measures how much distance matters (β = 1 is the simplest form). Units are arbitrary: the ficha shows the shape of the relation, not real data."
+  },
+  "fuentes": [
+    {
+      "texto": "Anderson, J. E. (2011), «The Gravity Model», Annual Review of Economics 3, 133–160",
+      "url": "https://doi.org/10.1146/annurev-economics-111809-125114"
+    },
+    {
+      "texto": "Head, K. y Mayer, T. (2014), «Gravity Equations: Workhorse, Toolkit, and Cookbook», Handbook of International Economics, pp. 131–195",
+      "url": "https://doi.org/10.1016/B978-0-444-54314-1.00003-3"
+    }
+  ],
+  "historia": {
+    "es": "A comienzos de los años sesenta, el economista neerlandés Jan Tinbergen, doctorado en física en Leiden en 1929, preparaba el análisis empírico de un informe financiado por una fundación de Nueva York. Propuso explicar el comercio entre dos países con el tamaño de sus economías y la distancia que los separa, como en la gravitación de Newton; el análisis está en Shaping the World Economy (1962) con una forma log-lineal. Pöyhönen publicó en 1963, de manera independiente, un modelo parecido. Desde entonces la ecuación de gravedad es una de las herramientas empíricas más exitosas de la economía internacional, y trabajos posteriores como los de Anderson (2011) y Head y Mayer (2014) le dieron fundamentos teóricos. En la ficha, M₁ y M₂ son los tamaños económicos, D la distancia y β cuánto pesa.",
+    "en": "In the early 1960s the Dutch economist Jan Tinbergen, who earned a physics PhD at Leiden in 1929, was preparing the empirical analysis for a report funded by a New York foundation. He proposed explaining trade between two countries by the size of their economies and the distance between them, as in Newtonian gravitation; the analysis is in Shaping the World Economy (1962) in a log-linear form. Pöyhönen independently published a similar model in 1963. Since then the gravity equation has been one of the most successful empirical tools in international economics, and later work such as Anderson (2011) and Head and Mayer (2014) gave it theoretical foundations. In the ficha, M₁ and M₂ are the economic sizes, D the distance and β how much it weighs."
+  },
+  "historia_fuentes": [
+    {
+      "texto": "De Benedictis, L. y Taglioni, D. (2012), «The gravity model in international trade» (Tinbergen, 1962, y su formación en física)",
+      "url": "http://www.agrodep.org/sites/default/files/AGRODEP_training/2015/gravity/readings/DeBenedictis-Taglioni2012.pdf"
+    },
+    {
+      "texto": "Review of the gravity model: origins and critical analysis of its theoretical development (SN Business & Economics, 2023): Pöyhönen, 1963",
+      "url": "https://doi.org/10.1007/s43546-023-00461-0"
+    },
+    {
+      "texto": "Anderson (2011), Annual Review of Economics 3, 133–160",
+      "url": "https://doi.org/10.1146/annurev-economics-111809-125114"
+    },
+    {
+      "texto": "Head y Mayer (2014), Handbook of International Economics",
+      "url": "https://doi.org/10.1016/B978-0-444-54314-1.00003-3"
+    }
+  ],
+  "enlaces": [
+    {
+      "texto": "De Benedictis y Taglioni (2012): el modelo gravitatorio en el comercio internacional (PDF)",
+      "url": "http://www.agrodep.org/sites/default/files/AGRODEP_training/2015/gravity/readings/DeBenedictis-Taglioni2012.pdf"
+    },
+    {
+      "texto": "Anderson (2011), «The Gravity Model», Annual Review of Economics",
+      "url": "https://doi.org/10.1146/annurev-economics-111809-125114"
+    },
+    {
+      "texto": "Head y Mayer (2014), «Gravity Equations: Workhorse, Toolkit, and Cookbook»",
+      "url": "https://doi.org/10.1016/B978-0-444-54314-1.00003-3"
+    },
+    {
+      "texto": "Review of the gravity model: origins and critical analysis (2023)",
+      "url": "https://doi.org/10.1007/s43546-023-00461-0"
+    }
+  ],
+  "licencia": {
+    "texto": "CC BY 4.0",
+    "codigo": "MIT"
+  }
+}

@@ -18,6 +18,47 @@ function traducir(expresion) {
     .replace(/\bln\s*\(/g, 'log(');
 }
 
+function usaErf(ficha) {
+  return Object.keys(ficha.expr || {}).some((clave) => /\berf\s*\(/.test(String(ficha.expr[clave])));
+}
+
+/** Reemplaza erf(argumento) por su equivalente con pnorm, respetando los paréntesis. */
+function traducirErfR(expresion) {
+  const texto = String(expresion);
+  let salida = '';
+  let i = 0;
+  while (i < texto.length) {
+    if (texto.startsWith('erf', i) && !/[A-Za-z0-9_]/.test(i ? texto[i - 1] : '')) {
+      let j = i + 3;
+      while (j < texto.length && /\s/.test(texto[j])) j++;
+      if (texto[j] === '(') {
+        let nivel = 0;
+        let k = j;
+        for (; k < texto.length; k++) {
+          if (texto[k] === '(') nivel++;
+          else if (texto[k] === ')' && --nivel === 0) break;
+        }
+        if (nivel === 0 && k < texto.length) {
+          const argumento = traducirErfR(texto.slice(j + 1, k));
+          salida += '(2*pnorm((' + argumento + ')*sqrt(2))-1)';
+          i = k + 1;
+          continue;
+        }
+      }
+    }
+    salida += texto[i];
+    i++;
+  }
+  return salida;
+}
+
+/** En R, outer() vectoriza: erf pasa a pnorm y max/min a pmax/pmin. */
+function traducirR(expresion) {
+  return traducirErfR(traducir(expresion))
+    .replace(/\bmax\s*\(/g, 'pmax(')
+    .replace(/\bmin\s*\(/g, 'pmin(');
+}
+
 function parametros(ficha, valores, operador) {
   return Object.keys(ficha.parametros)
     .map((nombre) => nombre + ' ' + operador + ' ' + numero(valores[nombre]))
@@ -26,7 +67,9 @@ function parametros(ficha, valores, operador) {
 
 function julia(ficha, valores) {
   const titulo = tituloDe(ficha);
-  const lineas = ['# ' + titulo, 'using GLMakie', '', parametros(ficha, valores, '='), ''];
+  const lineas = ['# ' + titulo, 'using GLMakie'];
+  if (usaErf(ficha)) lineas.push('using SpecialFunctions');
+  lineas.push('', parametros(ficha, valores, '='), '');
   const [a, b] = ficha.dominio.u ? ficha.dominio.u : ficha.dominio.x;
   const [c, d] = ficha.dominio.v ? ficha.dominio.v : ficha.dominio.y;
   const [n, m] = ficha.resolucion;
@@ -72,15 +115,15 @@ function r(ficha, valores) {
     lineas.push(
       'u <- seq(' + numero(a) + ', ' + numero(b) + ', length.out = ' + n + ')',
       'v <- seq(' + numero(c) + ', ' + numero(d) + ', length.out = ' + m + ')',
-      'x <- outer(u, v, function(u, v) ' + traducir(ficha.expr.x) + ')',
-      'y <- outer(u, v, function(u, v) ' + traducir(ficha.expr.y) + ')',
-      'z <- outer(u, v, function(u, v) ' + traducir(ficha.expr.z) + ')'
+      'x <- outer(u, v, function(u, v) ' + traducirR(ficha.expr.x) + ')',
+      'y <- outer(u, v, function(u, v) ' + traducirR(ficha.expr.y) + ')',
+      'z <- outer(u, v, function(u, v) ' + traducirR(ficha.expr.z) + ')'
     );
   } else {
     lineas.push(
       'x <- seq(' + numero(a) + ', ' + numero(b) + ', length.out = ' + n + ')',
       'y <- seq(' + numero(c) + ', ' + numero(d) + ', length.out = ' + m + ')',
-      'z <- outer(x, y, function(x, y) ' + traducir(ficha.expr.z) + ')'
+      'z <- outer(x, y, function(x, y) ' + traducirR(ficha.expr.z) + ')'
     );
   }
 

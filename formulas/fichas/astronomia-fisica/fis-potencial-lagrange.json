@@ -1,0 +1,114 @@
+{
+  "esquema": "formula3d/1",
+  "id": "fis-potencial-lagrange",
+  "titulo": {
+    "es": "Potencial efectivo y puntos de Lagrange",
+    "en": "Effective potential and Lagrange points"
+  },
+  "disciplina": "astronomia-fisica",
+  "tipo": "explicita",
+  "latex": "\\Phi(x,y)=-\\frac{1-\\mu}{r_1}-\\frac{\\mu}{r_2}-\\frac{x^2+y^2}{2},\\quad r_1=\\sqrt{(x+\\mu)^2+y^2},\\; r_2=\\sqrt{(x-1+\\mu)^2+y^2}",
+  "expr": {
+    "z": "max(-3, -(1-mu)/sqrt((x+mu)^2+y^2) - mu/sqrt((x-1+mu)^2+y^2) - (x^2+y^2)/2)"
+  },
+  "parametros": {
+    "mu": {
+      "min": 0.001,
+      "max": 0.5,
+      "paso": 0.001,
+      "valor": 0.012
+    }
+  },
+  "dominio": {
+    "x": [
+      -1.5,
+      1.5
+    ],
+    "y": [
+      -1.5,
+      1.5
+    ]
+  },
+  "resolucion": [
+    120,
+    120
+  ],
+  "ejes": {
+    "x": "x: eje que une los dos cuerpos grandes (unidades de su distancia)",
+    "y": "y: perpendicular, en el plano orbital",
+    "z": "Φ: potencial efectivo (se corta en −3 cerca de las masas)"
+  },
+  "color": {
+    "por": "z",
+    "mapa": "viridis"
+  },
+  "camara": {
+    "azimut": 35,
+    "elevacion": 30
+  },
+  "estereo": {
+    "separacion": 0.06
+  },
+  "explicacion": {
+    "es": "Potencial efectivo del problema restringido de tres cuerpos en un marco que gira con dos masas grandes: μ es la fracción de la masa total que corresponde a la menor. Los pozos son las dos masas; los cinco puntos de equilibrio L1 a L5 aparecen como puntos de silla y como colinas. La altura se corta en −3 para que los pozos no tapen el resto.",
+    "en": "Effective potential of the restricted three-body problem in a frame rotating with two large masses: μ is the fraction of the total mass that belongs to the smaller one. The wells are the two masses; the five equilibrium points L1 to L5 show up as saddles and hills. Height is clipped at −3 so the wells do not hide the rest."
+  },
+  "fuentes": [
+    {
+      "texto": "Murray, C. D. y Dermott, S. F., Solar System Dynamics, Cambridge University Press (2000)",
+      "url": "https://doi.org/10.1017/CBO9781139174817"
+    },
+    {
+      "texto": "Scholarpedia: Three body problem (A. Chenciner)",
+      "url": "http://www.scholarpedia.org/article/Three_body_problem"
+    }
+  ],
+  "historia": {
+    "es": "En 1767 Leonhard Euler publicó en las Novi Commentarii de San Petersburgo un estudio del movimiento de tres cuerpos que se atraen a lo largo de una recta. En 1772, en su «Essai sur le problème des trois corps», Joseph-Louis Lagrange probó que, entre las configuraciones que no están sobre una recta, la solución debe ser un triángulo equilátero; MacTutor cuenta que compartió ese año el premio sobre el problema con Euler. En el problema restringido (una masa diminuta junto a dos grandes que giran en círculo) las soluciones alineadas y las triangulares dan los cinco puntos de equilibrio L1 a L5. Vistos desde un marco que gira con las dos masas grandes, se calcula un potencial efectivo Φ: es la superficie de la ficha, donde la gravedad y la rotación se compensan en esos puntos.",
+    "en": "In 1767 Leonhard Euler published in the St Petersburg Novi Commentarii a study of three bodies attracting each other along a straight line. In 1772, in his “Essai sur le problème des trois corps”, Joseph-Louis Lagrange proved that, among configurations not lying on a line, the solution must be an equilateral triangle; MacTutor says he shared that year's prize on the problem with Euler. In the restricted problem (a tiny mass beside two large ones moving in circles) the collinear and triangular solutions give the five equilibrium points L1 to L5. Seen from a frame rotating with the two large masses, an effective potential Φ is computed: it is the ficha's surface, where gravity and rotation balance at those points."
+  },
+  "historia_fuentes": [
+    {
+      "texto": "Euler Archive E327: «De motu rectilineo trium corporum se mutuo attrahentium», Novi Commentarii Acad. Sci. Petropol. 11 (1767), pp. 144–151",
+      "url": "https://scholarlycommons.pacific.edu/euler-works/327/"
+    },
+    {
+      "texto": "Scholarpedia: Three body problem (memoria de Lagrange de 1772)",
+      "url": "http://www.scholarpedia.org/article/Three_body_problem"
+    },
+    {
+      "texto": "MacTutor (St Andrews): Joseph-Louis Lagrange (premio de 1772)",
+      "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Lagrange/"
+    },
+    {
+      "texto": "Murray y Dermott (2000), Solar System Dynamics",
+      "url": "https://doi.org/10.1017/CBO9781139174817"
+    }
+  ],
+  "enlaces": [
+    {
+      "texto": "MacTutor (St Andrews): Joseph-Louis Lagrange",
+      "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Lagrange/"
+    },
+    {
+      "texto": "MacTutor (St Andrews): Leonhard Euler",
+      "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Euler/"
+    },
+    {
+      "texto": "Euler Archive E327 (Euler, 1767): texto y traducción",
+      "url": "https://scholarlycommons.pacific.edu/euler-works/327/"
+    },
+    {
+      "texto": "Scholarpedia: el problema de los tres cuerpos",
+      "url": "http://www.scholarpedia.org/article/Three_body_problem"
+    },
+    {
+      "texto": "Murray y Dermott, Solar System Dynamics (libro de texto universitario)",
+      "url": "https://doi.org/10.1017/CBO9781139174817"
+    }
+  ],
+  "licencia": {
+    "texto": "CC BY 4.0",
+    "codigo": "MIT"
+  }
+}

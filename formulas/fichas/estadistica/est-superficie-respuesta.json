@@ -1,0 +1,140 @@
+{
+  "esquema": "formula3d/1",
+  "id": "est-superficie-respuesta",
+  "titulo": {
+    "es": "Superficie de respuesta cuadrática",
+    "en": "Quadratic response surface"
+  },
+  "disciplina": "estadistica",
+  "tipo": "explicita",
+  "latex": "z=\\beta_0+\\beta_1 x+\\beta_2 y+\\beta_{11}x^2+\\beta_{22}y^2+\\beta_{12}xy",
+  "expr": {
+    "z": "b0 + b1*x + b2*y + b11*x^2 + b22*y^2 + b12*x*y"
+  },
+  "parametros": {
+    "b0": {
+      "min": -2,
+      "max": 2,
+      "paso": 0.1,
+      "valor": 0
+    },
+    "b1": {
+      "min": -2,
+      "max": 2,
+      "paso": 0.1,
+      "valor": 0.5
+    },
+    "b2": {
+      "min": -2,
+      "max": 2,
+      "paso": 0.1,
+      "valor": 0.3
+    },
+    "b11": {
+      "min": -2,
+      "max": 2,
+      "paso": 0.1,
+      "valor": -1
+    },
+    "b22": {
+      "min": -2,
+      "max": 2,
+      "paso": 0.1,
+      "valor": -1.5
+    },
+    "b12": {
+      "min": -2,
+      "max": 2,
+      "paso": 0.1,
+      "valor": 0.8
+    }
+  },
+  "dominio": {
+    "x": [
+      -2,
+      2
+    ],
+    "y": [
+      -2,
+      2
+    ]
+  },
+  "resolucion": [
+    80,
+    80
+  ],
+  "ejes": {
+    "x": "x: primer factor (variable codificada)",
+    "y": "y: segundo factor (variable codificada)",
+    "z": "z: respuesta esperada del experimento"
+  },
+  "color": {
+    "por": "z",
+    "mapa": "viridis"
+  },
+  "camara": {
+    "azimut": 35,
+    "elevacion": 25
+  },
+  "estereo": {
+    "separacion": 0.06
+  },
+  "explicacion": {
+    "es": "Modelo de segundo orden para la respuesta de un experimento con dos factores x e y. Según los signos de β₁₁, β₂₂ y β₁₂ la superficie tiene un máximo, un mínimo o una silla; los coeficientes con subíndice doble miden la curvatura y β₁₂, la interacción entre los factores.",
+    "en": "Second-order model for the response of an experiment with two factors x and y. Depending on the signs of β₁₁, β₂₂ and β₁₂ the surface has a maximum, a minimum or a saddle; the double-subscript coefficients measure curvature and β₁₂ the interaction between the factors."
+  },
+  "fuentes": [
+    {
+      "texto": "Box, G. E. P. y Wilson, K. B. (1951), «On the Experimental Attainment of Optimum Conditions», Journal of the Royal Statistical Society B 13(1), 1–38",
+      "url": "https://doi.org/10.1111/j.2517-6161.1951.tb00067.x"
+    },
+    {
+      "texto": "NIST/SEMATECH e-Handbook of Statistical Methods: Response surface designs",
+      "url": "https://www.itl.nist.gov/div898/handbook/pri/section3/pri336.htm"
+    }
+  ],
+  "historia": {
+    "es": "En 1951 George Box y K. B. Wilson publicaron en el Journal of the Royal Statistical Society «On the Experimental Attainment of Optimum Conditions». Proponían buscar las mejores condiciones de un proceso con una serie de experimentos pequeños: se ajusta un modelo sencillo, se avanza hacia donde la respuesta mejora y, cerca del óptimo, se pasa a un modelo cuadrático como el de la ficha. El manual del NIST recuerda que los diseños cuadráticos clásicos se introdujeron en los años cincuenta y se dividen en dos familias: los compuestos centrales de Box y Wilson y los de Box y Behnken, publicados en 1960 en Technometrics.",
+    "en": "In 1951 George Box and K. B. Wilson published “On the Experimental Attainment of Optimum Conditions” in the Journal of the Royal Statistical Society. They proposed searching for the best conditions of a process through a series of small experiments: fit a simple model, move where the response improves and, near the optimum, switch to a quadratic model like the ficha's. The NIST handbook notes that the classical quadratic designs were introduced in the 1950s and fall into two families: the Box–Wilson central composite designs and the Box–Behnken designs, published in 1960 in Technometrics."
+  },
+  "historia_fuentes": [
+    {
+      "texto": "Box y Wilson (1951), JRSS B 13(1), 1–38",
+      "url": "https://doi.org/10.1111/j.2517-6161.1951.tb00067.x"
+    },
+    {
+      "texto": "NIST/SEMATECH e-Handbook: Response surface designs (diseños de los años cincuenta)",
+      "url": "https://www.itl.nist.gov/div898/handbook/pri/section3/pri336.htm"
+    },
+    {
+      "texto": "Box, G. E. P. y Behnken, D. W. (1960), «Some New Three Level Designs for the Study of Quantitative Variables», Technometrics 2(4), 455–475",
+      "url": "https://doi.org/10.1080/00401706.1960.10489912"
+    }
+  ],
+  "enlaces": [
+    {
+      "texto": "Box y Wilson (1951), artículo original",
+      "url": "https://doi.org/10.1111/j.2517-6161.1951.tb00067.x"
+    },
+    {
+      "texto": "Box y Behnken (1960), Technometrics",
+      "url": "https://doi.org/10.1080/00401706.1960.10489912"
+    },
+    {
+      "texto": "NIST e-Handbook: Response surface designs",
+      "url": "https://www.itl.nist.gov/div898/handbook/pri/section3/pri336.htm"
+    },
+    {
+      "texto": "NIST e-Handbook: Central composite designs",
+      "url": "https://www.itl.nist.gov/div898/handbook/pri/section3/pri3361.htm"
+    },
+    {
+      "texto": "NIST e-Handbook: Box–Behnken designs",
+      "url": "https://www.itl.nist.gov/div898/handbook/pri/section3/pri3362.htm"
+    }
+  ],
+  "licencia": {
+    "texto": "CC BY 4.0",
+    "codigo": "MIT"
+  }
+}

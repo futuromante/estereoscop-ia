@@ -15,12 +15,14 @@ const CONSTRUCTORES = {
   parametrica: construirParametrica
 };
 
+const PESTANAS = ['ficha', 'historia'];
+
 // En paralelo/cruzado cada ojo ocupa media anchura: con el llenado de mono/anaglifo
 // el modelo se corta contra los bordes de cada mitad.
-const llenadoSegunModo = (modo) => (modo === 'paralelo' || modo === 'cruzado') ? '0.9' : '1.5';
+const llenadoSegunModo = (modo) => (modo === 'paralelo' || modo === 'cruzado') ? '0.9' : '1.0';
 
 function localizado(valor, idioma) {
-  if (valor && typeof valor === 'object') return valor[idioma] || valor.es || '';
+  if (valor && typeof valor === 'object') return valor[idioma] || valor.es || valor.en || '';
   return String(valor == null ? '' : valor);
 }
 
@@ -49,17 +51,20 @@ function leerRuta() {
   return { id, params: new URLSearchParams(consulta) };
 }
 
-function nombreDisciplina(id, ctx) {
-  const clave = 'formulas.disciplina.' + id;
-  const texto = ctx.t(clave);
-  if (texto !== clave) return texto;
+function nombreDisciplina(id, catalogo, ctx) {
+  const disciplina = catalogo.disciplinas && catalogo.disciplinas[id];
+  if (disciplina && typeof disciplina[ctx.idioma] === 'string' && disciplina[ctx.idioma].trim()) {
+    return disciplina[ctx.idioma];
+  }
   return id.charAt(0).toUpperCase() + id.slice(1);
 }
 
 function valoresIniciales(ficha, params) {
+  const consulta = new URLSearchParams(params);
+  consulta.delete('vista'); // La pestaña no es un parámetro de los deslizadores.
   const valores = {};
   for (const [nombre, parametro] of Object.entries(ficha.parametros)) {
-    const crudo = params.get(nombre);
+    const crudo = consulta.get(nombre);
     const n = crudo === null ? NaN : Number(crudo);
     valores[nombre] = Number.isFinite(n) && n >= parametro.min && n <= parametro.max
       ? n
@@ -77,7 +82,7 @@ function agregarFuente(parrafo, fuente) {
     if (url && urlSegura(url)) {
       const enlace = document.createElement('a');
       enlace.href = url;
-      enlace.rel = 'noopener';
+      enlace.rel = 'noopener noreferrer';
       enlace.target = '_blank';
       enlace.textContent = texto || url;
       parrafo.append(enlace);
@@ -85,6 +90,69 @@ function agregarFuente(parrafo, fuente) {
       parrafo.append(document.createTextNode(texto || String(dato == null ? '' : dato)));
     }
   });
+}
+
+function crearListaEnlaces(entradas) {
+  const lista = document.createElement('ul');
+  lista.className = 'formulas-enlaces';
+  for (const entrada of entradas) {
+    const item = document.createElement('li');
+    const texto = entrada && typeof entrada.texto === 'string' ? entrada.texto : '';
+    const url = entrada && entrada.url;
+    if (url && urlSegura(url)) {
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.rel = 'noopener noreferrer';
+      enlace.target = '_blank';
+      enlace.textContent = texto || url;
+      item.append(enlace);
+    } else {
+      item.textContent = texto || String(url == null ? '' : url);
+    }
+    lista.append(item);
+  }
+  return lista;
+}
+
+function crearBloqueFuentes(entradas, rotulo) {
+  const bloque = document.createElement('div');
+  bloque.className = 'formulas-fuentes';
+  const titulo = document.createElement('h3');
+  titulo.textContent = rotulo;
+  bloque.append(titulo, crearListaEnlaces(entradas));
+  return bloque;
+}
+
+function crearPropuesta(ficha, ctx) {
+  const texto = localizado(ficha.propuesta_visualizacion, ctx.idioma);
+  if (!texto) return null;
+  const aviso = document.createElement('aside');
+  aviso.className = 'formula-propuesta';
+  const rotulo = document.createElement('strong');
+  rotulo.textContent = ctx.t('formulas.propuesta');
+  const parrafo = document.createElement('p');
+  parrafo.textContent = texto;
+  aviso.append(rotulo, parrafo);
+  return aviso;
+}
+
+function crearEjes(ficha, ctx) {
+  const datos = ficha.ejes;
+  if (!datos || typeof datos !== 'object') return null;
+  const bloque = document.createElement('div');
+  bloque.className = 'formulas-ejes';
+  const titulo = document.createElement('h3');
+  titulo.textContent = ctx.t('formulas.ejes');
+  const lista = document.createElement('ul');
+  for (const eje of ['x', 'y', 'z']) {
+    if (typeof datos[eje] !== 'string' || !datos[eje]) continue;
+    const item = document.createElement('li');
+    item.textContent = datos[eje];
+    lista.append(item);
+  }
+  if (!lista.children.length) return null;
+  bloque.append(titulo, lista);
+  return bloque;
 }
 
 async function montarListado(el, ctx) {
@@ -116,7 +184,7 @@ async function montarListado(el, ctx) {
     const seccion = document.createElement('section');
     seccion.className = 'formulas-grupo';
     const nombre = document.createElement('h2');
-    nombre.textContent = nombreDisciplina(disciplina, ctx);
+    nombre.textContent = nombreDisciplina(disciplina, catalogo, ctx);
     const lista = document.createElement('ul');
     lista.className = 'formulas-lista';
     for (const ficha of fichas) {
@@ -142,6 +210,9 @@ async function montarFicha(el, ctx, id, params) {
   const constructora = CONSTRUCTORES[ficha.tipo];
 
   const valores = valoresIniciales(ficha, params);
+  const consulta = new URLSearchParams(params);
+  const baseId = 'formula-' + ficha.id;
+  let pestaña = params.get('vista') === 'historia' ? 'historia' : 'ficha';
   let activo = true;
   let temporizador = 0;
 
@@ -161,6 +232,14 @@ async function montarFicha(el, ctx, id, params) {
   const ecuacion = document.createElement('div');
   ecuacion.className = 'formulas-ecuacion';
   ecuacion.innerHTML = renderToString(ficha.latex, { output: 'mathml', throwOnError: false });
+
+  function actualizarUrl() {
+    for (const [nombre, valor] of Object.entries(valores)) consulta.set(nombre, String(valor));
+    if (pestaña === 'historia') consulta.set('vista', 'historia');
+    else consulta.delete('vista');
+    const sufijo = consulta.toString();
+    history.replaceState(null, '', '#/formulas/' + encodeURIComponent(ficha.id) + (sufijo ? '?' + sufijo : ''));
+  }
 
   const figura = document.createElement('figure');
   figura.className = 'formulas-figura';
@@ -182,13 +261,6 @@ async function montarFicha(el, ctx, id, params) {
       window.__formula = { id: ficha.id, valores: { ...actuales }, min: meta.min, max: meta.max };
       return objeto;
     };
-  }
-
-  function actualizarUrl() {
-    const consulta = new URLSearchParams();
-    for (const [nombre, valor] of Object.entries(valores)) consulta.set(nombre, String(valor));
-    const sufijo = consulta.toString();
-    history.replaceState(null, '', '#/formulas/' + encodeURIComponent(ficha.id) + (sufijo ? '?' + sufijo : ''));
   }
 
   const controles = document.createElement('div');
@@ -248,11 +320,26 @@ async function montarFicha(el, ctx, id, params) {
   explicacion.className = 'formulas-explicacion';
   explicacion.textContent = localizado(ficha.explicacion, ctx.idioma);
 
-  const fuente = document.createElement('p');
-  fuente.className = 'formulas-fuente';
-  if (ficha.fuente != null) {
+  const panelFicha = document.createElement('div');
+  panelFicha.className = 'formulas-panel';
+  panelFicha.id = baseId + '-panel-ficha';
+  panelFicha.setAttribute('role', 'tabpanel');
+  panelFicha.append(figura, controles, explicacion);
+
+  const ejes = crearEjes(ficha, ctx);
+  if (ejes) panelFicha.append(ejes);
+
+  const propuestaFicha = crearPropuesta(ficha, ctx);
+  if (propuestaFicha) panelFicha.append(propuestaFicha);
+
+  if (Array.isArray(ficha.fuentes)) {
+    panelFicha.append(crearBloqueFuentes(ficha.fuentes, ctx.t('formulas.fuentes')));
+  } else if (ficha.fuente != null) {
+    const fuente = document.createElement('p');
+    fuente.className = 'formulas-fuente';
     fuente.append(document.createTextNode(ctx.t('formulas.fuente') + ': '));
     agregarFuente(fuente, ficha.fuente);
+    panelFicha.append(fuente);
   }
 
   const licencia = ficha.licencia || {};
@@ -312,7 +399,84 @@ async function montarFicha(el, ctx, id, params) {
   });
 
   acciones.append(botonJulia, botonR);
-  raiz.append(volver, titulo, ecuacion, figura, controles, explicacion, fuente, creditos, acciones, panel);
+  panelFicha.append(creditos, acciones, panel);
+
+  const panelHistoria = document.createElement('div');
+  panelHistoria.className = 'formulas-panel';
+  panelHistoria.id = baseId + '-panel-historia';
+  panelHistoria.setAttribute('role', 'tabpanel');
+  const tituloHistoria = document.createElement('h2');
+  tituloHistoria.textContent = ctx.t('formulas.historia');
+  panelHistoria.append(tituloHistoria);
+
+  const propuestaHistoria = crearPropuesta(ficha, ctx);
+  if (propuestaHistoria) panelHistoria.append(propuestaHistoria);
+
+  const textoHistoria = localizado(ficha.historia, ctx.idioma);
+  if (!textoHistoria) {
+    const sinHistoria = document.createElement('p');
+    sinHistoria.className = 'formulas-sin-historia';
+    sinHistoria.textContent = ctx.t('formulas.sinHistoria');
+    panelHistoria.append(sinHistoria);
+  } else {
+    const parrafoHistoria = document.createElement('p');
+    parrafoHistoria.textContent = textoHistoria;
+    panelHistoria.append(parrafoHistoria);
+    if (Array.isArray(ficha.historia_fuentes) && ficha.historia_fuentes.length) {
+      panelHistoria.append(crearBloqueFuentes(ficha.historia_fuentes, ctx.t('formulas.historiaFuentes')));
+    }
+    if (Array.isArray(ficha.enlaces) && ficha.enlaces.length) {
+      panelHistoria.append(crearBloqueFuentes(ficha.enlaces, ctx.t('formulas.seguirLeyendo')));
+    }
+  }
+
+  const paneles = { ficha: panelFicha, historia: panelHistoria };
+  const subtabs = document.createElement('div');
+  subtabs.className = 'formulas-subtabs';
+  subtabs.setAttribute('role', 'tablist');
+  const botones = {};
+  for (const clave of PESTANAS) {
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'formulas-subtab';
+    boton.id = baseId + '-tab-' + clave;
+    boton.setAttribute('role', 'tab');
+    boton.setAttribute('aria-controls', paneles[clave].id);
+    boton.textContent = ctx.t(clave === 'ficha' ? 'formulas.ficha' : 'formulas.historia');
+    boton.addEventListener('click', () => seleccionar(clave));
+    boton.addEventListener('keydown', (evento) => {
+      const paso = evento.key === 'ArrowRight' ? 1 : evento.key === 'ArrowLeft' ? -1 : 0;
+      if (!paso) return;
+      evento.preventDefault();
+      const indice = PESTANAS.indexOf(pestaña);
+      const destino = PESTANAS[(indice + paso + PESTANAS.length) % PESTANAS.length];
+      seleccionar(destino);
+      botones[destino].focus();
+    });
+    paneles[clave].setAttribute('aria-labelledby', boton.id);
+    botones[clave] = boton;
+    subtabs.append(boton);
+  }
+
+  function pintarPestanas() {
+    for (const clave of PESTANAS) {
+      const activa = clave === pestaña;
+      botones[clave].setAttribute('aria-selected', String(activa));
+      botones[clave].tabIndex = activa ? 0 : -1;
+      paneles[clave].hidden = !activa;
+    }
+  }
+
+  // Sólo se alterna `hidden`: el visor y los deslizadores no se reconstruyen.
+  function seleccionar(clave) {
+    if (clave === pestaña) return;
+    pestaña = clave;
+    pintarPestanas();
+    actualizarUrl();
+  }
+
+  pintarPestanas();
+  raiz.append(volver, titulo, ecuacion, subtabs, panelFicha, panelHistoria);
   el.replaceChildren(raiz);
 
   dibujar(1);

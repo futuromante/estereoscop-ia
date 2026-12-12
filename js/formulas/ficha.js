@@ -24,6 +24,33 @@ function numero(valor, donde, origen) {
   return n;
 }
 
+function esObjeto(valor) {
+  return valor !== null && typeof valor === 'object' && !Array.isArray(valor);
+}
+
+function textoLocalizado(valor, donde, origen) {
+  if (!esObjeto(valor)) throw fallo(origen, donde + ' debe ser un objeto con «es» y/o «en»');
+  const claves = ['es', 'en'].filter((clave) => Object.prototype.hasOwnProperty.call(valor, clave));
+  if (!claves.length) throw fallo(origen, donde + ' debe tener «es» y/o «en»');
+  for (const clave of claves) {
+    if (typeof valor[clave] !== 'string') throw fallo(origen, donde + '.' + clave + ' debe ser un texto');
+  }
+}
+
+function listaEnlaces(valor, donde, origen) {
+  if (!Array.isArray(valor)) throw fallo(origen, donde + ' debe ser una lista');
+  valor.forEach((entrada, i) => {
+    const etiqueta = donde + '[' + i + ']';
+    if (!esObjeto(entrada)) throw fallo(origen, etiqueta + ' debe ser un objeto con texto y url');
+    if (typeof entrada.texto !== 'string' || !entrada.texto.trim()) {
+      throw fallo(origen, etiqueta + '.texto debe ser un texto');
+    }
+    if (typeof entrada.url !== 'string' || !/^https?:\/\//i.test(entrada.url.trim())) {
+      throw fallo(origen, etiqueta + '.url debe empezar con https:// o http://');
+    }
+  });
+}
+
 /** Valida una ficha ya parseada. Devuelve la misma ficha o lanza un error explicativo. */
 export function validarFicha(datos, origen = 'la ficha') {
   if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
@@ -97,6 +124,24 @@ export function validarFicha(datos, origen = 'la ficha') {
     }
   });
 
+  // Campos opcionales de la ficha extendida.
+  if (datos.aspecto !== undefined && datos.aspecto !== 'cuadrado') {
+    throw fallo(origen, '«aspecto», si está presente, debe ser «cuadrado»');
+  }
+  if (datos.ejes !== undefined) {
+    if (!esObjeto(datos.ejes)) throw fallo(origen, '«ejes» debe ser un objeto de textos (x, y, z)');
+    for (const [eje, texto] of Object.entries(datos.ejes)) {
+      if (typeof texto !== 'string') throw fallo(origen, 'el eje «' + eje + '» debe ser un texto');
+    }
+  }
+  if (datos.historia !== undefined) textoLocalizado(datos.historia, '«historia»', origen);
+  if (datos.propuesta_visualizacion !== undefined) {
+    textoLocalizado(datos.propuesta_visualizacion, '«propuesta_visualizacion»', origen);
+  }
+  for (const campo of ['fuentes', 'historia_fuentes', 'enlaces']) {
+    if (datos[campo] !== undefined) listaEnlaces(datos[campo], '«' + campo + '»', origen);
+  }
+
   return datos;
 }
 
@@ -112,6 +157,12 @@ export async function cargarCatalogo(url = 'formulas/catalogo.json') {
   }
   if (!datos || datos.esquema !== 'formulas-catalogo/1' || !Array.isArray(datos.fichas)) {
     throw new Error(url + ': se esperaba un catálogo formulas-catalogo/1 con fichas');
+  }
+  if (datos.disciplinas !== undefined) {
+    if (!esObjeto(datos.disciplinas)) throw new Error(url + ': «disciplinas» debe ser un objeto');
+    for (const [id, nombre] of Object.entries(datos.disciplinas)) {
+      textoLocalizado(nombre, 'la disciplina «' + id + '»', url);
+    }
   }
   datos.fichas.forEach((ficha, i) => {
     if (!ficha || typeof ficha.id !== 'string' || typeof ficha.archivo !== 'string') {

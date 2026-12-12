@@ -1,15 +1,115 @@
 {
   "esquema": "formulas-catalogo/1",
+  "disciplinas": {
+    "estadistica": {
+      "es": "Estadística",
+      "en": "Statistics"
+    },
+    "finanzas": {
+      "es": "Finanzas",
+      "en": "Finance"
+    },
+    "astronomia-fisica": {
+      "es": "Astronomía y física",
+      "en": "Astronomy and physics"
+    },
+    "comercio": {
+      "es": "Geopolítica y comercio",
+      "en": "Geopolitics and trade"
+    },
+    "derecho": {
+      "es": "Derecho",
+      "en": "Law"
+    },
+    "psicologia": {
+      "es": "Psicología",
+      "en": "Psychology"
+    },
+    "geometria": {
+      "es": "Geometría",
+      "en": "Geometry"
+    }
+  },
   "fichas": [
     {
-      "id": "prueba-paraboloide",
+      "id": "est-normal-bivariada",
       "titulo": {
-        "es": "Paraboloide (ficha de prueba)",
-        "en": "Paraboloid (test card)"
+        "es": "Normal bivariada",
+        "en": "Bivariate normal"
       },
-      "disciplina": "prueba",
+      "disciplina": "estadistica",
+      "tipo": "densidad",
+      "archivo": "formulas/fichas/estadistica/est-normal-bivariada.json"
+    },
+    {
+      "id": "fin-black-scholes",
+      "titulo": {
+        "es": "Black–Scholes: opción de compra europea",
+        "en": "Black–Scholes: European call option"
+      },
+      "disciplina": "finanzas",
       "tipo": "explicita",
-      "archivo": "formulas/fichas/prueba/prueba-paraboloide.json"
+      "archivo": "formulas/fichas/finanzas/fin-black-scholes.json"
+    },
+    {
+      "id": "fis-potencial-lagrange",
+      "titulo": {
+        "es": "Potencial efectivo y puntos de Lagrange",
+        "en": "Effective potential and Lagrange points"
+      },
+      "disciplina": "astronomia-fisica",
+      "tipo": "explicita",
+      "archivo": "formulas/fichas/astronomia-fisica/fis-potencial-lagrange.json"
+    },
+    {
+      "id": "com-gravitatorio",
+      "titulo": {
+        "es": "Modelo gravitatorio del comercio",
+        "en": "Gravity model of trade"
+      },
+      "disciplina": "comercio",
+      "tipo": "explicita",
+      "archivo": "formulas/fichas/comercio/com-gravitatorio.json"
+    },
+    {
+      "id": "der-formula-hand",
+      "titulo": {
+        "es": "Fórmula de Hand (negligencia)",
+        "en": "Hand formula (negligence)"
+      },
+      "disciplina": "derecho",
+      "tipo": "explicita",
+      "archivo": "formulas/fichas/derecho/der-formula-hand.json"
+    },
+    {
+      "id": "psi-yerkes-dodson",
+      "titulo": {
+        "es": "Ley de Yerkes–Dodson extendida",
+        "en": "Extended Yerkes–Dodson law"
+      },
+      "disciplina": "psicologia",
+      "tipo": "explicita",
+      "archivo": "formulas/fichas/psicologia/psi-yerkes-dodson.json"
+    },
+    {
+      "id": "geo-toro",
+      "titulo": {
+        "es": "Toro",
+        "en": "Torus"
+      },
+      "disciplina": "geometria",
+      "tipo": "parametrica",
+      "archivo": "formulas/fichas/geometria/geo-toro.json"
+    },
+    {
+      "id": "est-superficie-respuesta",
+      "titulo": {
+        "es": "Superficie de respuesta cuadrática",
+        "en": "Quadratic response surface"
+      },
+      "disciplina": "estadistica",
+      "tipo": "explicita",
+      "archivo": "formulas/fichas/estadistica/est-superficie-respuesta.json"
     }
   ]
 }

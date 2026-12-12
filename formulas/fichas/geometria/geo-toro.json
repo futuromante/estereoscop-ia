@@ -1,0 +1,110 @@
+{
+  "esquema": "formula3d/1",
+  "id": "geo-toro",
+  "titulo": {
+    "es": "Toro",
+    "en": "Torus"
+  },
+  "disciplina": "geometria",
+  "tipo": "parametrica",
+  "latex": "\\begin{cases}x=(R+r\\cos v)\\cos u\\\\ y=(R+r\\cos v)\\sin u\\\\ z=r\\sin v\\end{cases}\\qquad u,v\\in[0,2\\pi]",
+  "expr": {
+    "x": "(R + r*cos(v))*cos(u)",
+    "y": "(R + r*cos(v))*sin(u)",
+    "z": "r*sin(v)"
+  },
+  "parametros": {
+    "R": {
+      "min": 1,
+      "max": 4,
+      "paso": 0.1,
+      "valor": 2
+    },
+    "r": {
+      "min": 0.2,
+      "max": 1.5,
+      "paso": 0.05,
+      "valor": 0.7
+    }
+  },
+  "dominio": {
+    "u": [
+      0,
+      6.283185307179586
+    ],
+    "v": [
+      0,
+      6.283185307179586
+    ]
+  },
+  "resolucion": [
+    96,
+    48
+  ],
+  "ejes": {
+    "x": "x: horizontal",
+    "y": "y: horizontal",
+    "z": "z: vertical (eje del toro); u y v son los ángulos de la ecuación"
+  },
+  "color": {
+    "por": "z",
+    "mapa": "viridis"
+  },
+  "camara": {
+    "azimut": 35,
+    "elevacion": 30
+  },
+  "estereo": {
+    "separacion": 0.06
+  },
+  "explicacion": {
+    "es": "Superficie en forma de rosca. R es la distancia del centro del agujero al centro del tubo y r el radio del tubo. Si r < R es un toro de anillo; si r = R se toca a sí mismo en un punto, y si r > R se corta a sí mismo (toro de huso).",
+    "en": "Doughnut-shaped surface. R is the distance from the centre of the hole to the centre of the tube and r the tube's radius. If r < R it is a ring torus; if r = R it touches itself at a point, and if r > R it intersects itself (spindle torus)."
+  },
+  "fuentes": [
+    {
+      "texto": "MathWorld (Wolfram): Torus",
+      "url": "https://mathworld.wolfram.com/Torus.html"
+    }
+  ],
+  "historia": {
+    "es": "El toro no tiene un autor: es la superficie que se obtiene al girar una circunferencia alrededor de un eje de su plano, y en textos antiguos se la llama «anillo de ancla». Su estudio atraviesa la geometría clásica y la topología. Pappus de Alejandría, geómetra griego que MacTutor ubica entre los años 290 y 350, da nombre al teorema del centroide que permite calcular el volumen del toro; MathWorld lo usa con ese fin. En 1848 Yvon Villarceau publicó «Théorème sur le tore», sobre las circunferencias oblicuas que hoy llevan su nombre; por cada punto de un toro de anillo pasan cuatro circunferencias, dos de ellas de ese tipo, según MathWorld. Las ecuaciones paramétricas de la ficha son la forma estándar con dos ángulos, u alrededor del eje y v alrededor del tubo.",
+    "en": "The torus has no single author: it is the surface obtained by rotating a circle about an axis in its plane, and older texts call it an “anchor ring”. Its study runs through classical geometry and topology. Pappus of Alexandria, a Greek geometer whom MacTutor places between the years 290 and 350, gives his name to the centroid theorem that allows computing the torus volume; MathWorld uses it for that. In 1848 Yvon Villarceau published “Théorème sur le tore”, on the oblique circles that now bear his name; four circles pass through each point of a ring torus, two of them of that kind, according to MathWorld. The ficha's parametric equations are the standard form with two angles, u around the axis and v around the tube."
+  },
+  "historia_fuentes": [
+    {
+      "texto": "MathWorld (Wolfram): Torus (anillo de ancla, teorema de Pappus, círculos de Villarceau, 1848)",
+      "url": "https://mathworld.wolfram.com/Torus.html"
+    },
+    {
+      "texto": "MathWorld (Wolfram): Pappus's Centroid Theorem",
+      "url": "https://mathworld.wolfram.com/PappussCentroidTheorem.html"
+    },
+    {
+      "texto": "MacTutor (St Andrews): Pappus de Alejandría (290–350)",
+      "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Pappus/"
+    }
+  ],
+  "enlaces": [
+    {
+      "texto": "MathWorld (Wolfram): Torus",
+      "url": "https://mathworld.wolfram.com/Torus.html"
+    },
+    {
+      "texto": "MathWorld (Wolfram): Pappus's Centroid Theorem",
+      "url": "https://mathworld.wolfram.com/PappussCentroidTheorem.html"
+    },
+    {
+      "texto": "MacTutor (St Andrews): Pappus de Alejandría",
+      "url": "https://mathshistory.st-andrews.ac.uk/Biographies/Pappus/"
+    },
+    {
+      "texto": "Wikipedia: Torus",
+      "url": "https://en.wikipedia.org/wiki/Torus"
+    }
+  ],
+  "licencia": {
+    "texto": "CC BY 4.0",
+    "codigo": "MIT"
+  }
+}
