@@ -51,5 +51,6 @@
   "licencia": {
     "ficha": "CC BY 4.0",
     "codigo": "MIT"
-  }
+  },
+  "rampa": "hipsometrica"
 }

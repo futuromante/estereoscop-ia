@@ -6,6 +6,7 @@ import { construir as construirExplicita } from '../formulas/tipos/explicita.js'
 import { construir as construirDensidad } from '../formulas/tipos/densidad.js';
 import { construir as construirParametrica } from '../formulas/tipos/parametrica.js';
 import { exportarJulia, exportarR } from '../formulas/exportar.js';
+import { leerModo, alCambiarModo } from '../estereo/modo.js';
 import '../estereo/estereo-vista.js';
 
 const CONSTRUCTORES = {
@@ -13,6 +14,10 @@ const CONSTRUCTORES = {
   densidad: construirDensidad,
   parametrica: construirParametrica
 };
+
+// En paralelo/cruzado cada ojo ocupa media anchura: con el llenado de mono/anaglifo
+// el modelo se corta contra los bordes de cada mitad.
+const llenadoSegunModo = (modo) => (modo === 'paralelo' || modo === 'cruzado') ? '0.9' : '1.5';
 
 function localizado(valor, idioma) {
   if (valor && typeof valor === 'object') return valor[idioma] || valor.es || '';
@@ -138,6 +143,7 @@ async function montarFicha(el, ctx, id, params) {
 
   const valores = valoresIniciales(ficha, params);
   let activo = true;
+  let temporizador = 0;
 
   const raiz = document.createElement('div');
   raiz.className = 'formulas formulas--ficha';
@@ -161,8 +167,11 @@ async function montarFicha(el, ctx, id, params) {
   const vista = document.createElement('estereo-vista');
   vista.setAttribute('tipo', 'escena');
   vista.setAttribute('alt', titulo.textContent);
-  vista.setAttribute('llenado', '1.5');
+  vista.setAttribute('llenado', llenadoSegunModo(leerModo()));
   vista.setAttribute('elevacion', '35');
+  const desuscribirModo = alCambiarModo((modo) => {
+    vista.setAttribute('llenado', llenadoSegunModo(modo));
+  });
   figura.append(vista);
 
   function dibujar(resolucionFactor) {
@@ -201,20 +210,35 @@ async function montarFicha(el, ctx, id, params) {
 
     const entrada = document.createElement('input');
     entrada.type = 'range';
+    const idControl = 'formula-' + ficha.id + '-' + nombre.replace(/[^A-Za-z0-9_-]/g, '_');
+    entrada.id = idControl;
+    etiqueta.htmlFor = idControl;
+    salida.htmlFor = idControl;
     entrada.min = String(parametro.min);
     entrada.max = String(parametro.max);
     entrada.step = String(parametro.paso);
     entrada.value = String(valores[nombre]);
 
-    const cambiar = (factor) => {
+    const sincronizar = () => {
       if (!activo) return;
       valores[nombre] = Number(entrada.value);
       salida.textContent = numeroComa(valores[nombre]);
       actualizarUrl();
-      dibujar(factor);
     };
-    entrada.addEventListener('input', () => cambiar(0.5));
-    entrada.addEventListener('change', () => cambiar(1));
+    entrada.addEventListener('input', () => {
+      sincronizar();
+      if (!activo || temporizador) return;
+      temporizador = setTimeout(() => {
+        temporizador = 0;
+        if (activo) dibujar(0.5);
+      }, 150);
+    });
+    entrada.addEventListener('change', () => {
+      clearTimeout(temporizador);
+      temporizador = 0;
+      sincronizar();
+      if (activo) dibujar(1);
+    });
 
     etiqueta.append(rotulo, entrada);
     controles.append(etiqueta);
@@ -296,6 +320,8 @@ async function montarFicha(el, ctx, id, params) {
   return {
     desmontar() {
       activo = false;
+      desuscribirModo();
+      clearTimeout(temporizador);
       if (window.__formula && window.__formula.id === ficha.id) window.__formula = null;
     }
   };

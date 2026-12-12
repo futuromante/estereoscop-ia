@@ -3,6 +3,7 @@
 import { cargarTexto } from '../i18n.js';
 import { md, mdConMeta } from '../md.js';
 import { cargarLugar, mallaDesdeGrilla } from '../relieve/heightfield.js';
+import { leerModo, alCambiarModo } from '../estereo/modo.js';
 import '../estereo/estereo-vista.js';
 
 const CATALOGO = 'datos/lugares/catalogo.json';
@@ -11,6 +12,10 @@ const FICHAS = 'datos/lugares/fichas/';
 
 const fichasCache = new Map();
 const grillasCache = new Map();
+
+// En paralelo/cruzado cada ojo ocupa media anchura: con el llenado de mono/anaglifo
+// el modelo se corta contra los bordes de cada mitad.
+const llenadoSegunModo = (modo) => (modo === 'paralelo' || modo === 'cruzado') ? '0.9' : '1.5';
 
 async function json(url) {
   const resp = await fetch(url);
@@ -227,9 +232,16 @@ function construirPanel(ficha, grilla, ctx, estado) {
   const vista = document.createElement('estereo-vista');
   vista.setAttribute('tipo', 'escena');
   vista.setAttribute('alt', localizado(ficha.titulo, ctx.idioma));
-  vista.setAttribute('llenado', '1.5');
+  vista.setAttribute('llenado', llenadoSegunModo(leerModo()));
   vista.setAttribute('elevacion', '35');
-  vista.escena = (THREE) => mallaDesdeGrilla(THREE, grilla, { exageracion: estado.exageracion });
+  const reconstruir = () => {
+    if (!estado.activo) return;
+    vista.escena = (THREE) => mallaDesdeGrilla(THREE, grilla, {
+      exageracion: estado.exageracion,
+      rampa: ficha.rampa || 'hipsometrica'
+    });
+  };
+  reconstruir();
 
   const pie = document.createElement('figcaption');
   pie.className = 'lugar-pie';
@@ -266,17 +278,16 @@ function construirPanel(ficha, grilla, ctx, estado) {
     (licencia.datos ? ' · ' + ctx.t('lugares.datos') + ': ' + licencia.datos : '')
   ));
 
-  entrada.addEventListener('input', () => {
+  const sincronizar = () => {
     estado.exageracion = Number(entrada.value);
     valor.textContent = '×' + num(estado.exageracion, 1);
     exageracionValor.textContent = valor.textContent;
     if (window.__lugar && window.__lugar.id === ficha.id) window.__lugar.exageracion = estado.exageracion;
-    clearTimeout(estado.temporizador);
-    estado.temporizador = setTimeout(() => {
-      if (estado.activo) {
-        vista.escena = (THREE) => mallaDesdeGrilla(THREE, grilla, { exageracion: estado.exageracion });
-      }
-    }, 120);
+  };
+  entrada.addEventListener('input', sincronizar);
+  entrada.addEventListener('change', () => {
+    sincronizar();
+    reconstruir();
   });
 
   figura.append(vista, pie);
@@ -301,15 +312,19 @@ export async function montar(el, ctx) {
   let turno = 0;
   let activo = true;
   let estadoActual = null;
+  let vistaActual = null;
+  const desuscribirModo = alCambiarModo((modo) => {
+    if (vistaActual) vistaActual.setAttribute('llenado', llenadoSegunModo(modo));
+  });
 
   function seleccionar(id) {
     const mio = ++turno;
-    clearTimeout(estadoActual && estadoActual.temporizador);
-    estadoActual = { exageracion: 1, activo: true, temporizador: 0 };
+    estadoActual = { exageracion: 1, activo: true };
     const estado = estadoActual;
     for (const boton of raiz.querySelectorAll('[data-ficha]')) {
       boton.setAttribute('aria-pressed', String(boton.dataset.ficha === id));
     }
+    vistaActual = null;
     panel.replaceChildren();
     const cargando = document.createElement('p');
     cargando.className = 'lugares-cargando';
@@ -331,6 +346,7 @@ export async function montar(el, ctx) {
         const grilla = await grillasCache.get(id);
         if (!activo || mio !== turno) return;
         panel.replaceChildren(construirPanel(ficha, grilla, ctx, estado));
+        vistaActual = panel.querySelector('estereo-vista');
         window.__lugar = {
           id, min: grilla.min, max: grilla.max,
           ancho: grilla.ancho, alto: grilla.alto,
@@ -362,7 +378,7 @@ export async function montar(el, ctx) {
   return {
     desmontar() {
       activo = false;
-      clearTimeout(estadoActual && estadoActual.temporizador);
+      desuscribirModo();
     }
   };
 }
