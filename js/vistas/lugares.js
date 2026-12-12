@@ -227,6 +227,8 @@ function construirPanel(ficha, grilla, ctx, estado) {
   const vista = document.createElement('estereo-vista');
   vista.setAttribute('tipo', 'escena');
   vista.setAttribute('alt', localizado(ficha.titulo, ctx.idioma));
+  vista.setAttribute('llenado', '1.5');
+  vista.setAttribute('elevacion', '35');
   vista.escena = (THREE) => mallaDesdeGrilla(THREE, grilla, { exageracion: estado.exageracion });
 
   const pie = document.createElement('figcaption');

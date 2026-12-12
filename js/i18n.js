@@ -74,7 +74,20 @@ const TEXTOS = {
     'lugares.ficha': 'Ficha',
     'lugares.codigo': 'Código',
     'lugares.datos': 'Datos',
-    'formulas.preparacion': 'En preparación'
+    'formulas.titulo': 'Fórmulas',
+    'formulas.todas': '← Todas las fórmulas',
+    'formulas.parametros': 'Parámetros',
+    'formulas.fuente': 'Fuente',
+    'formulas.ficha': 'Ficha',
+    'formulas.codigo': 'Código',
+    'formulas.exportarJulia': 'Exportar a Julia',
+    'formulas.exportarR': 'Exportar a R',
+    'formulas.copiar': 'Copiar',
+    'formulas.copiado': 'Copiado',
+    'formulas.listaVacia': 'Todavía no hay fórmulas publicadas.',
+    'formulas.noEncontrada': 'No se encontró esa fórmula en el catálogo.',
+    'formulas.error': 'No se pudo cargar la fórmula.',
+    'formulas.disciplina.prueba': 'Prueba'
   },
   en: {
     titulo: 'estereoscopIA',
@@ -145,7 +158,20 @@ const TEXTOS = {
     'lugares.ficha': 'Sheet',
     'lugares.codigo': 'Code',
     'lugares.datos': 'Data',
-    'formulas.preparacion': 'In preparation'
+    'formulas.titulo': 'Formulas',
+    'formulas.todas': '← All formulas',
+    'formulas.parametros': 'Parameters',
+    'formulas.fuente': 'Source',
+    'formulas.ficha': 'Sheet',
+    'formulas.codigo': 'Code',
+    'formulas.exportarJulia': 'Export to Julia',
+    'formulas.exportarR': 'Export to R',
+    'formulas.copiar': 'Copy',
+    'formulas.copiado': 'Copied',
+    'formulas.listaVacia': 'No formulas have been published yet.',
+    'formulas.noEncontrada': 'That formula was not found in the catalogue.',
+    'formulas.error': 'The formula could not be loaded.',
+    'formulas.disciplina.prueba': 'Test'
   }
 };
 
