@@ -206,7 +206,6 @@ function construirPanel(ficha, grilla, ctx, estado) {
   titulo.textContent = localizado(ficha.titulo, ctx.idioma);
   const resumen = document.createElement('p');
   resumen.textContent = localizado(ficha.resumen, ctx.idioma);
-  panel.append(titulo, resumen);
 
   const control = document.createElement('div');
   control.className = 'lugar-control';
@@ -225,7 +224,6 @@ function construirPanel(ficha, grilla, ctx, estado) {
   valor.textContent = '×' + num(estado.exageracion, 1);
   etiqueta.append(document.createTextNode(ctx.t('lugares.exageracion') + ' '), valor);
   control.append(etiqueta, entrada);
-  panel.append(control);
 
   const figura = document.createElement('figure');
   figura.className = 'lugar-figura';
@@ -244,7 +242,8 @@ function construirPanel(ficha, grilla, ctx, estado) {
   };
   reconstruir();
 
-  const pie = document.createElement('figcaption');
+  // El pie sale de la figura: queda debajo del texto como parte de la explicación.
+  const pie = document.createElement('div');
   pie.className = 'lugar-pie';
   const exageracion = linea(ctx.t('lugares.exageracion') + ' ');
   const exageracionValor = document.createElement('span');
@@ -291,8 +290,9 @@ function construirPanel(ficha, grilla, ctx, estado) {
     reconstruir();
   });
 
-  figura.append(vista, pie);
-  panel.append(figura);
+  // En todos los anchos: primero el visor, luego título, resumen, control y pie.
+  figura.append(vista);
+  panel.append(figura, titulo, resumen, control, pie);
   return panel;
 }
 

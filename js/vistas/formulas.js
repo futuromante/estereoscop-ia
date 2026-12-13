@@ -191,7 +191,15 @@ async function montarListado(el, ctx) {
       const item = document.createElement('li');
       const enlace = document.createElement('a');
       enlace.href = '#/formulas/' + encodeURIComponent(ficha.id);
-      enlace.textContent = localizado(ficha.titulo, ctx.idioma) || ficha.id;
+      const titulo = localizado(ficha.titulo, ctx.idioma) || ficha.id;
+      const miniatura = document.createElement('img');
+      miniatura.className = 'formula-miniatura';
+      miniatura.src = 'formulas/miniaturas/' + ficha.id + '.webp';
+      miniatura.width = 160;
+      miniatura.height = 120;
+      miniatura.loading = 'lazy';
+      miniatura.alt = (ctx.idioma === 'en' ? '3D view of ' : 'Vista 3D de ') + titulo;
+      enlace.append(miniatura, document.createTextNode(titulo));
       item.append(enlace);
       lista.append(item);
     }

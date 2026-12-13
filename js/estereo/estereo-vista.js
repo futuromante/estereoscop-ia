@@ -169,6 +169,8 @@ export class EstereoVista extends HTMLElement {
       if (Object.prototype.hasOwnProperty.call(this, prop)) { const v = this[prop]; delete this[prop]; this['_' + prop] = typeof v === 'function' ? v : null; }
     }
     this._leerAtributos();
+    // El zoom se instala al conectar, antes de que cargue el modelo, y sólo una vez.
+    this._configurarZoomListeners();
     this._aplicarAccesibilidad();
     this._configurarObservadores();
     this._modoUnsub = alCambiarModo((m) => {
@@ -211,6 +213,33 @@ export class EstereoVista extends HTMLElement {
     this.removeEventListener('gesturechange', z.cambio);
     this.removeEventListener('gestureend', z.fin);
     this._zoomListeners = null;
+  }
+
+  _configurarZoomListeners() {
+    if (this._zoomListeners || !this.hasAttribute('zoom')) return;
+    // `wheel` y los gestos burbujean y componen desde el canvas del shadow DOM:
+    // alcanza con escuchar en el anfitrión, sin esperar al modelo 3D.
+    const rueda = (ev) => {
+      ev.preventDefault(); // ni scroll de página ni zoom del navegador sobre el visor
+      let delta = ev.deltaY;
+      if (ev.deltaMode === 1) delta *= 16;
+      else if (ev.deltaMode === 2) delta *= 100;
+      const k = ev.ctrlKey ? 0.01 : 0.0015;
+      this._zoom = _limitarZoom(this._zoom * Math.exp(-delta * k));
+      this._sucio = true;
+    };
+    const inicio = (ev) => { ev.preventDefault(); this._zoomBase = this._zoom; };
+    const cambio = (ev) => {
+      ev.preventDefault();
+      this._zoom = _limitarZoom(this._zoomBase * ev.scale);
+      this._sucio = true;
+    };
+    const fin = (ev) => { ev.preventDefault(); };
+    this.addEventListener('wheel', rueda, { passive: false });
+    this.addEventListener('gesturestart', inicio, { passive: false });
+    this.addEventListener('gesturechange', cambio, { passive: false });
+    this.addEventListener('gestureend', fin, { passive: false });
+    this._zoomListeners = { rueda, inicio, cambio, fin };
   }
 
   attributeChangedCallback(name, old, valor) {
@@ -470,31 +499,6 @@ export class EstereoVista extends HTMLElement {
     c.addEventListener('pointercancel', te);
     c.addEventListener('pointerleave', te);
     this._punteros = { ab, mv, te };
-
-    if (!this.hasAttribute('zoom')) return;
-    // `wheel` y los gestos burbujean y componen desde el canvas del shadow DOM:
-    // alcanza con escuchar en el anfitrión.
-    const rueda = (ev) => {
-      ev.preventDefault(); // ni scroll de página ni zoom del navegador sobre el visor
-      let delta = ev.deltaY;
-      if (ev.deltaMode === 1) delta *= 16;
-      else if (ev.deltaMode === 2) delta *= 100;
-      const k = ev.ctrlKey ? 0.01 : 0.0015;
-      this._zoom = _limitarZoom(this._zoom * Math.exp(-delta * k));
-      this._sucio = true;
-    };
-    const inicio = (ev) => { ev.preventDefault(); this._zoomBase = this._zoom; };
-    const cambio = (ev) => {
-      ev.preventDefault();
-      this._zoom = _limitarZoom(this._zoomBase * ev.scale);
-      this._sucio = true;
-    };
-    const fin = (ev) => { ev.preventDefault(); };
-    this.addEventListener('wheel', rueda, { passive: false });
-    this.addEventListener('gesturestart', inicio, { passive: false });
-    this.addEventListener('gesturechange', cambio, { passive: false });
-    this.addEventListener('gestureend', fin, { passive: false });
-    this._zoomListeners = { rueda, inicio, cambio, fin };
   }
 
   _arrastrar(dx, dy) {
@@ -530,7 +534,6 @@ export class EstereoVista extends HTMLElement {
 
   _desechar3D() {
     this._cancelarBucle();
-    this._quitarZoomListeners();
     if (this._punteros) {
       const c = this._canvas;
       if (c) {
