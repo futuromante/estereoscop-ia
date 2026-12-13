@@ -38,6 +38,10 @@ export function construir(THREE, ficha, valores, { resolucionFactor = 1 } = {}) 
   const zs = new Float32Array(total);
   let min = Infinity;
   let max = -Infinity;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
   let k = 0;
   for (let i = 0; i < filas; i++) {
     scope.u = u0 + (u1 - u0) * i / (filas - 1);
@@ -53,10 +57,16 @@ export function construir(THREE, ficha, valores, { resolucionFactor = 1 } = {}) 
       zs[k] = z;
       if (z < min) min = z;
       if (z > max) max = z;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
       k++;
     }
   }
   if (!Number.isFinite(min) || !Number.isFinite(max)) min = max = 0;
+  if (!Number.isFinite(minX) || !Number.isFinite(maxX)) minX = maxX = 0;
+  if (!Number.isFinite(minY) || !Number.isFinite(maxY)) minY = maxY = 0;
 
   const rango = max - min;
   const tonos = VIRIDIS.map(([t, hex]) => [t, new THREE.Color(hex)]);
@@ -101,6 +111,10 @@ export function construir(THREE, ficha, valores, { resolucionFactor = 1 } = {}) 
     vertexColors: true, roughness: 0.9, side: THREE.DoubleSide
   });
   const malla = new THREE.Mesh(geometria, material);
-  malla.userData = { min, max };
+  malla.userData = {
+    min,
+    max,
+    rango: { x: [minX, maxX], y: [minY, maxY], z: [min, max] }
+  };
   return malla;
 }

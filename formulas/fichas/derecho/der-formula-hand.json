@@ -99,5 +99,16 @@
     "texto": "CC BY 4.0",
     "codigo": "MIT"
   },
-  "aspecto": "cuadrado"
+  "aspecto": "cuadrado",
+  "rotulos_ejes": {
+    "x": {
+      "nombre": "P"
+    },
+    "y": {
+      "nombre": "L"
+    },
+    "z": {
+      "nombre": "P·L − B"
+    }
+  }
 }

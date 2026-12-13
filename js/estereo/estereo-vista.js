@@ -161,6 +161,24 @@ export class EstereoVista extends HTMLElement {
   set lectorCst(fn) { this._lectorCst = typeof fn === 'function' ? fn : null; this._rearmar(); }
   get lectorCst() { return this._lectorCst; }
 
+  /** Vuelve a la vista inicial: azimut y elevación de los atributos (o los valores por defecto). */
+  reiniciarVista() {
+    this._azimut = _numAttr(this, 'azimut', 30);
+    this._elevacion = _numAttr(this, 'elevacion', 20);
+    this._zoom = 1;
+    this._sucio = true;
+  }
+
+  /** Fuerza un redibujo y resuelve con un Blob PNG (o null si todavía no hay canvas). */
+  capturarPNG() {
+    return new Promise((resolver) => {
+      if (!this._canvas || typeof this._canvas.toBlob !== 'function') { resolver(null); return; }
+      this._sucio = true;
+      if (typeof this._dibujar === 'function') this._dibujar();
+      this._canvas.toBlob((blob) => resolver(blob || null), 'image/png');
+    });
+  }
+
   connectedCallback() {
     this._conectado = true;
     if (!this.dataset.estado) this.dataset.estado = 'cargando';

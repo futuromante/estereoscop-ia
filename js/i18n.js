@@ -94,7 +94,21 @@ const TEXTOS = {
     'formulas.historiaFuentes': 'Fuentes de esta historia',
     'formulas.seguirLeyendo': 'Para seguir leyendo',
     'formulas.sinHistoria': 'Esta ficha todavía no tiene historia.',
-    'formulas.disciplina.prueba': 'Prueba'
+    'formulas.disciplina.prueba': 'Prueba',
+    'ejes.titulo': 'Ejes de referencia',
+    'ejes.mostrar': 'Ejes',
+    'ejes.forma': 'Forma',
+    'ejes.pecera': 'Pecera',
+    'ejes.interior': 'Ejes interiores',
+    'ejes.densidad': 'Densidad de marcas',
+    'ejes.n1': '1-5-10',
+    'ejes.n2': '1-2-3-4-5',
+    'ejes.n3': 'de a medio',
+    'ejes.n4': 'milimétrica',
+    'vista.ayuda': 'Arrastrá para girar · rueda o pellizco para acercar',
+    'vista.inicial': 'Vista inicial',
+    'vista.guardar': 'Guardar imagen',
+    'vista.imprimir': 'Imprimir'
   },
   en: {
     titulo: 'estereoscopIA',
@@ -185,7 +199,21 @@ const TEXTOS = {
     'formulas.historiaFuentes': 'Sources for this history',
     'formulas.seguirLeyendo': 'Further reading',
     'formulas.sinHistoria': 'This formula has no history yet.',
-    'formulas.disciplina.prueba': 'Test'
+    'formulas.disciplina.prueba': 'Test',
+    'ejes.titulo': 'Reference axes',
+    'ejes.mostrar': 'Axes',
+    'ejes.forma': 'Shape',
+    'ejes.pecera': 'Box',
+    'ejes.interior': 'Interior axes',
+    'ejes.densidad': 'Tick density',
+    'ejes.n1': '1-5-10',
+    'ejes.n2': '1-2-3-4-5',
+    'ejes.n3': 'half steps',
+    'ejes.n4': 'millimetric',
+    'vista.ayuda': 'Drag to rotate · wheel or pinch to zoom',
+    'vista.inicial': 'Reset view',
+    'vista.guardar': 'Save image',
+    'vista.imprimir': 'Print'
   }
 };
 

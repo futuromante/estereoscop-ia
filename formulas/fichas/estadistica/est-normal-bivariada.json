@@ -106,5 +106,16 @@
   "licencia": {
     "texto": "CC BY 4.0",
     "codigo": "MIT"
+  },
+  "rotulos_ejes": {
+    "x": {
+      "nombre": "x"
+    },
+    "y": {
+      "nombre": "y"
+    },
+    "z": {
+      "nombre": "f(x, y)"
+    }
   }
 }

@@ -51,6 +51,6 @@ export function construir(THREE, ficha, valores, { resolucionFactor = 1 } = {}) 
     rampa: 'viridis',
     exageracion: exageracionRelativa(grilla)
   });
-  malla.userData = { min, max };
+  malla.userData = { min, max, rango: { x: [x0, x1], y: [y0, y1], z: [min, max] } };
   return malla;
 }

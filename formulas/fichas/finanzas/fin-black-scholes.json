@@ -119,5 +119,17 @@
     "texto": "CC BY 4.0",
     "codigo": "MIT"
   },
-  "aspecto": "cuadrado"
+  "aspecto": "cuadrado",
+  "rotulos_ejes": {
+    "x": {
+      "nombre": "S"
+    },
+    "y": {
+      "nombre": "τ",
+      "unidad": "años"
+    },
+    "z": {
+      "nombre": "C"
+    }
+  }
 }

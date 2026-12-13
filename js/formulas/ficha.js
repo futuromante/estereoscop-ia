@@ -134,6 +134,25 @@ export function validarFicha(datos, origen = 'la ficha') {
       if (typeof texto !== 'string') throw fallo(origen, 'el eje «' + eje + '» debe ser un texto');
     }
   }
+  if (datos.rotulos_ejes !== undefined) {
+    if (!esObjeto(datos.rotulos_ejes)) {
+      throw fallo(origen, '«rotulos_ejes» debe ser un objeto con las claves x, y y/o z');
+    }
+    for (const [eje, rotulo] of Object.entries(datos.rotulos_ejes)) {
+      if (!['x', 'y', 'z'].includes(eje)) {
+        throw fallo(origen, '«rotulos_ejes» sólo admite las claves x, y y z; sobra «' + eje + '»');
+      }
+      if (!esObjeto(rotulo)) {
+        throw fallo(origen, 'el rótulo «' + eje + '» de «rotulos_ejes» debe ser un objeto con «nombre»');
+      }
+      if (typeof rotulo.nombre !== 'string' || !rotulo.nombre.trim()) {
+        throw fallo(origen, 'el «nombre» del rótulo «' + eje + '» de «rotulos_ejes» debe ser un texto no vacío');
+      }
+      if (rotulo.unidad !== undefined && typeof rotulo.unidad !== 'string') {
+        throw fallo(origen, 'la «unidad» del rótulo «' + eje + '» de «rotulos_ejes» debe ser un texto');
+      }
+    }
+  }
   if (datos.historia !== undefined) textoLocalizado(datos.historia, '«historia»', origen);
   if (datos.propuesta_visualizacion !== undefined) {
     textoLocalizado(datos.propuesta_visualizacion, '«propuesta_visualizacion»', origen);

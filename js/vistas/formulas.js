@@ -7,6 +7,8 @@ import { construir as construirDensidad } from '../formulas/tipos/densidad.js';
 import { construir as construirParametrica } from '../formulas/tipos/parametrica.js';
 import { exportarJulia, exportarR } from '../formulas/exportar.js';
 import { leerModo, alCambiarModo } from '../estereo/modo.js';
+import { crearControlesEjes, envolverConEjes } from '../relieve/ejes-ui.js';
+import { crearBarraVista } from '../relieve/barra-vista.js';
 import '../estereo/estereo-vista.js';
 
 const CONSTRUCTORES = {
@@ -262,10 +264,18 @@ async function montarFicha(el, ctx, id, params) {
   });
   figura.append(vista);
 
+  const rotulosPredeterminados = {
+    x: { nombre: 'x' }, y: { nombre: 'y' }, z: { nombre: 'z' }
+  };
+
   function dibujar(resolucionFactor) {
     const actuales = { ...valores };
     vista.escena = (THREE) => {
-      const objeto = constructora(THREE, ficha, actuales, { resolucionFactor });
+      const malla = constructora(THREE, ficha, actuales, { resolucionFactor });
+      const objeto = envolverConEjes(THREE, malla, {
+        rotulos: { ...rotulosPredeterminados, ...(ficha.rotulos_ejes || {}) },
+        idioma: ctx.idioma
+      });
       const meta = objeto.userData || {};
       window.__formula = { id: ficha.id, valores: { ...actuales }, min: meta.min, max: meta.max };
       return objeto;
@@ -333,7 +343,8 @@ async function montarFicha(el, ctx, id, params) {
   panelFicha.className = 'formulas-panel';
   panelFicha.id = baseId + '-panel-ficha';
   panelFicha.setAttribute('role', 'tabpanel');
-  panelFicha.append(figura, controles, explicacion);
+  const barraVista = crearBarraVista(ctx, () => vista, 'formula-' + ficha.id);
+  panelFicha.append(figura, barraVista, crearControlesEjes(ctx, () => dibujar(1)), controles, explicacion);
 
   const ejes = crearEjes(ficha, ctx);
   if (ejes) panelFicha.append(ejes);

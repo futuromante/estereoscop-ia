@@ -4,6 +4,8 @@ import { cargarTexto } from '../i18n.js';
 import { md, mdConMeta } from '../md.js';
 import { cargarLugar, mallaDesdeGrilla } from '../relieve/heightfield.js';
 import { leerModo, alCambiarModo } from '../estereo/modo.js';
+import { crearControlesEjes, envolverConEjes } from '../relieve/ejes-ui.js';
+import { crearBarraVista } from '../relieve/barra-vista.js';
 import '../estereo/estereo-vista.js';
 
 const CATALOGO = 'datos/lugares/catalogo.json';
@@ -233,12 +235,30 @@ function construirPanel(ficha, grilla, ctx, estado) {
   vista.setAttribute('alt', localizado(ficha.titulo, ctx.idioma));
   vista.setAttribute('llenado', llenadoSegunModo(leerModo()));
   vista.setAttribute('elevacion', '35');
+  const anchoM = grilla.ancho * grilla.celdaX;
+  const altoM = grilla.alto * grilla.celdaY;
+  const unidadHorizontal = Math.max(anchoM, altoM) >= 5000 ? 'km' : 'm';
+  const factorHorizontal = unidadHorizontal === 'km' ? 1000 : 1;
   const reconstruir = () => {
     if (!estado.activo) return;
-    vista.escena = (THREE) => mallaDesdeGrilla(THREE, grilla, {
-      exageracion: estado.exageracion,
-      rampa: ficha.rampa || 'hipsometrica'
-    });
+    vista.escena = (THREE) => {
+      const malla = mallaDesdeGrilla(THREE, grilla, {
+        exageracion: estado.exageracion,
+        rampa: ficha.rampa || 'hipsometrica'
+      });
+      return envolverConEjes(THREE, malla, {
+        rango: { x: [0, anchoM], y: [0, altoM], z: [grilla.min, grilla.max] },
+        rotulos: {
+          x: { nombre: 'x' },
+          y: { nombre: 'y' },
+          z: { nombre: ctx.idioma === 'en' ? 'height' : 'altura' }
+        },
+        unidades: { x: unidadHorizontal, y: unidadHorizontal, z: 'm' },
+        factor: { x: factorHorizontal, y: factorHorizontal, z: 1 },
+        nota: '×' + estado.exageracion.toLocaleString(ctx.idioma === 'en' ? 'en' : 'es-AR', { maximumFractionDigits: 1 }),
+        idioma: ctx.idioma
+      });
+    };
   };
   reconstruir();
 
@@ -290,9 +310,10 @@ function construirPanel(ficha, grilla, ctx, estado) {
     reconstruir();
   });
 
-  // En todos los anchos: primero el visor, luego título, resumen, control y pie.
+  // En todos los anchos: primero el visor y sus controles de ejes, luego título, resumen, control y pie.
   figura.append(vista);
-  panel.append(figura, titulo, resumen, control, pie);
+  const barraVista = crearBarraVista(ctx, () => vista, ficha.id);
+  panel.append(figura, barraVista, crearControlesEjes(ctx, reconstruir), titulo, resumen, control, pie);
   return panel;
 }
 
