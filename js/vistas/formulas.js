@@ -245,6 +245,7 @@ async function montarFicha(el, ctx, id, params) {
   figura.className = 'formulas-figura';
   const vista = document.createElement('estereo-vista');
   vista.setAttribute('tipo', 'escena');
+  vista.setAttribute('zoom', '');
   vista.setAttribute('alt', titulo.textContent);
   vista.setAttribute('llenado', llenadoSegunModo(leerModo()));
   vista.setAttribute('elevacion', '35');

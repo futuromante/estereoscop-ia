@@ -231,6 +231,7 @@ function construirPanel(ficha, grilla, ctx, estado) {
   figura.className = 'lugar-figura';
   const vista = document.createElement('estereo-vista');
   vista.setAttribute('tipo', 'escena');
+  vista.setAttribute('zoom', '');
   vista.setAttribute('alt', localizado(ficha.titulo, ctx.idioma));
   vista.setAttribute('llenado', llenadoSegunModo(leerModo()));
   vista.setAttribute('elevacion', '35');

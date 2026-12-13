@@ -64,6 +64,10 @@ function _numAttr(el, name, def) {
   return Number.isFinite(a) ? a : def;
 }
 
+function _limitarZoom(z) {
+  return Math.max(0.25, Math.min(8, z));
+}
+
 function _hexNumero(hex) {
   return parseInt(String(hex || '').startsWith('#') ? String(hex).slice(1) : String(hex), 16) || 0;
 }
@@ -124,6 +128,9 @@ export class EstereoVista extends HTMLElement {
     this._poster = null;
     this._alt = null;
     this._forzar3D = false;
+    this._zoom = 1;
+    this._zoomBase = 1;
+    this._zoomListeners = null;
 
     this._v = null;
     this._canvas = null;
@@ -176,6 +183,7 @@ export class EstereoVista extends HTMLElement {
     if (this._io) { this._io.disconnect(); this._io = null; }
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
     if (this._modoUnsub) { this._modoUnsub(); this._modoUnsub = null; }
+    this._quitarZoomListeners();
     if (this._punteros) {
       const c = this._canvas;
       if (c) {
@@ -193,6 +201,16 @@ export class EstereoVista extends HTMLElement {
       this._v = null;
     }
     this._canvas = null;
+  }
+
+  _quitarZoomListeners() {
+    if (!this._zoomListeners) return;
+    const z = this._zoomListeners;
+    this.removeEventListener('wheel', z.rueda);
+    this.removeEventListener('gesturestart', z.inicio);
+    this.removeEventListener('gesturechange', z.cambio);
+    this.removeEventListener('gestureend', z.fin);
+    this._zoomListeners = null;
   }
 
   attributeChangedCallback(name, old, valor) {
@@ -452,6 +470,31 @@ export class EstereoVista extends HTMLElement {
     c.addEventListener('pointercancel', te);
     c.addEventListener('pointerleave', te);
     this._punteros = { ab, mv, te };
+
+    if (!this.hasAttribute('zoom')) return;
+    // `wheel` y los gestos burbujean y componen desde el canvas del shadow DOM:
+    // alcanza con escuchar en el anfitrión.
+    const rueda = (ev) => {
+      ev.preventDefault(); // ni scroll de página ni zoom del navegador sobre el visor
+      let delta = ev.deltaY;
+      if (ev.deltaMode === 1) delta *= 16;
+      else if (ev.deltaMode === 2) delta *= 100;
+      const k = ev.ctrlKey ? 0.01 : 0.0015;
+      this._zoom = _limitarZoom(this._zoom * Math.exp(-delta * k));
+      this._sucio = true;
+    };
+    const inicio = (ev) => { ev.preventDefault(); this._zoomBase = this._zoom; };
+    const cambio = (ev) => {
+      ev.preventDefault();
+      this._zoom = _limitarZoom(this._zoomBase * ev.scale);
+      this._sucio = true;
+    };
+    const fin = (ev) => { ev.preventDefault(); };
+    this.addEventListener('wheel', rueda, { passive: false });
+    this.addEventListener('gesturestart', inicio, { passive: false });
+    this.addEventListener('gesturechange', cambio, { passive: false });
+    this.addEventListener('gestureend', fin, { passive: false });
+    this._zoomListeners = { rueda, inicio, cambio, fin };
   }
 
   _arrastrar(dx, dy) {
@@ -487,6 +530,7 @@ export class EstereoVista extends HTMLElement {
 
   _desechar3D() {
     this._cancelarBucle();
+    this._quitarZoomListeners();
     if (this._punteros) {
       const c = this._canvas;
       if (c) {
@@ -539,7 +583,8 @@ export class EstereoVista extends HTMLElement {
 
     // cámara mirando al centro desde azimut/elevación; la esfera entra en el lado más angosto de UN ojo
     const ewEncuadre = (modo === 'paralelo' || modo === 'cruzado') ? W / 2 : W;
-    const dist = this._radio3D / (Math.min(TAN_V, TAN_V * (ewEncuadre / H)) * this._llenado);
+    let dist = this._radio3D / (Math.min(TAN_V, TAN_V * (ewEncuadre / H)) * this._llenado);
+    dist = dist / this._zoom;
     const a = this._azimut * Math.PI / 180;
     const e = this._elevacion * Math.PI / 180;
     const dir = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a));
