@@ -430,6 +430,9 @@ function construirBusqueda(fuente, fuenteElevacion, ctx, abrirTransitoria) {
   const sinElevacion = !usable(fuenteElevacion);
   const creditos = document.createElement('p');
   creditos.className = 'lugares-atribucion';
+  creditos.id = 'lugares-aviso-nominatim';
+  creditos.append(document.createTextNode(ctx.t('lugares.avisoNominatim')));
+  entrada.setAttribute('aria-describedby', creditos.id);
   for (const dato of (fuente && fuente.atribucion) || []) {
     if (creditos.childNodes.length) creditos.append(document.createTextNode(' · '));
     creditos.append(enlace(dato, ctx.idioma));
@@ -444,7 +447,7 @@ function construirBusqueda(fuente, fuenteElevacion, ctx, abrirTransitoria) {
     creditos.append(politica);
   }
 
-  seccion.append(formulario, estado, resultados, creditos);
+  seccion.append(formulario, creditos, estado, resultados);
 
   let control = null;
   formulario.addEventListener('submit', async (ev) => {
