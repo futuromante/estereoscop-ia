@@ -1,0 +1,100 @@
+{
+  "frase": "Open catalogues of 3D objects —telescopes, molecules, fossils, mountains— seen with both eyes, the way old stereoscopic cards were viewed. Choose how you want to look and come in.",
+  "objeto": {
+    "src": "modelos/observatorio_chandra.glb",
+    "poster": "img/portal/chandra-mono.jpg",
+    "alt": "3D model of the Chandra X-ray Observatory, slowly rotating",
+    "titulo": "Chandra X-ray Observatory",
+    "credito": "Declared credit: NASA/CXC/SAO/A. Jubett et al.; NGST; J. Doroshenko. Smithsonian Astrophysical Observatory / Smithsonian Open Access. Reduced copy.",
+    "licencia": "CC0 1.0",
+    "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "fuente_url": "https://3d-api.si.edu/voyager/3d_package:571330ee-71f5-4f81-b09e-ebb1ff0236d0",
+    "aviso": "CC0 covers only the copyright of the digital model and does not authorize the use of logos or trademarks. No affiliation with NASA or the Smithsonian: neither endorses this site."
+  },
+  "puertas": [
+    {
+      "ruta": "mi-acercamiento",
+      "titulo": "How I came to stereoscopy",
+      "texto": "A house in Bahía Blanca, the family's double slides and the Stereo COLORIST III camera: how it all began."
+    },
+    {
+      "ruta": "visor",
+      "titulo": "3D viewer",
+      "texto": "Thirteen objects from open catalogues to rotate and view flat, parallel, cross-eyed or anaglyph."
+    },
+    {
+      "ruta": "visores",
+      "titulo": "Viewers and mounts",
+      "texto": "A chronology of viewers and 25 families of mounts, from the daguerreotype to slide mounts, with their sources."
+    },
+    {
+      "ruta": "lugares",
+      "titulo": "Places",
+      "texto": "A history of stereoscopic topography and places with real 3D terrain: Aconcagua and the Horcones valley, and Victoria crater on Mars."
+    },
+    {
+      "ruta": "formulas",
+      "titulo": "Formulas",
+      "texto": "Formulas from different disciplines, from statistics to geometry, drawn as 3D surfaces to view in stereo, each with its history."
+    },
+    {
+      "ruta": "por-que",
+      "titulo": "Why",
+      "texto": "Why bring open 3D catalogues together and make them accessible to the public in stereo."
+    },
+    {
+      "ruta": "como-se-hizo",
+      "titulo": "How it was made",
+      "texto": "Technical chronicle of the viewer: off-axis cameras, measured disparity and Dubois anaglyphs."
+    },
+    {
+      "ruta": "editor",
+      "titulo": "Editor",
+      "texto": "Poem-objects in stereo, letter by letter."
+    },
+    {
+      "ruta": "bibliografia",
+      "titulo": "References",
+      "texto": "The verified sources that support the site, in APA 7 format."
+    }
+  ],
+  "como_veo": [
+    {
+      "modo": "mono",
+      "titulo": "Flat",
+      "pasos": [
+        "It's the usual view, without depth: useful for reading and for those who prefer not to strain their eyes.",
+        "You can switch modes at any time with the buttons above; the site remembers your choice."
+      ]
+    },
+    {
+      "modo": "paralelo",
+      "titulo": "Parallel (no glasses)",
+      "pasos": [
+        "Stand about 40 cm from the screen, with your head straight.",
+        "Look 'through' the screen, as if looking at something far away: the left eye goes to the left image and the right eye to the right one.",
+        "You will see four blurry images; let the two in the middle merge into one, with depth.",
+        "It's easier if each image is less than about 6 cm wide: shrink the window if needed."
+      ]
+    },
+    {
+      "modo": "cruzado",
+      "titulo": "Cross-eyed (no glasses)",
+      "pasos": [
+        "Put a finger between your eyes and the screen and look at it.",
+        "Three images appear behind your finger; move the finger closer or farther until the middle one is sharp.",
+        "Take your finger away without moving your gaze: the middle image appears in depth.",
+        "If it gets tiring, stop and rest: never strain your eyes."
+      ]
+    },
+    {
+      "modo": "anaglifo",
+      "titulo": "Anaglyph (red-cyan glasses)",
+      "pasos": [
+        "Put on red-cyan glasses with the RED filter over your LEFT eye.",
+        "Look straight at the screen, with good brightness.",
+        "If you see double contours ('ghosts'), move a bit farther away or lower the brightness."
+      ]
+    }
+  ]
+}

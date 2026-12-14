@@ -149,10 +149,9 @@ body[data-ruta="portal"] main#vista { padding-top: var(--esp-2); }
 }
 .puertas { display: grid; gap: 1px; grid-template-columns: 1fr; background: var(--linea); border: 1px solid var(--linea); border-radius: var(--radio); overflow: hidden; margin: var(--esp-4) auto; }
 @media (min-width: 40rem) { .puertas { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 60rem) { .puertas { grid-template-columns: repeat(4, 1fr); } }
-/* Si la última fila queda incompleta, la última puerta ocupa el hueco. */
+@media (min-width: 60rem) { .puertas { grid-template-columns: repeat(3, 1fr); } }
+/* Con 9 recuadros, 3 columnas cierran 3 filas completas. En tableta (2 columnas) el último recuadro ocupa las dos columnas para no dejar un hueco. */
 @media (min-width: 40rem) and (max-width: 59.99rem) { .puerta:last-child:nth-child(2n+1) { grid-column: span 2; } }
-@media (min-width: 60rem) { .puerta:last-child:nth-child(4n+3) { grid-column: span 2; } .puerta:last-child:nth-child(4n+2) { grid-column: span 3; } .puerta:last-child:nth-child(4n+1) { grid-column: span 4; } }
 .puerta { display: flex; flex-direction: column; gap: .35rem; background: var(--fondo); padding: var(--esp-3); text-decoration: none; color: var(--texto); min-height: 8.5rem; }
 .puerta:hover .puerta-titulo { color: var(--acento-texto); }
 .puerta-titulo { font: 600 1.2rem/1.25 var(--serif); }

@@ -28,6 +28,16 @@
       "texto": "Una cronología de visores y 25 familias de soportes, del daguerrotipo a las monturas de diapositivas, con sus fuentes."
     },
     {
+      "ruta": "lugares",
+      "titulo": "Lugares",
+      "texto": "Una historia de la topografía estereoscópica y lugares con relieve real en 3D: el Aconcagua y el valle de Horcones, y el cráter Victoria, en Marte."
+    },
+    {
+      "ruta": "formulas",
+      "titulo": "Fórmulas",
+      "texto": "Fórmulas de distintas disciplinas, de la estadística a la geometría, dibujadas como superficies en 3D para mirar en estéreo, cada una con su historia."
+    },
+    {
       "ruta": "por-que",
       "titulo": "Por qué",
       "texto": "Por qué juntar catálogos 3D abiertos y acercarlos al público en estéreo."
