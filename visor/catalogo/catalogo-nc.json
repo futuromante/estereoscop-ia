@@ -1,0 +1,5 @@
+{
+  "version": "0.3-v2",
+  "regla": "catálogo no comercial = lista de PUNTEROS (adaptador, id_en_fuente, url_origen, formato, licencia_spdx, sha256 opcional, cors_verificado). El visor baja la pieza en vivo desde la fuente y no guarda copia: no hay archivos ni copia_visor. Solo licencias NC (CC BY-NC, CC BY-NC-SA); ND nunca entra; sin autor, licencia y atribución no entra; si la fuente no permite CORS, la pieza no entra por ahora.",
+  "objetos": []
+}

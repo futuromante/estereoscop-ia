@@ -1,0 +1,3188 @@
+{
+ "version": "0.2-F2",
+ "generado": "2026-12-06T10:53:09-03:00",
+ "regla": "ningún objeto entra al catálogo ni se imprime sin autor, licencia y sha256 del original",
+ "objetos": [
+  {
+   "id": "estereoscopio_mattey",
+   "titulo": "Estereoscopio · A. Mattey, París, 1905–1920",
+   "objeto": "Madera, metal y vidrio · 17,5 × 11,4 × 10,3 cm",
+   "autor": "A. Mattey, French, founded 1872",
+   "credito": "Collection of the Smithsonian National Museum of African American History and Culture, Gift of Alan Laird",
+   "generado_por_ia": false,
+   "licencia": {
+    "nombre": "CC0 1.0",
+    "texto": "CC0 1.0 (Smithsonian Open Access)",
+    "urls": [
+     "https://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "verificacion": "Smithsonian Open Access API (EDAN), registro edanmdm:nmaahc_2017.111.16: metadata_usage.access = CC0; online_media 3d_voyager usage.access = CC0; objectRights: \"No Known Copyright Restrictions\"",
+    "api": "https://api.si.edu/openaccess/api/v1.0/content/edanmdm:nmaahc_2017.111.16",
+    "consultado": "2026-12-05",
+    "atribucion_requerida": false,
+    "nota": null
+   },
+   "atribucion": {
+    "texto": "Estereoscopio, A. Mattey (París, 1905–1920). National Museum of African American History and Culture, Smithsonian Institution, n.º 2017.111.16. Donación de Alan Laird. Modelo 3D: Smithsonian Open Access, CC0 1.0. https://nmaahc.si.edu/object/nmaahc_2017.111.16 — Copia reducida.",
+    "nota": "No figura el autor del escaneo, y objectRights dice «No Known Copyright Restrictions».",
+    "avisos_marca": [
+     "El CC0 cubre solo el copyright del modelo digital y no autoriza a usar sus logos ni marcas."
+    ]
+   },
+   "fuente": {
+    "proveedor": "Smithsonian Open Access",
+    "pagina": "https://3d-api.si.edu/voyager/3d_package:0f4ebbe5-7f32-4792-933c-296f328df4c5",
+    "url_original": "https://3d-api.si.edu/content/document/3d_package:0f4ebbe5-7f32-4792-933c-296f328df4c5/resources/2017_111_16_Stereoscope_RENDER-150k-4096_std.glb",
+    "archivo": "stereoscope_150k-4096.glb",
+    "bytes": 6418288,
+    "sha256": "37a921eaed51cf936a7a28cb879a42cced9f020b4357198d4691c5e170d88d39",
+    "sha1": null,
+    "sha256_biblioteca": null,
+    "fecha_descarga": "2026-12-05T18:34-03:00",
+    "fecha_descarga_nota": "mtime del archivo original en la computadora en la nube"
+   },
+   "tarjeta": {
+    "titulo": "Estereoscopio · A. Mattey, París, 1905–1920",
+    "campos": [
+     [
+      "OBJETO",
+      "Madera, metal y vidrio · 17,5 × 11,4 × 10,3 cm"
+     ],
+     [
+      "FUENTE",
+      "Smithsonian NMAAHC 2017.111.16 · escaneo 3D"
+     ],
+     [
+      "LICENCIA",
+      "CC0 1.0 · Smithsonian Open Access"
+     ]
+    ]
+   },
+   "vista": {
+    "azimut_grados": -32,
+    "elevacion_grados": 20,
+    "distancia_camara": 0.6196,
+    "mira_a": "centro del objeto en XY y a 45 % de su altura",
+    "llenado": 0.8,
+    "convencion": "azimut 0° = cámara de frente al objeto (a −Y); positivo = cámara desplazada hacia la derecha del objeto (+X); elevación sobre el horizonte; objeto con base en z=0",
+    "unidades_reales": null
+   },
+   "luz": {
+    "esquema": "dos luces de área suaves (clave + relleno) más ambiente uniforme; piso que solo recibe sombra",
+    "luces": [
+     {
+      "nombre": "clave",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       -0.9,
+       -1.1,
+       1.6
+      ],
+      "potencia_W_por_m2_de_tamano": 78.0,
+      "lado_en_tamanos_de_objeto": 1.4,
+      "azimut_grados": -39.3,
+      "elevacion_grados": 48.4,
+      "potencia_W": 4.23,
+      "lado_m": 0.3261,
+      "distancia_m": 0.4985,
+      "rol": "principal",
+      "intensidad_relativa_a_la_clave": 1.0
+     },
+     {
+      "nombre": "relleno",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       1.3,
+       -0.6,
+       0.7
+      ],
+      "potencia_W_por_m2_de_tamano": 27.0,
+      "lado_en_tamanos_de_objeto": 1.8,
+      "azimut_grados": 65.2,
+      "elevacion_grados": 26.1,
+      "potencia_W": 1.46,
+      "lado_m": 0.4193,
+      "distancia_m": 0.3712,
+      "rol": "relleno",
+      "intensidad_relativa_a_la_clave": 0.345
+     }
+    ],
+    "ambiente": {
+     "tipo": "color blanco uniforme",
+     "intensidad": 0.105,
+     "intensidad_relativa_a_la_clave": "ambiente 0,35·factor frente a luces con factor 0.3 (ver potencias)"
+    },
+    "contraluz": "sin contraluz",
+    "factor_global": 0.3,
+    "tone_mapping": "AgX"
+   },
+   "camara_blender": {
+    "motor": "Blender 4.2.23 LTS, Cycles",
+    "metodo": "cámaras paralelas off-axis (shift de lente), sin toe-in",
+    "lente_mm": 85,
+    "sensor_mm": 36.0,
+    "ajuste_sensor": "HORIZONTAL",
+    "fov_horizontal_grados": 23.913,
+    "resolucion_por_vista_px": [
+     1400,
+     1000
+    ],
+    "disparidad_max_fraccion_ancho": 0.024,
+    "margen_ventana": 0.004,
+    "base": 0.019679375884091077,
+    "convergencia": 0.5227629929643627,
+    "distancia": 0.6196341334351377,
+    "z_cercano": 0.5248624427353039,
+    "z_lejano": 0.7161286726672539,
+    "shift_x": 0.04444193036329474,
+    "disparidad_teorica_pct": [
+     0.035549712533622824,
+     2.399996970572358
+    ],
+    "clip_start": 0.10000000149011612,
+    "clip_end": 1000.0,
+    "marco": "glTF (Y arriba, mismas unidades que el GLB del catálogo); Blender (x,y,z) = glTF (x,−z,y)",
+    "centro": {
+     "posicion": [
+      -0.3139868974685669,
+      0.2595062255859375,
+      0.48993930220603943
+     ],
+     "adelante": [
+      0.49796122312545776,
+      -0.34202003479003906,
+      -0.7969045639038086
+     ],
+     "arriba": [
+      0.18124306201934814,
+      0.9396926760673523,
+      -0.29004940390586853
+     ]
+    },
+    "ojo_izquierdo": [
+     -0.32233142852783203,
+     0.2595062255859375,
+     0.48472505807876587
+    ],
+    "ojo_derecho": [
+     -0.30564236640930176,
+     0.2595062255859375,
+     0.495153546333313
+    ]
+   },
+   "metricas_blender": null,
+   "copia_visor": {
+    "archivo": "modelos/estereoscopio_mattey.glb",
+    "bytes": 1482404,
+    "sha256": "6377a0b87a1eedfc67f8ae1572fb7f6897379331ad1203291b61cd10e7a1d89b",
+    "triangulos": 146912,
+    "derivada_de": {
+     "archivo": "trabajo/esteo/estereoscopio_normalizado.glb",
+     "sha256": "45c065958da1483e987a878250a3882a00289f49ef3098879215dcc5dad009de",
+     "bytes": 11491680,
+     "descripcion": "GLB normalizado exportado por escena.py (rotación de presentación, centrado en XY, base en z=0, escala de trabajo); mismo marco que las cámaras"
+    },
+    "reduccion": {
+     "pasos": [
+      "dedup",
+      "weld",
+      "sin simplificar (ya bajo el tope)",
+      "textureCompress(webp, máx 2048px, calidad 85)",
+      "prune",
+      "meshopt(level=medium, incluye cuantización KHR_mesh_quantization)"
+     ],
+     "max_triangulos": 150000,
+     "max_textura_px": 2048,
+     "triangulos_entrada": 146912,
+     "sin_normales": false
+    },
+    "cambio_declarado": "copia reducida (malla simplificada, texturas WebP ≤ 2048 px, compresión meshopt) del modelo original"
+   },
+   "entregas_drive": {
+    "carpeta": null,
+    "cruzado_png": null,
+    "cruzado_pdf": null,
+    "ficha": "1wuJ9jee_7X2ntE8fT-FnxT1kGTYbTX2s"
+   }
+  },
+  {
+   "id": "auto_ldraw",
+   "titulo": "Auto de ejemplo · biblioteca LDraw",
+   "objeto": "car.ldr · 61 piezas · escala 1 LDU = 0,4 mm",
+   "autor": "James Jessiman (modelo) · piezas: LDraw.org",
+   "credito": null,
+   "generado_por_ia": false,
+   "licencia": {
+    "nombre": "CC BY 4.0",
+    "texto": "CC BY 4.0 (la copia se publica bajo esta licencia).",
+    "urls": [
+     "https://creativecommons.org/licenses/by/4.0/",
+     "https://www.ldraw.org/legal-info"
+    ],
+    "verificacion": null,
+    "api": null,
+    "consultado": "2026-12-05",
+    "atribucion_requerida": true,
+    "nota": "car.ldr no tiene línea !LICENSE propia; las piezas son CC BY 4.0, una con licencia dual CC BY 2.0 y 4.0."
+   },
+   "atribucion": {
+    "texto": "Auto de ejemplo LDraw (James Jessiman), piezas de The LDraw Parts Library, CC BY 4.0, copia reducida.",
+    "nota": "car.ldr no tiene línea !LICENSE propia; las piezas son CC BY 4.0, una con licencia dual CC BY 2.0 y 4.0.",
+    "avisos_marca": [
+     "LDraw™ es marca de la Estate of James Jessiman.",
+     "LEGO® es marca registrada del LEGO Group, que no patrocina ni autoriza este sitio."
+    ]
+   },
+   "fuente": {
+    "proveedor": "LDraw.org",
+    "pagina": "https://www.ldraw.org/legal-info",
+    "url_original": "https://library.ldraw.org/library/updates/complete.zip",
+    "archivo": "car.ldr (carpeta models/ de la biblioteca oficial)",
+    "bytes": null,
+    "sha256": "511137478f2e37a3bc6aebc636148fe4b288d93c6254e91732d88f6cad485e2f",
+    "sha1": null,
+    "sha256_biblioteca": "5aa29ab0e89f8956922eb3ccee8bdc98b99c1b51f2766ca3419315b9ad210241",
+    "fecha_descarga": "2026-12-05T18:25-03:00",
+    "fecha_descarga_nota": "mtime del archivo original en la computadora en la nube"
+   },
+   "tarjeta": {
+    "titulo": "Auto de ejemplo · biblioteca LDraw",
+    "campos": [
+     [
+      "OBJETO",
+      "car.ldr · 61 piezas · escala 1 LDU = 0,4 mm"
+     ],
+     [
+      "AUTOR",
+      "James Jessiman (modelo) · piezas: LDraw.org"
+     ],
+     [
+      "LICENCIA",
+      "CC BY 4.0"
+     ]
+    ]
+   },
+   "vista": {
+    "azimut_grados": -35,
+    "elevacion_grados": 24,
+    "distancia_camara": 0.2999,
+    "mira_a": "centro del objeto en XY y a 45 % de su altura",
+    "llenado": 0.8,
+    "convencion": "azimut 0° = cámara de frente al objeto (a −Y); positivo = cámara desplazada hacia la derecha del objeto (+X); elevación sobre el horizonte; objeto con base en z=0",
+    "unidades_reales": null
+   },
+   "luz": {
+    "esquema": "dos luces de área suaves (clave + relleno) más ambiente uniforme; piso que solo recibe sombra",
+    "luces": [
+     {
+      "nombre": "clave",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       -0.9,
+       -1.1,
+       1.6
+      ],
+      "potencia_W_por_m2_de_tamano": 104.0,
+      "lado_en_tamanos_de_objeto": 1.4,
+      "azimut_grados": -39.3,
+      "elevacion_grados": 48.4,
+      "potencia_W": 1.17,
+      "lado_m": 0.1483,
+      "distancia_m": 0.2267,
+      "rol": "principal",
+      "intensidad_relativa_a_la_clave": 1.0
+     },
+     {
+      "nombre": "relleno",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       1.3,
+       -0.6,
+       0.7
+      ],
+      "potencia_W_por_m2_de_tamano": 36.0,
+      "lado_en_tamanos_de_objeto": 1.8,
+      "azimut_grados": 65.2,
+      "elevacion_grados": 26.1,
+      "potencia_W": 0.4,
+      "lado_m": 0.1907,
+      "distancia_m": 0.1688,
+      "rol": "relleno",
+      "intensidad_relativa_a_la_clave": 0.342
+     }
+    ],
+    "ambiente": {
+     "tipo": "color blanco uniforme",
+     "intensidad": 0.14,
+     "intensidad_relativa_a_la_clave": "ambiente 0,35·factor frente a luces con factor 0.4 (ver potencias)"
+    },
+    "contraluz": "sin contraluz",
+    "factor_global": 0.4,
+    "tone_mapping": "Standard"
+   },
+   "camara_blender": {
+    "motor": "Blender 4.2.23 LTS, Cycles",
+    "metodo": "cámaras paralelas off-axis (shift de lente), sin toe-in",
+    "lente_mm": 85,
+    "sensor_mm": 36.0,
+    "ajuste_sensor": "HORIZONTAL",
+    "fov_horizontal_grados": 23.913,
+    "resolucion_por_vista_px": [
+     1400,
+     1000
+    ],
+    "disparidad_max_fraccion_ancho": 0.024,
+    "margen_ventana": 0.004,
+    "base": 0.010449198934660908,
+    "convergencia": 0.2591949765655837,
+    "distancia": 0.299887142774934,
+    "z_cercano": 0.26023592024657,
+    "z_lejano": 0.34658131562907213,
+    "shift_x": 0.047592974280880024,
+    "disparidad_teorica_pct": [
+     0.03805971323762541,
+     2.399989094981314
+    ],
+    "clip_start": 0.10000000149011612,
+    "clip_end": 1000.0,
+    "marco": "glTF (Y arriba, mismas unidades que el GLB del catálogo); Blender (x,y,z) = glTF (x,−z,y)",
+    "centro": {
+     "posicion": [
+      -0.15480442345142365,
+      0.1440841555595398,
+      0.22616347670555115
+     ],
+     "adelante": [
+      0.5239882469177246,
+      -0.40673649311065674,
+      -0.7483326196670532
+     ],
+     "arriba": [
+      0.2332945168018341,
+      0.913545548915863,
+      -0.3331789970397949
+     ]
+    },
+    "ojo_izquierdo": [
+     -0.15908417105674744,
+     0.1440841555595398,
+     0.22316676378250122
+    ],
+    "ojo_derecho": [
+     -0.15052467584609985,
+     0.1440841555595398,
+     0.22916018962860107
+    ]
+   },
+   "metricas_blender": null,
+   "copia_visor": {
+    "archivo": "modelos/auto_ldraw.glb",
+    "bytes": 228444,
+    "sha256": "196c826acdccb1a274847dcd3c2d79dd7e9d3b7fe34edc5c47408283defe39fb",
+    "triangulos": 24681,
+    "derivada_de": {
+     "archivo": "trabajo/auto/auto_ldraw_normalizado.glb",
+     "sha256": "f66a272eaf3e469c831052f0afab29cfaa4e27d7892f129d40c90d91a7063fe2",
+     "bytes": 864228,
+     "descripcion": "GLB normalizado exportado por escena.py (rotación de presentación, centrado en XY, base en z=0, escala de trabajo); mismo marco que las cámaras"
+    },
+    "reduccion": {
+     "pasos": [
+      "dedup",
+      "weld",
+      "sin simplificar (ya bajo el tope)",
+      "sin texturas",
+      "prune",
+      "meshopt(level=medium, incluye cuantización KHR_mesh_quantization)"
+     ],
+     "max_triangulos": 150000,
+     "max_textura_px": 2048,
+     "triangulos_entrada": 24681,
+     "sin_normales": false
+    },
+    "cambio_declarado": "copia reducida (malla simplificada, texturas WebP ≤ 2048 px, compresión meshopt) del modelo original"
+   },
+   "entregas_drive": {
+    "carpeta": null,
+    "cruzado_png": null,
+    "cruzado_pdf": null,
+    "ficha": "13UmmMVGh6-YKqrHa1tttQ1Xwh9deDclR"
+   }
+  },
+  {
+   "id": "dogu_miss_umataka",
+   "titulo": "Dogū «Miss Umataka» (ミス馬高)",
+   "objeto": "Figurilla de arcilla, 18 cm · filamento gris (render)",
+   "autor": "大塚木型製作所 · Nagaoka, Niigata",
+   "credito": null,
+   "generado_por_ia": false,
+   "licencia": {
+    "nombre": "CC0 1.0",
+    "texto": "CC0 1.0 (dedicación al dominio público)",
+    "urls": [
+     "https://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "verificacion": "página oficial del archivo en Wikimedia Commons: plantilla {{cc-zero}} en la sección de licencia (wikitext leído por la API de MediaWiki) y LicenseShortName = «CC0» en extmetadata de la API imageinfo; sha1 del archivo descargado coincide con el de la API",
+    "api": "https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=url|sha1|extmetadata&titles=File:DoguMissUmataka.stl",
+    "consultado": "2026-12-05",
+    "atribucion_requerida": false,
+    "nota": "la dedicación CC0 la declara quien subió el archivo a Commons; la página no documenta un acuerdo con la Ciudad de Nagaoka ni con el autor del modelo"
+   },
+   "atribucion": {
+    "texto": "Dogū “Miss Umataka” (ミス馬高). Modelo 3D: 大塚木型製作所, Nagaoka (Niigata). Fuente declarada: 新潟県長岡市. Publicado en Wikimedia Commons como CC0 1.0 por JomonSupporters. https://commons.wikimedia.org/wiki/File:DoguMissUmataka.stl — Copia reducida.",
+    "nota": "El CC0 lo declaró quien subió el archivo, sin acuerdo visible con Nagaoka, y el original es Bien Cultural Importante de Japón.",
+    "avisos_marca": null
+   },
+   "fuente": {
+    "proveedor": "Wikimedia Commons",
+    "pagina": "https://commons.wikimedia.org/wiki/File:DoguMissUmataka.stl",
+    "url_original": "https://upload.wikimedia.org/wikipedia/commons/e/ef/DoguMissUmataka.stl",
+    "archivo": "DoguMissUmataka.stl",
+    "bytes": 19811984,
+    "sha256": "22dee9234c518ebb5413551891c120e16b2620809d1c6303a47794d81bbed0c1",
+    "sha1": "3e8db3c2ae6ebbcd6b3b4535b60cc0cbc6622ee7",
+    "sha256_biblioteca": null,
+    "fecha_descarga": "2026-12-05T22:51-03:00",
+    "fecha_descarga_nota": "mtime del archivo original en la computadora en la nube"
+   },
+   "tarjeta": {
+    "titulo": "Dogū «Miss Umataka» (ミス馬高)",
+    "campos": [
+     [
+      "OBJETO",
+      "Figurilla de arcilla, 18 cm · filamento gris (render)"
+     ],
+     [
+      "AUTOR",
+      "大塚木型製作所 · Nagaoka, Niigata"
+     ],
+     [
+      "LICENCIA",
+      "CC0 1.0 · Wikimedia Commons"
+     ],
+     [
+      "VISTA",
+      "Azim, 12° · elev, 12° · 72 cm · 85 mm · base 47,3 mm"
+     ],
+     [
+      "LUZ",
+      "Clave arriba-izq. (1,0) + relleno der. (0,35)"
+     ]
+    ]
+   },
+   "vista": {
+    "azimut_grados": 12,
+    "elevacion_grados": 12,
+    "distancia_camara": 0.7175,
+    "mira_a": "centro del objeto en XY y a 45 % de su altura",
+    "llenado": 0.92,
+    "convencion": "azimut 0° = cámara de frente al objeto (a −Y); positivo = cámara desplazada hacia la derecha del objeto (+X); elevación sobre el horizonte; objeto con base en z=0",
+    "unidades_reales": null
+   },
+   "luz": {
+    "esquema": "dos luces de área suaves (clave + relleno) más ambiente uniforme; piso que solo recibe sombra",
+    "luces": [
+     {
+      "nombre": "clave",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       -0.9,
+       -1.1,
+       2.3
+      ],
+      "potencia_W_por_m2_de_tamano": 91.0,
+      "lado_en_tamanos_de_objeto": 2.0,
+      "azimut_grados": -39.3,
+      "elevacion_grados": 58.3,
+      "potencia_W": 6.22,
+      "lado_m": 0.5228,
+      "distancia_m": 0.7068,
+      "rol": "principal",
+      "intensidad_relativa_a_la_clave": 1.0
+     },
+     {
+      "nombre": "relleno",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       1.3,
+       -0.6,
+       0.7
+      ],
+      "potencia_W_por_m2_de_tamano": 31.499999999999996,
+      "lado_en_tamanos_de_objeto": 1.8,
+      "azimut_grados": 65.2,
+      "elevacion_grados": 26.1,
+      "potencia_W": 2.15,
+      "lado_m": 0.4705,
+      "distancia_m": 0.4166,
+      "rol": "relleno",
+      "intensidad_relativa_a_la_clave": 0.346
+     }
+    ],
+    "ambiente": {
+     "tipo": "color blanco uniforme",
+     "intensidad": 0.122,
+     "intensidad_relativa_a_la_clave": "ambiente 0,35·factor frente a luces con factor 0.35 (ver potencias)"
+    },
+    "contraluz": "sin contraluz",
+    "factor_global": 0.35,
+    "tone_mapping": "AgX"
+   },
+   "camara_blender": {
+    "motor": "Blender 4.2.23 LTS, Cycles",
+    "metodo": "cámaras paralelas off-axis (shift de lente), sin toe-in",
+    "lente_mm": 85,
+    "sensor_mm": 36.0,
+    "ajuste_sensor": "HORIZONTAL",
+    "fov_horizontal_grados": 23.913,
+    "resolucion_por_vista_px": [
+     1400,
+     1000
+    ],
+    "disparidad_max_fraccion_ancho": 0.024,
+    "margen_ventana": 0.004,
+    "base": 0.04734594755117428,
+    "convergencia": 0.6510675294187325,
+    "distancia": 0.7174727075362789,
+    "z_cercano": 0.6536822584525427,
+    "z_lejano": 0.7568596699656611,
+    "shift_x": 0.08585057446265658,
+    "disparidad_teorica_pct": [
+     0.06867996854485423,
+     2.3999983045688884
+    ],
+    "clip_start": 0.10000000149011612,
+    "clip_end": 1000.0,
+    "marco": "glTF (Y arriba, mismas unidades que el GLB del catálogo); Blender (x,y,z) = glTF (x,−z,y)",
+    "centro": {
+     "posicion": [
+      0.14747540652751923,
+      0.2417510449886322,
+      0.684050440788269
+     ],
+     "adelante": [
+      -0.20336835086345673,
+      -0.20791153609752655,
+      -0.9567727446556091
+     ],
+     "arriba": [
+      -0.04322722554206848,
+      0.9781476259231567,
+      -0.2033681720495224
+     ]
+    },
+    "ojo_izquierdo": [
+     0.12431974709033966,
+     0.2417510449886322,
+     0.6889723539352417
+    ],
+    "ojo_derecho": [
+     0.1706310659646988,
+     0.2417510449886322,
+     0.6791285276412964
+    ]
+   },
+   "metricas_blender": null,
+   "copia_visor": {
+    "archivo": "modelos/dogu_miss_umataka.glb",
+    "bytes": 937780,
+    "sha256": "31210ae93c8242ad781d63540d3c453c7fbd4b6151a297942aca390e6b5d1539",
+    "triangulos": 150000,
+    "derivada_de": {
+     "archivo": "trabajo/dogu/dogu_normalizado.glb",
+     "sha256": "1c4e860fadc53becf4c640357f36f04960232fada3622df9c81f383e8d039af5",
+     "bytes": 9552668,
+     "descripcion": "GLB normalizado exportado por escena.py (rotación de presentación, centrado en XY, base en z=0, escala de trabajo); mismo marco que las cámaras"
+    },
+    "reduccion": {
+     "pasos": [
+      "dedup",
+      "weld",
+      "simplify(meshopt, ratio=0.3786, error máx=0.002)",
+      "sin texturas",
+      "prune",
+      "meshopt(level=medium, incluye cuantización KHR_mesh_quantization)"
+     ],
+     "max_triangulos": 150000,
+     "max_textura_px": 2048,
+     "triangulos_entrada": 396238,
+     "sin_normales": false
+    },
+    "cambio_declarado": "copia reducida (malla simplificada, texturas WebP ≤ 2048 px, compresión meshopt) del modelo original"
+   },
+   "entregas_drive": {
+    "carpeta": "14O1f1PBJ_MQNcLkosoWBblt1sI6ABjDm",
+    "cruzado_png": "14ky7pNpIQ6TwVcmnBZPjFhFBHRnaUv5i",
+    "cruzado_pdf": "1gSnIz0Wc3cZrPQ82jy6iEVBq06tyy4X2",
+    "ficha": "1ANPZbX18GObT8_lzlmE15QI5XcHZaj-3"
+   }
+  },
+  {
+   "id": "tetera_utah",
+   "titulo": "Tetera de Utah (Newell), versión sólida",
+   "objeto": "Modelo 3D imprimible (STL) · filamento claro (render)",
+   "autor": "zzubnik (Nik Clark, Norwich, UK) · 2015",
+   "credito": null,
+   "generado_por_ia": false,
+   "licencia": {
+    "nombre": "CC0 1.0",
+    "texto": "CC0 1.0 (dedicación al dominio público)",
+    "urls": [
+     "https://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "verificacion": "página del archivo en Wikimedia Commons: plantilla {{cc-zero}} y plantilla {{LicenseReview}} (revisión de la licencia contra la fuente por el usuario 廣九直通車, 2025-05-10), leídas en el wikitext por la API de MediaWiki; LicenseShortName = «CC0» en extmetadata; sha1 del archivo descargado coincide con el de la API",
+    "api": "https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=url|sha1|extmetadata&titles=File:Utah_teapot_(solid).stl",
+    "consultado": "2026-12-06",
+    "atribucion_requerida": false,
+    "nota": null
+   },
+   "atribucion": {
+    "texto": "Utah teapot (solid), zzubnik (Nik Clark, Norwich, UK), 2015. CC0 1.0. https://www.thingiverse.com/thing:852078 y https://commons.wikimedia.org/wiki/File:Utah_teapot_(solid).stl — Copia reducida.",
+    "nota": null,
+    "avisos_marca": null
+   },
+   "fuente": {
+    "proveedor": "Wikimedia Commons",
+    "pagina": "https://commons.wikimedia.org/wiki/File:Utah_teapot_(solid).stl",
+    "url_original": "https://upload.wikimedia.org/wikipedia/commons/9/93/Utah_teapot_%28solid%29.stl",
+    "archivo": "Utah_teapot_(solid).stl",
+    "bytes": 471984,
+    "sha256": "0ba068b3ffd2a927b72d5037a163fcc17860bc474c06f0e85a78ad34faccce15",
+    "sha1": "ab626635ad99f8489aaadebe7eadd878c6f41d60",
+    "sha256_biblioteca": null,
+    "fecha_descarga": "2026-12-06T00:18-03:00",
+    "fecha_descarga_nota": "mtime del archivo original en la computadora en la nube"
+   },
+   "tarjeta": {
+    "titulo": "Tetera de Utah (Newell), versión sólida",
+    "campos": [
+     [
+      "OBJETO",
+      "Modelo 3D imprimible (STL) · filamento claro (render)"
+     ],
+     [
+      "AUTOR",
+      "zzubnik (Nik Clark, Norwich, UK) · 2015"
+     ],
+     [
+      "LICENCIA",
+      "CC0 1.0 · Wikimedia Commons (revisada)"
+     ],
+     [
+      "VISTA",
+      "Azim. 25° · elev. 20° · 85 mm · base = 5,1 % de la dist."
+     ],
+     [
+      "LUZ",
+      "Clave arriba-izq. (1,0) + relleno der. (0,35)"
+     ]
+    ]
+   },
+   "vista": {
+    "azimut_grados": 25,
+    "elevacion_grados": 20,
+    "distancia_camara": 0.0487,
+    "mira_a": "centro del objeto en XY y a 45 % de su altura",
+    "llenado": 0.85,
+    "convencion": "azimut 0° = cámara de frente al objeto (a −Y); positivo = cámara desplazada hacia la derecha del objeto (+X); elevación sobre el horizonte; objeto con base en z=0",
+    "unidades_reales": false
+   },
+   "luz": {
+    "esquema": "dos luces de área suaves (clave + relleno) más ambiente uniforme; piso que solo recibe sombra",
+    "luces": [
+     {
+      "nombre": "clave",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       -0.9,
+       -1.1,
+       2.3
+      ],
+      "potencia_W_por_m2_de_tamano": 91.0,
+      "lado_en_tamanos_de_objeto": 2.0,
+      "azimut_grados": -39.3,
+      "elevacion_grados": 58.3,
+      "potencia_W": 0.05,
+      "lado_m": 0.0448,
+      "distancia_m": 0.0606,
+      "rol": "principal",
+      "intensidad_relativa_a_la_clave": 1.0
+     },
+     {
+      "nombre": "relleno",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       1.3,
+       -0.6,
+       0.7
+      ],
+      "potencia_W_por_m2_de_tamano": 31.499999999999996,
+      "lado_en_tamanos_de_objeto": 1.8,
+      "azimut_grados": 65.2,
+      "elevacion_grados": 26.1,
+      "potencia_W": 0.02,
+      "lado_m": 0.0403,
+      "distancia_m": 0.0357,
+      "rol": "relleno",
+      "intensidad_relativa_a_la_clave": 0.346
+     }
+    ],
+    "ambiente": {
+     "tipo": "color blanco uniforme",
+     "intensidad": 0.122,
+     "intensidad_relativa_a_la_clave": "ambiente 0,35·factor frente a luces con factor 0.35 (ver potencias)"
+    },
+    "contraluz": "sin contraluz",
+    "factor_global": 0.35,
+    "tone_mapping": "AgX"
+   },
+   "camara_blender": {
+    "motor": "Blender 4.2.23 LTS, Cycles",
+    "metodo": "cámaras paralelas off-axis (shift de lente), sin toe-in",
+    "lente_mm": 85,
+    "sensor_mm": 36.0,
+    "ajuste_sensor": "HORIZONTAL",
+    "fov_horizontal_grados": 23.913,
+    "resolucion_por_vista_px": [
+     1400,
+     1000
+    ],
+    "disparidad_max_fraccion_ancho": 0.024,
+    "margen_ventana": 0.004,
+    "base": 0.0022513738739672077,
+    "convergencia": 0.0438685055303255,
+    "distancia": 0.048747501114400356,
+    "z_cercano": 0.04404468426739508,
+    "z_lejano": 0.0547030785945663,
+    "shift_x": 0.06058724596185027,
+    "disparidad_teorica_pct": [
+     0.04847280793817228,
+     2.400002238192095
+    ],
+    "clip_start": 0.0004480161005631089,
+    "clip_end": 1.1200402975082397,
+    "marco": "glTF (Y arriba, mismas unidades que el GLB del catálogo); Blender (x,y,z) = glTF (x,−z,y)",
+    "centro": {
+     "posicion": [
+      0.019883057102560997,
+      0.020474718883633614,
+      0.0412936732172966
+     ],
+     "adelante": [
+      -0.3971313536167145,
+      -0.3420199155807495,
+      -0.8516507744789124
+     ],
+     "arriba": [
+      -0.14454388618469238,
+      0.9396926760673523,
+      -0.3099752962589264
+     ]
+    },
+    "ojo_izquierdo": [
+     0.018862837925553322,
+     0.020474718883633614,
+     0.04176940768957138
+    ],
+    "ojo_derecho": [
+     0.020903276279568672,
+     0.020474718883633614,
+     0.04081793874502182
+    ]
+   },
+   "metricas_blender": {
+    "px_validos": 266683,
+    "p0_5": 0.19196428571428573,
+    "p50": 0.5848214285714286,
+    "p99_5": 1.8571428571428572,
+    "fraccion_sobre_2_5_pct": 0.0,
+    "fraccion_negativa_pct": 0.0
+   },
+   "copia_visor": {
+    "archivo": "modelos/tetera_utah.glb",
+    "bytes": 58080,
+    "sha256": "c0869332da1f99f84fa8b3ba216b77da793792114e7bbb0f46194addf0e41ec3",
+    "triangulos": 9432,
+    "derivada_de": {
+     "archivo": "trabajo/tetera/tetera_normalizado.glb",
+     "sha256": "b666d81829f117d91984ae153e2a2dc6ecebff8fac95c395d7ededb0657b7b1b",
+     "bytes": 179148,
+     "descripcion": "GLB normalizado exportado por escena.py (rotación de presentación, centrado en XY, base en z=0, escala de trabajo); mismo marco que las cámaras"
+    },
+    "reduccion": {
+     "pasos": [
+      "dedup",
+      "weld",
+      "sin simplificar (ya bajo el tope)",
+      "sin texturas",
+      "prune",
+      "meshopt(level=medium, incluye cuantización KHR_mesh_quantization)"
+     ],
+     "max_triangulos": 150000,
+     "max_textura_px": 2048,
+     "triangulos_entrada": 9432,
+     "sin_normales": false
+    },
+    "cambio_declarado": "copia reducida (malla simplificada, texturas WebP ≤ 2048 px, compresión meshopt) del modelo original"
+   },
+   "entregas_drive": {
+    "objeto": "tetera_utah",
+    "carpeta": "1o0G_S7-tTSDXAW0d9oLaUqWFbZ7Y8FlO",
+    "cruzado_png": "1Y18cW571urs51ze_VrVTkqQ1q-OHfjwO",
+    "cruzado_pdf": "1ImiQjc5E8BpJ6F_8Gf_-_RUH8r517QM1"
+   }
+  },
+  {
+   "id": "haniwa_femenina_ia",
+   "titulo": "Haniwa femenina — forma generada por IA",
+   "objeto": "Forma generada por IA (Hi3DGen) desde una foto",
+   "autor": "Nesnad (STL) · foto: Gary Todd, Museo Shibayama",
+   "credito": null,
+   "generado_por_ia": true,
+   "licencia": {
+    "nombre": "CC0 1.0",
+    "texto": "CC0 1.0 (el STL y la foto de la que deriva)",
+    "urls": [
+     "https://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "verificacion": "página del archivo en Wikimedia Commons: plantilla {{Cc-zero}} en la sección de licencia (wikitext leído por la API de MediaWiki) y LicenseShortName = «CC0» en extmetadata de imageinfo; sha1 del archivo descargado coincide con el de la API ; se verificó también la licencia CC0 de la foto fuente declarada",
+    "api": "https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=url|sha1|extmetadata&titles=File:Female_haniwa_3dshape.stl",
+    "consultado": "2026-12-06",
+    "atribucion_requerida": false,
+    "nota": null
+   },
+   "atribucion": {
+    "texto": "Haniwa femenina, forma generada por IA (Hi3DGen), Nesnad, 2025, solo vagamente basada en una foto de Gary Todd (Museo Shibayama). STL y foto fuente: CC0 1.0. https://commons.wikimedia.org/wiki/File:Female_haniwa_3dshape.stl — Copia reducida. No es un escaneo del objeto.",
+    "nota": null,
+    "avisos_marca": null
+   },
+   "fuente": {
+    "proveedor": "Wikimedia Commons",
+    "pagina": "https://commons.wikimedia.org/wiki/File:Female_haniwa_3dshape.stl",
+    "url_original": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Female_haniwa_3dshape.stl",
+    "archivo": "Female_haniwa_3dshape.stl",
+    "bytes": 25615384,
+    "sha256": "cd5a7008cf58746c2b131d527ab12cd60d34fa6e5d201ed03de703f7a2d2401b",
+    "sha1": "e5e7b6c967f246f6e3a572a36d12b2fc81c1925a",
+    "sha256_biblioteca": null,
+    "fecha_descarga": "2026-12-06T00:18-03:00",
+    "fecha_descarga_nota": "mtime del archivo original en la computadora en la nube"
+   },
+   "tarjeta": {
+    "titulo": "Haniwa femenina — forma generada por IA",
+    "campos": [
+     [
+      "OBJETO",
+      "Forma generada por IA (Hi3DGen) desde una foto"
+     ],
+     [
+      "AUTOR",
+      "Nesnad (STL) · foto: Gary Todd, Museo Shibayama"
+     ],
+     [
+      "LICENCIA",
+      "CC0 1.0 · Wikimedia Commons"
+     ],
+     [
+      "VISTA",
+      "Azim. 15° · elev. 10° · 85 mm · base = 7,2 % de la dist."
+     ],
+     [
+      "LUZ",
+      "Clave arriba-izq. (1,0) + relleno der. (0,35)"
+     ]
+    ]
+   },
+   "vista": {
+    "azimut_grados": 15,
+    "elevacion_grados": 10,
+    "distancia_camara": 0.8029,
+    "mira_a": "centro del objeto en XY y a 45 % de su altura",
+    "llenado": 0.9,
+    "convencion": "azimut 0° = cámara de frente al objeto (a −Y); positivo = cámara desplazada hacia la derecha del objeto (+X); elevación sobre el horizonte; objeto con base en z=0",
+    "unidades_reales": false
+   },
+   "luz": {
+    "esquema": "dos luces de área suaves (clave + relleno) más ambiente uniforme; piso que solo recibe sombra",
+    "luces": [
+     {
+      "nombre": "clave",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       -0.9,
+       -1.1,
+       2.3
+      ],
+      "potencia_W_por_m2_de_tamano": 91.0,
+      "lado_en_tamanos_de_objeto": 2.0,
+      "azimut_grados": -39.3,
+      "elevacion_grados": 58.3,
+      "potencia_W": 5.688,
+      "lado_m": 0.5,
+      "distancia_m": 0.6759,
+      "rol": "principal",
+      "intensidad_relativa_a_la_clave": 1.0
+     },
+     {
+      "nombre": "relleno",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       1.3,
+       -0.6,
+       0.7
+      ],
+      "potencia_W_por_m2_de_tamano": 31.499999999999996,
+      "lado_en_tamanos_de_objeto": 1.8,
+      "azimut_grados": 65.2,
+      "elevacion_grados": 26.1,
+      "potencia_W": 1.969,
+      "lado_m": 0.45,
+      "distancia_m": 0.3984,
+      "rol": "relleno",
+      "intensidad_relativa_a_la_clave": 0.346
+     }
+    ],
+    "ambiente": {
+     "tipo": "color blanco uniforme",
+     "intensidad": 0.122,
+     "intensidad_relativa_a_la_clave": "ambiente 0,35·factor frente a luces con factor 0.35 (ver potencias)"
+    },
+    "contraluz": "sin contraluz",
+    "factor_global": 0.35,
+    "tone_mapping": "AgX"
+   },
+   "camara_blender": {
+    "motor": "Blender 4.2.23 LTS, Cycles",
+    "metodo": "cámaras paralelas off-axis (shift de lente), sin toe-in",
+    "lente_mm": 85,
+    "sensor_mm": 36.0,
+    "ajuste_sensor": "HORIZONTAL",
+    "fov_horizontal_grados": 23.913,
+    "resolucion_por_vista_px": [
+     1400,
+     1000
+    ],
+    "disparidad_max_fraccion_ancho": 0.024,
+    "margen_ventana": 0.004,
+    "base": 0.054032372821673565,
+    "convergencia": 0.7455381108362845,
+    "distancia": 0.8028953111733986,
+    "z_cercano": 0.7485322397954663,
+    "z_lejano": 0.8671593867660077,
+    "shift_x": 0.0855599693527716,
+    "disparidad_teorica_pct": [
+     0.06845472008164474,
+     2.400006015066383
+    ],
+    "clip_start": 0.005000000353902578,
+    "clip_end": 12.5,
+    "marco": "glTF (Y arriba, mismas unidades que el GLB del catálogo); Blender (x,y,z) = glTF (x,−z,y)",
+    "centro": {
+     "posicion": [
+      0.2058250904083252,
+      0.23323218524456024,
+      0.7626627087593079
+     ],
+     "adelante": [
+      -0.2548869848251343,
+      -0.17364822328090668,
+      -0.9512512683868408
+     ],
+     "arriba": [
+      -0.04494350031018257,
+      0.9848077297210693,
+      -0.16773128509521484
+     ]
+    },
+    "ojo_izquierdo": [
+     0.17972946166992188,
+     0.23323218524456024,
+     0.7696549892425537
+    ],
+    "ojo_derecho": [
+     0.23192071914672852,
+     0.23323218524456024,
+     0.755670428276062
+    ]
+   },
+   "metricas_blender": {
+    "px_validos": 246392,
+    "p0_5": 0.16964285714285715,
+    "p50": 0.7142857142857143,
+    "p99_5": 1.5758928571428572,
+    "fraccion_sobre_2_5_pct": 0.0,
+    "fraccion_negativa_pct": 0.0
+   },
+   "copia_visor": {
+    "archivo": "modelos/haniwa_femenina_ia.glb",
+    "bytes": 1005712,
+    "sha256": "07726fcccaf4774721661d88770a83f2a40f4d6f1bd06f4a864becf5e8c37dc1",
+    "triangulos": 149999,
+    "derivada_de": {
+     "archivo": "trabajo/haniwa/haniwa_normalizado.glb",
+     "sha256": "43224ddd38e188b2117118488b927e22b758c913767cc1e6b4b28b7961b84760",
+     "bytes": 12460832,
+     "descripcion": "GLB normalizado exportado por escena.py (rotación de presentación, centrado en XY, base en z=0, escala de trabajo); mismo marco que las cámaras"
+    },
+    "reduccion": {
+     "pasos": [
+      "dedup",
+      "weld",
+      "simplify(meshopt, ratio=0.2928, error máx=0.002)",
+      "sin texturas",
+      "prune",
+      "meshopt(level=medium, incluye cuantización KHR_mesh_quantization)"
+     ],
+     "max_triangulos": 150000,
+     "max_textura_px": 2048,
+     "triangulos_entrada": 512230,
+     "sin_normales": false
+    },
+    "cambio_declarado": "copia reducida (malla simplificada, texturas WebP ≤ 2048 px, compresión meshopt) del modelo original"
+   },
+   "entregas_drive": {
+    "objeto": "haniwa_femenina_ia",
+    "carpeta": "1VYJcvU90BoafkzCY0TD2CPr9Aajfnzjh",
+    "cruzado_png": "1SpQa9W5ZSu0g8VA7eJL9bgjzoiBCYsD7",
+    "cruzado_pdf": "1iSnkNatBXFbBs72zVq7w2tJK2FnTERJS"
+   }
+  },
+  {
+   "id": "dodecaedro_estrellado",
+   "titulo": "Pequeño dodecaedro estrellado",
+   "objeto": "Poliedro (STL, 12 pentagramas) · filamento claro (render)",
+   "autor": "IcosaMarty343 · 2023",
+   "credito": null,
+   "generado_por_ia": false,
+   "licencia": {
+    "nombre": "CC0 1.0",
+    "texto": "CC0 1.0",
+    "urls": [
+     "https://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "verificacion": "página del archivo en Wikimedia Commons: plantilla {{self|cc-zero}} en la sección de licencia (wikitext leído por la API de MediaWiki) y LicenseShortName = «CC0» en extmetadata de imageinfo; sha1 del archivo descargado coincide con el de la API",
+    "api": "https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=url|sha1|extmetadata&titles=File:Small_stellated_dodecahedron_(fixed_pentagrams).stl",
+    "consultado": "2026-12-06",
+    "atribucion_requerida": false,
+    "nota": null
+   },
+   "atribucion": {
+    "texto": "Small stellated dodecahedron (fixed pentagrams), IcosaMarty343, 2023. CC0 1.0. https://commons.wikimedia.org/wiki/File:Small_stellated_dodecahedron_(fixed_pentagrams).stl — Copia reducida.",
+    "nota": null,
+    "avisos_marca": null
+   },
+   "fuente": {
+    "proveedor": "Wikimedia Commons",
+    "pagina": "https://commons.wikimedia.org/wiki/File:Small_stellated_dodecahedron_(fixed_pentagrams).stl",
+    "url_original": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Small_stellated_dodecahedron_%28fixed_pentagrams%29.stl",
+    "archivo": "Small_stellated_dodecahedron_(fixed_pentagrams).stl",
+    "bytes": 4884,
+    "sha256": "c10bac6b826161a689a526c9566723eeadcd5c8f49366934b9a7f6a52762039f",
+    "sha1": "f5a545c09770fdbc681983615dbe12fa581c0692",
+    "sha256_biblioteca": null,
+    "fecha_descarga": "2026-12-06T00:18-03:00",
+    "fecha_descarga_nota": "mtime del archivo original en la computadora en la nube"
+   },
+   "tarjeta": {
+    "titulo": "Pequeño dodecaedro estrellado",
+    "campos": [
+     [
+      "OBJETO",
+      "Poliedro (STL, 12 pentagramas) · filamento claro (render)"
+     ],
+     [
+      "AUTOR",
+      "IcosaMarty343 · 2023"
+     ],
+     [
+      "LICENCIA",
+      "CC0 1.0 · Wikimedia Commons"
+     ],
+     [
+      "VISTA",
+      "Azim. 20° · elev. 15° · 85 mm · base = 4,5 % de la dist."
+     ],
+     [
+      "LUZ",
+      "Clave arriba-izq. (1,0) + relleno der. (0,35)"
+     ]
+    ]
+   },
+   "vista": {
+    "azimut_grados": 20,
+    "elevacion_grados": 15,
+    "distancia_camara": 0.6098,
+    "mira_a": "centro del objeto en XY y a 50 % de su altura",
+    "llenado": 0.85,
+    "convencion": "azimut 0° = cámara de frente al objeto (a −Y); positivo = cámara desplazada hacia la derecha del objeto (+X); elevación sobre el horizonte; objeto con base en z=0",
+    "unidades_reales": false
+   },
+   "luz": {
+    "esquema": "dos luces de área suaves (clave + relleno) más ambiente uniforme; piso que solo recibe sombra",
+    "luces": [
+     {
+      "nombre": "clave",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       -0.9,
+       -1.1,
+       2.3
+      ],
+      "potencia_W_por_m2_de_tamano": 72.80000000000001,
+      "lado_en_tamanos_de_objeto": 2.0,
+      "azimut_grados": -39.3,
+      "elevacion_grados": 58.3,
+      "potencia_W": 4.513,
+      "lado_m": 0.498,
+      "distancia_m": 0.6732,
+      "rol": "principal",
+      "intensidad_relativa_a_la_clave": 1.0
+     },
+     {
+      "nombre": "relleno",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       1.3,
+       -0.6,
+       0.7
+      ],
+      "potencia_W_por_m2_de_tamano": 25.200000000000003,
+      "lado_en_tamanos_de_objeto": 1.8,
+      "azimut_grados": 65.2,
+      "elevacion_grados": 26.1,
+      "potencia_W": 1.562,
+      "lado_m": 0.4482,
+      "distancia_m": 0.3968,
+      "rol": "relleno",
+      "intensidad_relativa_a_la_clave": 0.346
+     }
+    ],
+    "ambiente": {
+     "tipo": "color blanco uniforme",
+     "intensidad": 0.098,
+     "intensidad_relativa_a_la_clave": "ambiente 0,35·factor frente a luces con factor 0.28 (ver potencias)"
+    },
+    "contraluz": "sin contraluz",
+    "factor_global": 0.28,
+    "tone_mapping": "AgX"
+   },
+   "camara_blender": {
+    "motor": "Blender 4.2.23 LTS, Cycles",
+    "metodo": "cámaras paralelas off-axis (shift de lente), sin toe-in",
+    "lente_mm": 85,
+    "sensor_mm": 36.0,
+    "ajuste_sensor": "HORIZONTAL",
+    "fov_horizontal_grados": 23.913,
+    "resolucion_por_vista_px": [
+     1400,
+     1000
+    ],
+    "disparidad_max_fraccion_ancho": 0.024,
+    "margen_ventana": 0.004,
+    "base": 0.023862239472385603,
+    "convergencia": 0.5311244946900845,
+    "distancia": 0.6098413272404115,
+    "z_cercano": 0.5332575247892415,
+    "z_lejano": 0.6864250792308422,
+    "shift_x": 0.053039729213693536,
+    "disparidad_teorica_pct": [
+     0.04243951318280941,
+     2.4000057924748313
+    ],
+    "clip_start": 0.004979842808097601,
+    "clip_end": 12.449607849121094,
+    "marco": "glTF (Y arriba, mismas unidades que el GLB del catálogo); Blender (x,y,z) = glTF (x,−z,y)",
+    "centro": {
+     "posicion": [
+      0.20076148211956024,
+      0.23875734210014343,
+      0.5530941486358643
+     ],
+     "adelante": [
+      -0.3303661644458771,
+      -0.25881895422935486,
+      -0.9076733589172363
+     ],
+     "arriba": [
+      -0.08852134644985199,
+      0.9659258723258972,
+      -0.24321024119853973
+     ]
+    },
+    "ojo_izquierdo": [
+     0.18954989314079285,
+     0.23875734210014343,
+     0.557174801826477
+    ],
+    "ojo_derecho": [
+     0.21197307109832764,
+     0.23875734210014343,
+     0.5490134954452515
+    ]
+   },
+   "metricas_blender": {
+    "px_validos": 269635,
+    "p0_5": 0.14285714285714285,
+    "p50": 0.8526785714285714,
+    "p99_5": 1.9196428571428572,
+    "fraccion_sobre_2_5_pct": 0.0,
+    "fraccion_negativa_pct": 0.0
+   },
+   "copia_visor": {
+    "archivo": "modelos/dodecaedro_estrellado.glb",
+    "bytes": 691156,
+    "sha256": "0143058d8ce66b0841e3ca29edef411cd3decaab412673ab727398ef86d81a9e",
+    "triangulos": 150000,
+    "derivada_de": {
+     "archivo": "trabajo/dodeca/dodeca_normalizado.glb",
+     "sha256": "6b6c3c236088faf4156fe82c07efe7736abf5939274204e20470910f413dc1d4",
+     "bytes": 23340612,
+     "descripcion": "GLB normalizado exportado por escena.py (rotación de presentación, centrado en XY, base en z=0, escala de trabajo); mismo marco que las cámaras"
+    },
+    "reduccion": {
+     "pasos": [
+      "dedup",
+      "weld",
+      "simplify(meshopt, ratio=0.1552, error máx=0.002)",
+      "sin texturas",
+      "prune",
+      "meshopt(level=medium, incluye cuantización KHR_mesh_quantization)"
+     ],
+     "max_triangulos": 150000,
+     "max_textura_px": 2048,
+     "triangulos_entrada": 966692,
+     "sin_normales": false
+    },
+    "cambio_declarado": "copia reducida (malla simplificada, texturas WebP ≤ 2048 px, compresión meshopt) del modelo original"
+   },
+   "entregas_drive": {
+    "objeto": "dodecaedro_estrellado",
+    "carpeta": "1pHjyejWCyOjuSBkqmfm6VO4lekTfZa7u",
+    "cruzado_png": "1UIeAEa_Qy9RKgS0wswDZzx7YLczz9FVn",
+    "cruzado_pdf": "1w5BWaLtxUZ4qrmZIH7LGjYtuuoqW1Hte"
+   }
+  },
+  {
+   "id": "tren_de_engranajes",
+   "titulo": "Tren de engranajes rectos",
+   "objeto": "16 engranajes rectos (STL) · reemplaza a Printables",
+   "autor": "Nevit Dilmen · 2018",
+   "credito": null,
+   "generado_por_ia": false,
+   "licencia": {
+    "nombre": "CC0 1.0",
+    "texto": "CC0 1.0",
+    "urls": [
+     "https://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "verificacion": "página del archivo en Wikimedia Commons: plantilla {{self|Cc-zero}} en la sección de licencia (wikitext leído por la API de MediaWiki) y LicenseShortName = «CC0» en extmetadata de imageinfo; sha1 del archivo descargado coincide con el de la API",
+    "api": "https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=url|sha1|extmetadata&titles=File:3D_Gears_Nevit.stl",
+    "consultado": "2026-12-06",
+    "atribucion_requerida": false,
+    "nota": null
+   },
+   "atribucion": {
+    "texto": "Tren de engranajes rectos (3D Gears Nevit), Nevit Dilmen, 2018. CC0 1.0. https://commons.wikimedia.org/wiki/File:3D_Gears_Nevit.stl — Copia reducida.",
+    "nota": null,
+    "avisos_marca": null
+   },
+   "fuente": {
+    "proveedor": "Wikimedia Commons",
+    "pagina": "https://commons.wikimedia.org/wiki/File:3D_Gears_Nevit.stl",
+    "url_original": "https://upload.wikimedia.org/wikipedia/commons/5/58/3D_Gears_Nevit.stl",
+    "archivo": "3D_Gears_Nevit.stl",
+    "bytes": 1068884,
+    "sha256": "d2f58af4bf11f5ba19f5e2c286aab1cc81dab6747e11669ff95553f6e374dba7",
+    "sha1": "5937f700e5e1d7b40260ce2deb871bd0c8ba5056",
+    "sha256_biblioteca": null,
+    "fecha_descarga": "2026-12-06T00:18-03:00",
+    "fecha_descarga_nota": "mtime del archivo original en la computadora en la nube"
+   },
+   "tarjeta": {
+    "titulo": "Tren de engranajes rectos",
+    "campos": [
+     [
+      "OBJETO",
+      "16 engranajes rectos (STL) · reemplaza a Printables"
+     ],
+     [
+      "AUTOR",
+      "Nevit Dilmen · 2018"
+     ],
+     [
+      "LICENCIA",
+      "CC0 1.0 · Wikimedia Commons"
+     ],
+     [
+      "VISTA",
+      "Azim. 20° · elev. 35° · 73 cm · 85 mm · base 31,2 mm"
+     ],
+     [
+      "LUZ",
+      "Clave arriba-izq. (1,0) + relleno der. (0,35)"
+     ]
+    ]
+   },
+   "vista": {
+    "azimut_grados": 20,
+    "elevacion_grados": 35,
+    "distancia_camara": 0.7276,
+    "mira_a": "centro del objeto en XY y a 50 % de su altura",
+    "llenado": 0.85,
+    "convencion": "azimut 0° = cámara de frente al objeto (a −Y); positivo = cámara desplazada hacia la derecha del objeto (+X); elevación sobre el horizonte; objeto con base en z=0",
+    "unidades_reales": true
+   },
+   "luz": {
+    "esquema": "dos luces de área suaves (clave + relleno) más ambiente uniforme; piso que solo recibe sombra",
+    "luces": [
+     {
+      "nombre": "clave",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       -0.9,
+       -1.1,
+       2.3
+      ],
+      "potencia_W_por_m2_de_tamano": 91.0,
+      "lado_en_tamanos_de_objeto": 2.0,
+      "azimut_grados": -39.3,
+      "elevacion_grados": 58.3,
+      "potencia_W": 8.353,
+      "lado_m": 0.6059,
+      "distancia_m": 0.8191,
+      "rol": "principal",
+      "intensidad_relativa_a_la_clave": 1.0
+     },
+     {
+      "nombre": "relleno",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       1.3,
+       -0.6,
+       0.7
+      ],
+      "potencia_W_por_m2_de_tamano": 31.499999999999996,
+      "lado_en_tamanos_de_objeto": 1.8,
+      "azimut_grados": 65.2,
+      "elevacion_grados": 26.1,
+      "potencia_W": 2.891,
+      "lado_m": 0.5453,
+      "distancia_m": 0.4828,
+      "rol": "relleno",
+      "intensidad_relativa_a_la_clave": 0.346
+     }
+    ],
+    "ambiente": {
+     "tipo": "color blanco uniforme",
+     "intensidad": 0.122,
+     "intensidad_relativa_a_la_clave": "ambiente 0,35·factor frente a luces con factor 0.35 (ver potencias)"
+    },
+    "contraluz": "sin contraluz",
+    "factor_global": 0.35,
+    "tone_mapping": "AgX"
+   },
+   "camara_blender": {
+    "motor": "Blender 4.2.23 LTS, Cycles",
+    "metodo": "cámaras paralelas off-axis (shift de lente), sin toe-in",
+    "lente_mm": 85,
+    "sensor_mm": 36.0,
+    "ajuste_sensor": "HORIZONTAL",
+    "fov_horizontal_grados": 23.913,
+    "resolucion_por_vista_px": [
+     1400,
+     1000
+    ],
+    "disparidad_max_fraccion_ancho": 0.024,
+    "margen_ventana": 0.004,
+    "base": 0.031242547064628083,
+    "convergencia": 0.6405886616716155,
+    "distancia": 0.7276152019166087,
+    "z_cercano": 0.6431613068992124,
+    "z_lejano": 0.8092474475969729,
+    "shift_x": 0.05757760746280612,
+    "disparidad_teorica_pct": [
+     0.046066538739410134,
+     2.4000043061916996
+    ],
+    "clip_start": 0.006059279665350914,
+    "clip_end": 15.148199081420898,
+    "marco": "glTF (Y arriba, mismas unidades que el GLB del catálogo); Blender (x,y,z) = glTF (x,−z,y)",
+    "centro": {
+     "posicion": [
+      0.20549985766410828,
+      0.4125078320503235,
+      0.5658184289932251
+     ],
+     "adelante": [
+      -0.2801665663719177,
+      -0.5735763311386108,
+      -0.7697511911392212
+     ],
+     "arriba": [
+      -0.19617469608783722,
+      0.8191521167755127,
+      -0.5389854311943054
+     ]
+    },
+    "ojo_izquierdo": [
+     0.19082066416740417,
+     0.4125078320503235,
+     0.5711612105369568
+    ],
+    "ojo_derecho": [
+     0.22017905116081238,
+     0.4125078320503235,
+     0.5604756474494934
+    ]
+   },
+   "metricas_blender": {
+    "px_validos": 142938,
+    "p0_5": 0.08035714285714285,
+    "p50": 1.28125,
+    "p99_5": 2.34375,
+    "fraccion_sobre_2_5_pct": 0.0,
+    "fraccion_negativa_pct": 0.0
+   },
+   "copia_visor": {
+    "archivo": "modelos/tren_de_engranajes.glb",
+    "bytes": 149544,
+    "sha256": "a4749a20121d4d2c60179b7e82e921caa62d5406e52bcc52e54919c0704576f4",
+    "triangulos": 21376,
+    "derivada_de": {
+     "archivo": "trabajo/engranajes/engranajes_normalizado.glb",
+     "sha256": "411d5fa270616ec458ca473347d4ce8817a8fd63cc4c56afa7b2679010b23607",
+     "bytes": 655820,
+     "descripcion": "GLB normalizado exportado por escena.py (rotación de presentación, centrado en XY, base en z=0, escala de trabajo); mismo marco que las cámaras"
+    },
+    "reduccion": {
+     "pasos": [
+      "dedup",
+      "weld",
+      "sin simplificar (ya bajo el tope)",
+      "sin texturas",
+      "prune",
+      "meshopt(level=medium, incluye cuantización KHR_mesh_quantization)"
+     ],
+     "max_triangulos": 150000,
+     "max_textura_px": 2048,
+     "triangulos_entrada": 21376,
+     "sin_normales": false
+    },
+    "cambio_declarado": "copia reducida (malla simplificada, texturas WebP ≤ 2048 px, compresión meshopt) del modelo original"
+   },
+   "entregas_drive": {
+    "objeto": "tren_de_engranajes",
+    "carpeta": "1SzGViEO9x-WT1Bzyyg0DHO42hRyqtt7v",
+    "cruzado_png": "1KsRcSqqN3WBS_P8vbagbk3DtFiLaqQQc",
+    "cruzado_pdf": "1dYEpWV-mqdrBkc1_1u0HruS8vRamSIiN"
+   }
+  },
+  {
+   "id": "bell_x1",
+   "titulo": "Bell X-1, avión cohete experimental",
+   "objeto": "Avión cohete, 1946 · modelo 3D (baja resolución)",
+   "autor": "Bell Aircraft Corp. · Museo Nac. del Aire y el Espacio",
+   "credito": null,
+   "generado_por_ia": false,
+   "licencia": {
+    "nombre": "CC0 1.0",
+    "texto": "CC0 1.0 (Smithsonian Open Access)",
+    "urls": [
+     "https://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "verificacion": "API oficial Smithsonian Open Access (EDAN): content.descriptiveNonRepeating.metadata_usage.access = «CC0» y online_media.media[3d_voyager].usage.access = «CC0» para el paquete 3D 6c69a6bb-55e6-4356-8725-120ff7f8d652; registro completo guardado en fuentes/cache/ld1-1643400021979-1643400022376-0_registro.json",
+    "api": "https://api.si.edu/openaccess/api/v1.0/content/ld1-1643400021979-1643400022376-0",
+    "consultado": "2026-12-06",
+    "atribucion_requerida": false,
+    "nota": "las páginas web si.edu bloquean la descarga automática; la verificación se hizo por la API"
+   },
+   "atribucion": {
+    "texto": "Bell X-1, National Air and Space Museum, Smithsonian Institution, inventario A19510007000. Fabricante: Bell Aircraft Corp. Transferido por el Department of the Air Force. Modelo 3D: Smithsonian Open Access, CC0 1.0. https://airandspace.si.edu/collection-objects/bell-x-1/nasm_A19510007000 — Copia reducida.",
+    "nota": null,
+    "avisos_marca": [
+     "El CC0 cubre solo el copyright del modelo digital y no autoriza a usar sus logos ni marcas."
+    ]
+   },
+   "fuente": {
+    "proveedor": "Smithsonian Open Access",
+    "pagina": "https://3d-api.si.edu/voyager/3d_package:6c69a6bb-55e6-4356-8725-120ff7f8d652",
+    "url_original": "https://3d-api.si.edu/content/document/3d_package:6c69a6bb-55e6-4356-8725-120ff7f8d652/resources/bell_x1_low_resolution.glb",
+    "archivo": "bell_x1_low_resolution.glb",
+    "bytes": 32752880,
+    "sha256": "e7b58d6350ed7da6e926c29f982e4ecc22a1caacf924e818ec1fddd6e6fd7ad3",
+    "sha1": null,
+    "sha256_biblioteca": null,
+    "fecha_descarga": "2026-12-06T00:23-03:00",
+    "fecha_descarga_nota": "mtime del archivo original en la computadora en la nube"
+   },
+   "tarjeta": {
+    "titulo": "Bell X-1, avión cohete experimental",
+    "campos": [
+     [
+      "OBJETO",
+      "Avión cohete, 1946 · modelo 3D (baja resolución)"
+     ],
+     [
+      "AUTOR",
+      "Bell Aircraft Corp. · Museo Nac. del Aire y el Espacio"
+     ],
+     [
+      "LICENCIA",
+      "CC0 1.0 · Smithsonian Open Access"
+     ],
+     [
+      "VISTA",
+      "Azim. 50° · elev. 15° · 25,2 m · 85 mm · base 808,0 mm"
+     ],
+     [
+      "LUZ",
+      "Clave arriba-izq. (1,0) + relleno der. (0,35)"
+     ]
+    ]
+   },
+   "vista": {
+    "azimut_grados": 50,
+    "elevacion_grados": 15,
+    "distancia_camara": 25.1858,
+    "mira_a": "centro del objeto en XY y a 45 % de su altura",
+    "llenado": 0.85,
+    "convencion": "azimut 0° = cámara de frente al objeto (a −Y); positivo = cámara desplazada hacia la derecha del objeto (+X); elevación sobre el horizonte; objeto con base en z=0",
+    "unidades_reales": null
+   },
+   "luz": {
+    "esquema": "dos luces de área suaves (clave + relleno) más ambiente uniforme; piso que solo recibe sombra",
+    "luces": [
+     {
+      "nombre": "clave",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       -0.9,
+       -1.1,
+       2.3
+      ],
+      "potencia_W_por_m2_de_tamano": 91.0,
+      "lado_en_tamanos_de_objeto": 2.0,
+      "azimut_grados": -39.3,
+      "elevacion_grados": 58.3,
+      "potencia_W": 17480.0,
+      "lado_m": 27.72,
+      "distancia_m": 37.47,
+      "rol": "principal",
+      "intensidad_relativa_a_la_clave": 1.0
+     },
+     {
+      "nombre": "relleno",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       1.3,
+       -0.6,
+       0.7
+      ],
+      "potencia_W_por_m2_de_tamano": 31.499999999999996,
+      "lado_en_tamanos_de_objeto": 1.8,
+      "azimut_grados": 65.2,
+      "elevacion_grados": 26.1,
+      "potencia_W": 6049.0,
+      "lado_m": 24.94,
+      "distancia_m": 22.09,
+      "rol": "relleno",
+      "intensidad_relativa_a_la_clave": 0.346
+     }
+    ],
+    "ambiente": {
+     "tipo": "color blanco uniforme",
+     "intensidad": 0.122,
+     "intensidad_relativa_a_la_clave": "ambiente 0,35·factor frente a luces con factor 0.35 (ver potencias)"
+    },
+    "contraluz": "sin contraluz",
+    "factor_global": 0.35,
+    "tone_mapping": "AgX"
+   },
+   "camara_blender": {
+    "motor": "Blender 4.2.23 LTS, Cycles",
+    "metodo": "cámaras paralelas off-axis (shift de lente), sin toe-in",
+    "lente_mm": 85,
+    "sensor_mm": 36.0,
+    "ajuste_sensor": "HORIZONTAL",
+    "fov_horizontal_grados": 23.913,
+    "resolucion_por_vista_px": [
+     1400,
+     1000
+    ],
+    "disparidad_max_fraccion_ancho": 0.024,
+    "margen_ventana": 0.004,
+    "base": 0.8080299495638605,
+    "convergencia": 21.446449379889362,
+    "distancia": 25.18576883363297,
+    "z_cercano": 21.5325796986841,
+    "z_lejano": 29.37017165389596,
+    "shift_x": 0.044479355492168283,
+    "disparidad_teorica_pct": [
+     0.035602010631618795,
+     2.400013576123659
+    ],
+    "clip_start": 0.27716001868247986,
+    "clip_end": 692.9000854492188,
+    "marco": "glTF (Y arriba, mismas unidades que el GLB del catálogo); Blender (x,y,z) = glTF (x,−z,y)",
+    "centro": {
+     "posicion": [
+      18.576171875,
+      8.159948348999023,
+      15.624370574951172
+     ],
+     "adelante": [
+      -0.739942193031311,
+      -0.25881895422935486,
+      -0.6208851337432861
+     ],
+     "arriba": [
+      -0.19826684892177582,
+      0.9659258723258972,
+      -0.1663655787706375
+     ]
+    },
+    "ojo_izquierdo": [
+     18.316476821899414,
+     8.159948348999023,
+     15.933863639831543
+    ],
+    "ojo_derecho": [
+     18.835866928100586,
+     8.159948348999023,
+     15.3148775100708
+    ]
+   },
+   "metricas_blender": {
+    "px_validos": 164903,
+    "p0_5": 0.4419642857142857,
+    "p50": 1.1339285714285714,
+    "p99_5": 2.1517857142857144,
+    "fraccion_sobre_2_5_pct": 0.0,
+    "fraccion_negativa_pct": 0.0
+   },
+   "copia_visor": {
+    "archivo": "modelos/bell_x1.glb",
+    "bytes": 3999020,
+    "sha256": "0708526f2568be33356a2fba80b7e83b7f8ee5b287936cf40a9cbd319d0a3fe3",
+    "triangulos": 103678,
+    "derivada_de": {
+     "archivo": "trabajo/bellx1/bellx1_normalizado.glb",
+     "sha256": "3e9f382e4048a7611eaa5f5d7a0869c82f0da1b5ef94b14a22aa16b52b13479d",
+     "bytes": 33343676,
+     "descripcion": "GLB normalizado exportado por escena.py (rotación de presentación, centrado en XY, base en z=0, escala de trabajo); mismo marco que las cámaras"
+    },
+    "reduccion": {
+     "pasos": [
+      "dedup",
+      "weld",
+      "sin simplificar (ya bajo el tope)",
+      "textureCompress(webp, máx 2048px, calidad 85)",
+      "prune",
+      "meshopt(level=medium, incluye cuantización KHR_mesh_quantization)"
+     ],
+     "max_triangulos": 150000,
+     "max_textura_px": 2048,
+     "triangulos_entrada": 103678,
+     "sin_normales": false
+    },
+    "cambio_declarado": "copia reducida (malla simplificada, texturas WebP ≤ 2048 px, compresión meshopt) del modelo original"
+   },
+   "entregas_drive": {
+    "objeto": "bell_x1",
+    "carpeta": "1mUJOSGCRfN7nQZvQ_fEbkU3WGDB7hSOx",
+    "cruzado_png": "1h9pwZKs-6f0nGOENNwQkIimdBZPmXtMH",
+    "cruzado_pdf": "19AkDdEM9zf_0wgfscbC4EbAm1p1dRNrB"
+   }
+  },
+  {
+   "id": "capside_vih",
+   "titulo": "Cápside del VIH",
+   "objeto": "Modelo molecular (cellPACK) · filamento claro",
+   "autor": "James Tyrwhitt Drake · cellPACK: G. Johnson",
+   "credito": null,
+   "generado_por_ia": false,
+   "licencia": {
+    "nombre": "CC BY",
+    "texto": "CC BY (NIH 3D no declara el número de versión).",
+    "urls": null,
+    "verificacion": "API oficial de NIH 3D: submissions[].metadata.license = «CC-BY» en la versión con estado «Published»",
+    "api": "https://3d.nih.gov/api/entries/3DPX-003150",
+    "consultado": "2026-12-06",
+    "atribucion_requerida": true,
+    "nota": "NIH 3D no declara el número de versión."
+   },
+   "atribucion": {
+    "texto": "HIV Capsid, James Tyrwhitt Drake, NIH 3D 3DPX-003150, versión 3. Generado con cellPACK (crédito: Graham Johnson). Licencia: CC BY (NIH 3D no declara el número de versión). https://3d.nih.gov/entries/3DPX-003150 — Copia reducida (malla simplificada).",
+    "nota": null,
+    "avisos_marca": [
+     "No usar nombres ni logos de NIH de un modo que sugiera respaldo."
+    ]
+   },
+   "fuente": {
+    "proveedor": "NIH 3D",
+    "pagina": "https://3d.nih.gov/entries/3DPX-003150",
+    "url_original": "https://3d.nih.gov/api/files/967070",
+    "archivo": "capsid-nih3d.stl",
+    "bytes": 19228434,
+    "sha256": "fbd213c18bc9e72988f3c94fabf9c2473e82139c3f3004a60f2dd1699d705140",
+    "sha1": null,
+    "sha256_biblioteca": null,
+    "fecha_descarga": "2026-12-06T00:25-03:00",
+    "fecha_descarga_nota": "mtime del archivo original en la computadora en la nube"
+   },
+   "tarjeta": {
+    "titulo": "Cápside del VIH",
+    "campos": [
+     [
+      "OBJETO",
+      "Modelo molecular (cellPACK) · filamento claro"
+     ],
+     [
+      "AUTOR",
+      "James Tyrwhitt Drake · cellPACK: G. Johnson"
+     ],
+     [
+      "LICENCIA",
+      "CC BY · NIH 3D 3DPX-003150"
+     ],
+     [
+      "VISTA",
+      "Azim. 30° · elev. 20° · 85 mm · base = 3,9 % de la dist."
+     ],
+     [
+      "LUZ",
+      "Clave arriba-izq. (1,0) + relleno der. (0,35)"
+     ]
+    ]
+   },
+   "vista": {
+    "azimut_grados": 30,
+    "elevacion_grados": 20,
+    "distancia_camara": 0.5644,
+    "mira_a": "centro del objeto en XY y a 45 % de su altura",
+    "llenado": 0.85,
+    "convencion": "azimut 0° = cámara de frente al objeto (a −Y); positivo = cámara desplazada hacia la derecha del objeto (+X); elevación sobre el horizonte; objeto con base en z=0",
+    "unidades_reales": false
+   },
+   "luz": {
+    "esquema": "dos luces de área suaves (clave + relleno) más ambiente uniforme; piso que solo recibe sombra",
+    "luces": [
+     {
+      "nombre": "clave",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       -0.9,
+       -1.1,
+       2.3
+      ],
+      "potencia_W_por_m2_de_tamano": 91.0,
+      "lado_en_tamanos_de_objeto": 2.0,
+      "azimut_grados": -39.3,
+      "elevacion_grados": 58.3,
+      "potencia_W": 5.687,
+      "lado_m": 0.5,
+      "distancia_m": 0.6759,
+      "rol": "principal",
+      "intensidad_relativa_a_la_clave": 1.0
+     },
+     {
+      "nombre": "relleno",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       1.3,
+       -0.6,
+       0.7
+      ],
+      "potencia_W_por_m2_de_tamano": 31.499999999999996,
+      "lado_en_tamanos_de_objeto": 1.8,
+      "azimut_grados": 65.2,
+      "elevacion_grados": 26.1,
+      "potencia_W": 1.969,
+      "lado_m": 0.45,
+      "distancia_m": 0.3984,
+      "rol": "relleno",
+      "intensidad_relativa_a_la_clave": 0.346
+     }
+    ],
+    "ambiente": {
+     "tipo": "color blanco uniforme",
+     "intensidad": 0.122,
+     "intensidad_relativa_a_la_clave": "ambiente 0,35·factor frente a luces con factor 0.35 (ver potencias)"
+    },
+    "contraluz": "sin contraluz",
+    "factor_global": 0.35,
+    "tone_mapping": "AgX"
+   },
+   "camara_blender": {
+    "motor": "Blender 4.2.23 LTS, Cycles",
+    "metodo": "cámaras paralelas off-axis (shift de lente), sin toe-in",
+    "lente_mm": 85,
+    "sensor_mm": 36.0,
+    "ajuste_sensor": "HORIZONTAL",
+    "fov_horizontal_grados": 23.913,
+    "resolucion_por_vista_px": [
+     1400,
+     1000
+    ],
+    "disparidad_max_fraccion_ancho": 0.024,
+    "margen_ventana": 0.004,
+    "base": 0.019036713396269247,
+    "convergencia": 0.4835619921906449,
+    "distancia": 0.564398774061425,
+    "z_cercano": 0.48550400822353906,
+    "z_lejano": 0.6518758610569296,
+    "shift_x": 0.046475732424032544,
+    "disparidad_teorica_pct": [
+     0.03716951206835769,
+     2.3999926022601614
+    ],
+    "clip_start": 0.004999999888241291,
+    "clip_end": 12.5,
+    "marco": "glTF (Y arriba, mismas unidades que el GLB del catálogo); Blender (x,y,z) = glTF (x,−z,y)",
+    "centro": {
+     "posicion": [
+      0.2658514380455017,
+      0.23659087717533112,
+      0.45991051197052
+     ],
+     "adelante": [
+      -0.46984633803367615,
+      -0.3420201539993286,
+      -0.813797652721405
+     ],
+     "arriba": [
+      -0.17101004719734192,
+      0.9396926164627075,
+      -0.29619815945625305
+     ]
+    },
+    "ojo_izquierdo": [
+     0.2576082944869995,
+     0.23659087717533112,
+     0.46466970443725586
+    ],
+    "ojo_derecho": [
+     0.2740945816040039,
+     0.23659087717533112,
+     0.4551513195037842
+    ]
+   },
+   "metricas_blender": {
+    "px_validos": 384182,
+    "p0_5": 0.08035714285714285,
+    "p50": 0.6964285714285714,
+    "p99_5": 1.7678571428571428,
+    "fraccion_sobre_2_5_pct": 0.0,
+    "fraccion_negativa_pct": 0.0
+   },
+   "copia_visor": {
+    "archivo": "modelos/capside_vih.glb",
+    "bytes": 1601916,
+    "sha256": "44ed6cc50a55a968896cb7c7de1a5dece6a1f239c70746ead74c49fe2303d222",
+    "triangulos": 150000,
+    "derivada_de": {
+     "archivo": "trabajo/capsid/capsid_normalizado.glb",
+     "sha256": "4c89b715e5affe640de2e3b67f720c79e0ee7e654a65ed2a421bab0cc49f28ff",
+     "bytes": 11200116,
+     "descripcion": "GLB normalizado exportado por escena.py (rotación de presentación, centrado en XY, base en z=0, escala de trabajo); mismo marco que las cámaras"
+    },
+    "reduccion": {
+     "pasos": [
+      "dedup",
+      "weld",
+      "simplify(meshopt, ratio=0.3907, error máx=0.002)",
+      "sin texturas",
+      "prune",
+      "meshopt(level=medium, incluye cuantización KHR_mesh_quantization)"
+     ],
+     "max_triangulos": 150000,
+     "max_textura_px": 2048,
+     "triangulos_entrada": 383958,
+     "sin_normales": false
+    },
+    "cambio_declarado": "copia reducida (malla simplificada, texturas WebP ≤ 2048 px, compresión meshopt) del modelo original"
+   },
+   "entregas_drive": {
+    "objeto": "capside_vih",
+    "carpeta": "1Zr4I_IfgFIEYm-p9dWnQYeD8qr10MwqR",
+    "cruzado_png": "1udZch8_RPHU_NcR0HxDXEbs4eUhz7LjS",
+    "cruzado_pdf": "1jySUhVVplxs_9w_w589QYLmIX1EAEJWV"
+   }
+  },
+  {
+   "id": "mamut_lanudo",
+   "titulo": "Mamut lanudo (Mammuthus primigenius)",
+   "objeto": "Esqueleto montado, escaneo 3D · color de render",
+   "autor": "NMNH Paleobiología · col. Otto (?) Geist, 1952",
+   "credito": null,
+   "generado_por_ia": false,
+   "licencia": {
+    "nombre": "CC0 1.0",
+    "texto": "CC0 1.0 (Smithsonian Open Access)",
+    "urls": [
+     "https://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "verificacion": "API oficial Smithsonian Open Access (EDAN): content.descriptiveNonRepeating.metadata_usage.access = «CC0» y online_media.media[3d_voyager].usage.access = «CC0» para el paquete 3D 341c96cd-f967-4540-8ed1-d3fc56d31f12; registro completo guardado en fuentes/cache/ld1-1643414986578-1643415014368-0_registro.json",
+    "api": "https://api.si.edu/openaccess/api/v1.0/content/ld1-1643414986578-1643415014368-0",
+    "consultado": "2026-12-06",
+    "atribucion_requerida": false,
+    "nota": "las páginas web si.edu bloquean la descarga automática; la verificación se hizo por la API"
+   },
+   "atribucion": {
+    "texto": "Mammuthus primigenius (mamut lanudo), esqueleto montado, USNM V23792. NMNH Paleobiology, Smithsonian Institution. Colector declarado: Otto (?) Geist, 1952. Modelo 3D: Smithsonian Open Access, CC0 1.0. http://n2t.net/ark:/65665/3a0f8f423-9320-45fc-93c0-6f5cabd957bf — Copia reducida.",
+    "nota": null,
+    "avisos_marca": [
+     "El CC0 cubre solo el copyright del modelo digital y no autoriza a usar sus logos ni marcas."
+    ]
+   },
+   "fuente": {
+    "proveedor": "Smithsonian Open Access",
+    "pagina": "https://3d-api.si.edu/voyager/3d_package:341c96cd-f967-4540-8ed1-d3fc56d31f12",
+    "url_original": "https://3d-api.si.edu/content/document/3d_package:341c96cd-f967-4540-8ed1-d3fc56d31f12/resources/woolly-mammoth-100k-4096_std.glb",
+    "archivo": "woolly-mammoth-100k-4096_std.glb",
+    "bytes": 8136248,
+    "sha256": "9633d983babfddbe7379c8e03394e3670ab36c337242709ebbdccea2beb8e530",
+    "sha1": null,
+    "sha256_biblioteca": null,
+    "fecha_descarga": "2026-12-06T00:19-03:00",
+    "fecha_descarga_nota": "mtime del archivo original en la computadora en la nube"
+   },
+   "tarjeta": {
+    "titulo": "Mamut lanudo (Mammuthus primigenius)",
+    "campos": [
+     [
+      "OBJETO",
+      "Esqueleto montado, escaneo 3D · color de render"
+     ],
+     [
+      "AUTOR",
+      "NMNH Paleobiología · col. Otto (?) Geist, 1952"
+     ],
+     [
+      "LICENCIA",
+      "CC0 1.0 · Smithsonian Open Access"
+     ],
+     [
+      "VISTA",
+      "Azim. 55° · elev. 12° · 14,9 m · 85 mm · base 498,4 mm"
+     ],
+     [
+      "LUZ",
+      "Clave arriba-izq. (1,0) + relleno der. (0,35)"
+     ]
+    ]
+   },
+   "vista": {
+    "azimut_grados": 55,
+    "elevacion_grados": 12,
+    "distancia_camara": 14.8654,
+    "mira_a": "centro del objeto en XY y a 45 % de su altura",
+    "llenado": 0.85,
+    "convencion": "azimut 0° = cámara de frente al objeto (a −Y); positivo = cámara desplazada hacia la derecha del objeto (+X); elevación sobre el horizonte; objeto con base en z=0",
+    "unidades_reales": null
+   },
+   "luz": {
+    "esquema": "dos luces de área suaves (clave + relleno) más ambiente uniforme; piso que solo recibe sombra",
+    "luces": [
+     {
+      "nombre": "clave",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       -0.9,
+       -1.1,
+       2.3
+      ],
+      "potencia_W_por_m2_de_tamano": 78.0,
+      "lado_en_tamanos_de_objeto": 2.0,
+      "azimut_grados": -39.3,
+      "elevacion_grados": 58.3,
+      "potencia_W": 3227.0,
+      "lado_m": 12.86,
+      "distancia_m": 17.39,
+      "rol": "principal",
+      "intensidad_relativa_a_la_clave": 1.0
+     },
+     {
+      "nombre": "relleno",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       1.3,
+       -0.6,
+       0.7
+      ],
+      "potencia_W_por_m2_de_tamano": 27.0,
+      "lado_en_tamanos_de_objeto": 1.8,
+      "azimut_grados": 65.2,
+      "elevacion_grados": 26.1,
+      "potencia_W": 1117.0,
+      "lado_m": 11.58,
+      "distancia_m": 10.25,
+      "rol": "relleno",
+      "intensidad_relativa_a_la_clave": 0.346
+     }
+    ],
+    "ambiente": {
+     "tipo": "color blanco uniforme",
+     "intensidad": 0.105,
+     "intensidad_relativa_a_la_clave": "ambiente 0,35·factor frente a luces con factor 0.3 (ver potencias)"
+    },
+    "contraluz": "sin contraluz",
+    "factor_global": 0.3,
+    "tone_mapping": "AgX"
+   },
+   "camara_blender": {
+    "motor": "Blender 4.2.23 LTS, Cycles",
+    "metodo": "cámaras paralelas off-axis (shift de lente), sin toe-in",
+    "lente_mm": 85,
+    "sensor_mm": 36.0,
+    "ajuste_sensor": "HORIZONTAL",
+    "fov_horizontal_grados": 23.913,
+    "resolucion_por_vista_px": [
+     1400,
+     1000
+    ],
+    "disparidad_max_fraccion_ancho": 0.024,
+    "margen_ventana": 0.004,
+    "base": 0.4984288608403606,
+    "convergencia": 12.571071127000934,
+    "distancia": 14.865407919098976,
+    "z_cercano": 12.62155735642664,
+    "z_lejano": 16.90496395971367,
+    "shift_x": 0.04680770276213479,
+    "disparidad_teorica_pct": [
+     0.037450937615712325,
+     2.400004115641683
+    ],
+    "clip_start": 0.1286463588476181,
+    "clip_end": 321.61590576171875,
+    "marco": "glTF (Y arriba, mismas unidades que el GLB del catálogo); Blender (x,y,z) = glTF (x,−z,y)",
+    "centro": {
+     "posicion": [
+      11.665346145629883,
+      4.713476657867432,
+      8.663851737976074
+     ],
+     "adelante": [
+      -0.8012516498565674,
+      -0.2079116553068161,
+      -0.561042308807373
+     ],
+     "arriba": [
+      -0.17031127214431763,
+      0.9781476259231567,
+      -0.11925321072340012
+     ]
+    },
+    "ojo_izquierdo": [
+     11.5224027633667,
+     4.713476657867432,
+     8.867996215820312
+    ],
+    "ojo_derecho": [
+     11.808289527893066,
+     4.713476657867432,
+     8.459707260131836
+    ]
+   },
+   "metricas_blender": {
+    "px_validos": 119234,
+    "p0_5": 0.07142857142857142,
+    "p50": 1.1339285714285714,
+    "p99_5": 2.3348214285714284,
+    "fraccion_sobre_2_5_pct": 0.29354043309794187,
+    "fraccion_negativa_pct": 0.0
+   },
+   "copia_visor": {
+    "archivo": "modelos/mamut_lanudo.glb",
+    "bytes": 2425384,
+    "sha256": "30eddcde03abc94d423a18c79a4ff0f1a2c1e459efab2edf8e99398b90a3ba67",
+    "triangulos": 100000,
+    "derivada_de": {
+     "archivo": "trabajo/mamut/mamut_normalizado.glb",
+     "sha256": "b475ea2797c14662fc3800559d9063bd7b3e2ebc27cbed7f8760fa581a5c46a3",
+     "bytes": 8136680,
+     "descripcion": "GLB normalizado exportado por escena.py (rotación de presentación, centrado en XY, base en z=0, escala de trabajo); mismo marco que las cámaras"
+    },
+    "reduccion": {
+     "pasos": [
+      "dedup",
+      "weld",
+      "sin simplificar (ya bajo el tope)",
+      "textureCompress(webp, máx 2048px, calidad 85)",
+      "prune",
+      "meshopt(level=medium, incluye cuantización KHR_mesh_quantization)"
+     ],
+     "max_triangulos": 150000,
+     "max_textura_px": 2048,
+     "triangulos_entrada": 100000,
+     "sin_normales": false
+    },
+    "cambio_declarado": "copia reducida (malla simplificada, texturas WebP ≤ 2048 px, compresión meshopt) del modelo original"
+   },
+   "entregas_drive": {
+    "objeto": "mamut_lanudo",
+    "carpeta": "1EK66h9AuGlX2Ct9ECRHglX6WFPN7spL2",
+    "cruzado_png": "10IS5zHO6pogZAsEbJwQFsYvykf6m7n0r",
+    "cruzado_pdf": "1cbfRcDcR67tAKyTGoO7VeI0mihnDGfL6"
+   }
+  },
+  {
+   "id": "craneo_visible_human",
+   "titulo": "Cráneo del Visible Human (masculino)",
+   "objeto": "Cráneo humano para impresión 3D · decimado al 35 %",
+   "autor": "kbrowne · NIH 3D 3DPX-012260",
+   "credito": null,
+   "generado_por_ia": false,
+   "licencia": {
+    "nombre": "CC BY",
+    "texto": "CC BY (NIH 3D no declara el número de versión).",
+    "urls": null,
+    "verificacion": "API oficial de NIH 3D: submissions[].metadata.license = «CC-BY» en la versión con estado «Published»",
+    "api": "https://3d.nih.gov/api/entries/3DPX-012260",
+    "consultado": "2026-12-06",
+    "atribucion_requerida": true,
+    "nota": "NIH 3D no declara el número de versión."
+   },
+   "atribucion": {
+    "texto": "Visible Human Male Skull, kbrowne, NIH 3D 3DPX-012260, versión 4. Licencia: CC BY (NIH 3D no declara el número de versión). https://3d.nih.gov/entries/3DPX-012260 — Copia reducida (malla simplificada).",
+    "nota": "Solo para ilustración o educación, no para diagnóstico.",
+    "avisos_marca": [
+     "No usar nombres ni logos de NIH de un modo que sugiera respaldo."
+    ]
+   },
+   "fuente": {
+    "proveedor": "NIH 3D",
+    "pagina": "https://3d.nih.gov/entries/3DPX-012260",
+    "url_original": "https://3d.nih.gov/api/files/1037333",
+    "archivo": "vhm_skull_0-nih3d.glb",
+    "bytes": 69588212,
+    "sha256": "5520142d71db2fda58c6f7fb2ceefcac9f97a47aaaede40064d5741e2e363d9a",
+    "sha1": null,
+    "sha256_biblioteca": null,
+    "fecha_descarga": "2026-12-06T00:25-03:00",
+    "fecha_descarga_nota": "mtime del archivo original en la computadora en la nube"
+   },
+   "tarjeta": {
+    "titulo": "Cráneo del Visible Human (masculino)",
+    "campos": [
+     [
+      "OBJETO",
+      "Cráneo humano para impresión 3D · decimado al 35 %"
+     ],
+     [
+      "AUTOR",
+      "kbrowne · NIH 3D 3DPX-012260"
+     ],
+     [
+      "LICENCIA",
+      "CC BY · NIH 3D"
+     ],
+     [
+      "VISTA",
+      "Azim. 30° · elev. 8° · 85 mm · base = 4,9 % de la dist."
+     ],
+     [
+      "LUZ",
+      "Clave arriba-izq. (1,0) + relleno der. (0,35)"
+     ]
+    ]
+   },
+   "vista": {
+    "azimut_grados": 30,
+    "elevacion_grados": 8,
+    "distancia_camara": 0.66,
+    "mira_a": "centro del objeto en XY y a 45 % de su altura",
+    "llenado": 0.85,
+    "convencion": "azimut 0° = cámara de frente al objeto (a −Y); positivo = cámara desplazada hacia la derecha del objeto (+X); elevación sobre el horizonte; objeto con base en z=0",
+    "unidades_reales": false
+   },
+   "luz": {
+    "esquema": "dos luces de área suaves (clave + relleno) más ambiente uniforme; piso que solo recibe sombra",
+    "luces": [
+     {
+      "nombre": "clave",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       -0.9,
+       -1.1,
+       2.3
+      ],
+      "potencia_W_por_m2_de_tamano": 91.0,
+      "lado_en_tamanos_de_objeto": 2.0,
+      "azimut_grados": -39.3,
+      "elevacion_grados": 58.3,
+      "potencia_W": 5.688,
+      "lado_m": 0.5,
+      "distancia_m": 0.6759,
+      "rol": "principal",
+      "intensidad_relativa_a_la_clave": 1.0
+     },
+     {
+      "nombre": "relleno",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       1.3,
+       -0.6,
+       0.7
+      ],
+      "potencia_W_por_m2_de_tamano": 31.499999999999996,
+      "lado_en_tamanos_de_objeto": 1.8,
+      "azimut_grados": 65.2,
+      "elevacion_grados": 26.1,
+      "potencia_W": 1.969,
+      "lado_m": 0.45,
+      "distancia_m": 0.3984,
+      "rol": "relleno",
+      "intensidad_relativa_a_la_clave": 0.346
+     }
+    ],
+    "ambiente": {
+     "tipo": "color blanco uniforme",
+     "intensidad": 0.122,
+     "intensidad_relativa_a_la_clave": "ambiente 0,35·factor frente a luces con factor 0.35 (ver potencias)"
+    },
+    "contraluz": "sin contraluz",
+    "factor_global": 0.35,
+    "tone_mapping": "AgX"
+   },
+   "camara_blender": {
+    "motor": "Blender 4.2.23 LTS, Cycles",
+    "metodo": "cámaras paralelas off-axis (shift de lente), sin toe-in",
+    "lente_mm": 85,
+    "sensor_mm": 36.0,
+    "ajuste_sensor": "HORIZONTAL",
+    "fov_horizontal_grados": 23.913,
+    "resolucion_por_vista_px": [
+     1400,
+     1000
+    ],
+    "disparidad_max_fraccion_ancho": 0.024,
+    "margen_ventana": 0.004,
+    "base": 0.028308605924187474,
+    "convergencia": 0.5824351086692013,
+    "distancia": 0.65997062164595,
+    "z_cercano": 0.584774205491166,
+    "z_lejano": 0.7364519876833803,
+    "shift_x": 0.05737958013931045,
+    "disparidad_teorica_pct": [
+     0.045897007401468466,
+     2.3999947603699394
+    ],
+    "clip_start": 0.005000000353902578,
+    "clip_end": 12.500000953674316,
+    "marco": "glTF (Y arriba, mismas unidades que el GLB del catálogo); Blender (x,y,z) = glTF (x,−z,y)",
+    "centro": {
+     "posicion": [
+      0.32683899998664856,
+      0.16198480129241943,
+      0.5657418370246887
+     ],
+     "adelante": [
+      -0.4951341450214386,
+      -0.1391729861497879,
+      -0.8575972318649292
+     ],
+     "arriba": [
+      -0.0695866048336029,
+      0.9902681112289429,
+      -0.12052727490663528
+     ]
+    },
+    "ojo_izquierdo": [
+     0.3145810067653656,
+     0.16198480129241943,
+     0.5728189945220947
+    ],
+    "ojo_derecho": [
+     0.3390969932079315,
+     0.16198480129241943,
+     0.5586646795272827
+    ]
+   },
+   "metricas_blender": {
+    "px_validos": 310125,
+    "p0_5": 0.07589285714285714,
+    "p50": 0.5267857142857143,
+    "p99_5": 1.2142857142857142,
+    "fraccion_sobre_2_5_pct": 0.0,
+    "fraccion_negativa_pct": 0.0
+   },
+   "copia_visor": {
+    "archivo": "modelos/craneo_visible_human.glb",
+    "bytes": 512500,
+    "sha256": "c96f8ca4a738bfacdbc8dc08fa9523218e689c925cbab1716b4c7cffa6d195a6",
+    "triangulos": 150000,
+    "derivada_de": {
+     "archivo": "trabajo/craneo/craneo_normalizado.glb",
+     "sha256": "ca6c04b6268dd819c4a606f6575f7dfeff790c09170842c52dde06115e65edb7",
+     "bytes": 26735992,
+     "descripcion": "GLB normalizado exportado por escena.py (rotación de presentación, centrado en XY, base en z=0, escala de trabajo); mismo marco que las cámaras"
+    },
+    "reduccion": {
+     "pasos": [
+      "dedup",
+      "weld",
+      "simplify(meshopt, ratio=0.7386, error máx=0.002)",
+      "sin texturas",
+      "normales quitadas + weld por posición + simplify (el visor recalcula normales)",
+      "prune",
+      "meshopt(level=medium, incluye cuantización KHR_mesh_quantization)"
+     ],
+     "max_triangulos": 150000,
+     "max_textura_px": 2048,
+     "triangulos_entrada": 203099,
+     "sin_normales": true
+    },
+    "cambio_declarado": "copia reducida (malla simplificada, texturas WebP ≤ 2048 px, compresión meshopt) del modelo original"
+   },
+   "entregas_drive": {
+    "objeto": "craneo_visible_human",
+    "carpeta": "1Jg65dyOXA-DKTBu3M74ZoOUf36NUquI3",
+    "cruzado_png": "11woWr_ZIE_WAROP4jMy_9Z-4xvvel2Mp",
+    "cruzado_pdf": "1J5sqbz5Josmfn-7Gd0OQ9bydKrS801lb"
+   }
+  },
+  {
+   "id": "lincoln_mascara",
+   "titulo": "Abraham Lincoln — máscara en vida (Volk, 1860)",
+   "objeto": "Vaciado de la máscara en vida (1860, vaciado 1917)",
+   "autor": "Leonard Wells Volk · National Portrait Gallery",
+   "credito": null,
+   "generado_por_ia": false,
+   "licencia": {
+    "nombre": "CC0 1.0",
+    "texto": "CC0 1.0 (Smithsonian Open Access)",
+    "urls": [
+     "https://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "verificacion": "API oficial Smithsonian Open Access (EDAN): content.descriptiveNonRepeating.metadata_usage.access = «CC0» y online_media.media[3d_voyager].usage.access = «CC0» para el paquete 3D 2b4a081a-9ea1-4b0c-b1c3-6f5389da3244; registro completo guardado en fuentes/cache/ld1-1643399756728-1643399789394-1_registro.json",
+    "api": "https://api.si.edu/openaccess/api/v1.0/content/ld1-1643399756728-1643399789394-1",
+    "consultado": "2026-12-06",
+    "atribucion_requerida": false,
+    "nota": "las páginas web si.edu bloquean la descarga automática; la verificación se hizo por la API"
+   },
+   "atribucion": {
+    "texto": "Abraham Lincoln, máscara en vida (1860), Leonard Wells Volk. National Portrait Gallery, Smithsonian Institution, NPG.71.24. Transferencia del National Museum of American History. Modelo 3D: Smithsonian Open Access, CC0 1.0. https://npg.si.edu/object/npg_NPG.71.24 — Copia reducida.",
+    "nota": null,
+    "avisos_marca": [
+     "El CC0 cubre solo el copyright del modelo digital y no autoriza a usar sus logos ni marcas."
+    ]
+   },
+   "fuente": {
+    "proveedor": "Smithsonian Open Access",
+    "pagina": "https://3d-api.si.edu/voyager/3d_package:2b4a081a-9ea1-4b0c-b1c3-6f5389da3244",
+    "url_original": "https://3d-api.si.edu/content/document/3d_package:2b4a081a-9ea1-4b0c-b1c3-6f5389da3244/resources/npg_71_24_mesh-100k-web.glb",
+    "archivo": "npg_71_24_mesh-100k-web.glb",
+    "bytes": 11868788,
+    "sha256": "acef6225eb40f44b46e1e1a6d81ace60e4da82c21f3e2ca3a006409a976bcb55",
+    "sha1": null,
+    "sha256_biblioteca": null,
+    "fecha_descarga": "2026-12-06T00:19-03:00",
+    "fecha_descarga_nota": "mtime del archivo original en la computadora en la nube"
+   },
+   "tarjeta": {
+    "titulo": "Abraham Lincoln — máscara en vida (Volk, 1860)",
+    "campos": [
+     [
+      "OBJETO",
+      "Vaciado de la máscara en vida (1860, vaciado 1917)"
+     ],
+     [
+      "AUTOR",
+      "Leonard Wells Volk · National Portrait Gallery"
+     ],
+     [
+      "LICENCIA",
+      "CC0 1.0 · Smithsonian Open Access"
+     ],
+     [
+      "VISTA",
+      "Azim. 20° · elev. 5° · 100 cm · 85 mm · base 54,6 mm"
+     ],
+     [
+      "LUZ",
+      "Clave arriba-izq. (1,0) + relleno der. (0,35)"
+     ]
+    ]
+   },
+   "vista": {
+    "azimut_grados": 20,
+    "elevacion_grados": 5,
+    "distancia_camara": 1.0001,
+    "mira_a": "centro del objeto en XY y a 45 % de su altura",
+    "llenado": 0.85,
+    "convencion": "azimut 0° = cámara de frente al objeto (a −Y); positivo = cámara desplazada hacia la derecha del objeto (+X); elevación sobre el horizonte; objeto con base en z=0",
+    "unidades_reales": null
+   },
+   "luz": {
+    "esquema": "dos luces de área suaves (clave + relleno) más ambiente uniforme; piso que solo recibe sombra",
+    "luces": [
+     {
+      "nombre": "clave",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       -0.9,
+       -1.1,
+       2.3
+      ],
+      "potencia_W_por_m2_de_tamano": 62.4,
+      "lado_en_tamanos_de_objeto": 2.0,
+      "azimut_grados": -39.3,
+      "elevacion_grados": 58.3,
+      "potencia_W": 7.622,
+      "lado_m": 0.699,
+      "distancia_m": 0.9449,
+      "rol": "principal",
+      "intensidad_relativa_a_la_clave": 1.0
+     },
+     {
+      "nombre": "relleno",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       1.3,
+       -0.6,
+       0.7
+      ],
+      "potencia_W_por_m2_de_tamano": 21.599999999999998,
+      "lado_en_tamanos_de_objeto": 1.8,
+      "azimut_grados": 65.2,
+      "elevacion_grados": 26.1,
+      "potencia_W": 2.638,
+      "lado_m": 0.6291,
+      "distancia_m": 0.557,
+      "rol": "relleno",
+      "intensidad_relativa_a_la_clave": 0.346
+     }
+    ],
+    "ambiente": {
+     "tipo": "color blanco uniforme",
+     "intensidad": 0.084,
+     "intensidad_relativa_a_la_clave": "ambiente 0,35·factor frente a luces con factor 0.24 (ver potencias)"
+    },
+    "contraluz": "sin contraluz",
+    "factor_global": 0.24,
+    "tone_mapping": "AgX"
+   },
+   "camara_blender": {
+    "motor": "Blender 4.2.23 LTS, Cycles",
+    "metodo": "cámaras paralelas off-axis (shift de lente), sin toe-in",
+    "lente_mm": 85,
+    "sensor_mm": 36.0,
+    "ajuste_sensor": "HORIZONTAL",
+    "fov_horizontal_grados": 23.913,
+    "resolucion_por_vista_px": [
+     1400,
+     1000
+    ],
+    "disparidad_max_fraccion_ancho": 0.024,
+    "margen_ventana": 0.004,
+    "base": 0.054645680999734936,
+    "convergencia": 0.9187021066424605,
+    "distancia": 1.0001366250017278,
+    "z_cercano": 0.9223916733358037,
+    "z_lejano": 1.1080566084292247,
+    "shift_x": 0.0702210888871517,
+    "disparidad_teorica_pct": [
+     0.05618821900219473,
+     2.400009749119903
+    ],
+    "clip_start": 0.006990000605583191,
+    "clip_end": 17.475000381469727,
+    "marco": "glTF (Y arriba, mismas unidades que el GLB del catálogo); Blender (x,y,z) = glTF (x,−z,y)",
+    "centro": {
+     "posicion": [
+      0.36410748958587646,
+      0.2011992484331131,
+      0.9269821047782898
+     ],
+     "adelante": [
+      -0.34071865677833557,
+      -0.08715580403804779,
+      -0.9361168146133423
+     ],
+     "arriba": [
+      -0.02980906143784523,
+      0.9961947202682495,
+      -0.08189965784549713
+     ]
+    },
+    "ojo_izquierdo": [
+     0.3384324312210083,
+     0.2011992484331131,
+     0.9363270401954651
+    ],
+    "ojo_derecho": [
+     0.38978254795074463,
+     0.2011992484331131,
+     0.9176371693611145
+    ]
+   },
+   "metricas_blender": {
+    "px_validos": 313451,
+    "p0_5": 0.08928571428571429,
+    "p50": 0.6919642857142857,
+    "p99_5": 1.6473214285714286,
+    "fraccion_sobre_2_5_pct": 0.0,
+    "fraccion_negativa_pct": 0.0
+   },
+   "copia_visor": {
+    "archivo": "modelos/lincoln_mascara.glb",
+    "bytes": 1864532,
+    "sha256": "dc9dd6e1ace7a87f6196eb7972a230299b7a149a95e18eb9950d9bd6bf8f0ab2",
+    "triangulos": 99944,
+    "derivada_de": {
+     "archivo": "trabajo/lincoln/lincoln_normalizado.glb",
+     "sha256": "96f3f8a4e05064ef9fc4d05c749e2a4ff32d990e0ec5b5815624a9bb4b06f035",
+     "bytes": 11874772,
+     "descripcion": "GLB normalizado exportado por escena.py (rotación de presentación, centrado en XY, base en z=0, escala de trabajo); mismo marco que las cámaras"
+    },
+    "reduccion": {
+     "pasos": [
+      "dedup",
+      "weld",
+      "sin simplificar (ya bajo el tope)",
+      "textureCompress(webp, máx 2048px, calidad 85)",
+      "prune",
+      "meshopt(level=medium, incluye cuantización KHR_mesh_quantization)"
+     ],
+     "max_triangulos": 150000,
+     "max_textura_px": 2048,
+     "triangulos_entrada": 99944,
+     "sin_normales": false
+    },
+    "cambio_declarado": "copia reducida (malla simplificada, texturas WebP ≤ 2048 px, compresión meshopt) del modelo original"
+   },
+   "entregas_drive": {
+    "objeto": "lincoln_mascara",
+    "carpeta": "1VYzdXYKkIZDmMhxqXo0h7zmwbJG9sTAT",
+    "cruzado_png": "1uSyZyMNvBEyoJUoSGtCva6Dg7uRs05DS",
+    "cruzado_pdf": "1GyxKfS66pypbgclEtQEne16dMgqDk7ES"
+   }
+  },
+  {
+   "id": "observatorio_chandra",
+   "titulo": "Observatorio de rayos X Chandra",
+   "objeto": "Telescopio espacial · modelo 3D digital",
+   "autor": "NASA/CXC/SAO/A. Jubett et al.; NGST; J. Doroshenko",
+   "credito": null,
+   "generado_por_ia": false,
+   "licencia": {
+    "nombre": "CC0 1.0",
+    "texto": "CC0 1.0 (Smithsonian Open Access)",
+    "urls": [
+     "https://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "verificacion": "API oficial Smithsonian Open Access (EDAN): content.descriptiveNonRepeating.metadata_usage.access = «CC0» y online_media.media[3d_voyager].usage.access = «CC0» para el paquete 3D 571330ee-71f5-4f81-b09e-ebb1ff0236d0; registro completo guardado en fuentes/cache/con-1620124231687-1620137436899-0_registro.json (el registro no tiene ARK ni record_link: es un modelo digital, no un objeto de colección)",
+    "api": "https://api.si.edu/openaccess/api/v1.0/content/con-1620124231687-1620137436899-0",
+    "consultado": "2026-12-06",
+    "atribucion_requerida": false,
+    "nota": "las páginas web si.edu bloquean la descarga automática; la verificación se hizo por la API"
+   },
+   "atribucion": {
+    "texto": "Chandra X-ray Observatory. Crédito declarado: NASA/CXC/SAO/A. Jubett et al.; NGST; J. Doroshenko. Smithsonian Astrophysical Observatory / Smithsonian Open Access, CC0 1.0. https://3d-api.si.edu/voyager/3d_package:571330ee-71f5-4f81-b09e-ebb1ff0236d0 — Copia reducida.",
+    "nota": null,
+    "avisos_marca": [
+     "El CC0 cubre solo el copyright del modelo digital y no autoriza a usar sus logos ni marcas."
+    ]
+   },
+   "fuente": {
+    "proveedor": "Smithsonian Open Access",
+    "pagina": "https://3d-api.si.edu/voyager/3d_package:571330ee-71f5-4f81-b09e-ebb1ff0236d0",
+    "url_original": "https://3d-api.si.edu/content/document/3d_package:571330ee-71f5-4f81-b09e-ebb1ff0236d0/resources/chandra-150k-std.glb",
+    "archivo": "chandra-150k-std.glb",
+    "bytes": 5131388,
+    "sha256": "aeb5cc0af83909ee3ed0a9d2df9821f0356ea1af7a6151322f575bb973abcfb0",
+    "sha1": null,
+    "sha256_biblioteca": null,
+    "fecha_descarga": "2026-12-06T00:24-03:00",
+    "fecha_descarga_nota": "mtime del archivo original en la computadora en la nube"
+   },
+   "tarjeta": {
+    "titulo": "Observatorio de rayos X Chandra",
+    "campos": [
+     [
+      "OBJETO",
+      "Telescopio espacial · modelo 3D digital"
+     ],
+     [
+      "AUTOR",
+      "NASA/CXC/SAO/A. Jubett et al.; NGST; J. Doroshenko"
+     ],
+     [
+      "LICENCIA",
+      "CC0 1.0 · Smithsonian Open Access"
+     ],
+     [
+      "VISTA",
+      "Azim. 30° · elev. 45° · 85 mm · base = 4,7 % de la dist."
+     ],
+     [
+      "LUZ",
+      "Clave arriba-izq. (1,0) + relleno der. (0,35)"
+     ]
+    ]
+   },
+   "vista": {
+    "azimut_grados": 30,
+    "elevacion_grados": 45,
+    "distancia_camara": 85.6008,
+    "mira_a": "centro del objeto en XY y a 45 % de su altura",
+    "llenado": 0.9,
+    "convencion": "azimut 0° = cámara de frente al objeto (a −Y); positivo = cámara desplazada hacia la derecha del objeto (+X); elevación sobre el horizonte; objeto con base en z=0",
+    "unidades_reales": false
+   },
+   "luz": {
+    "esquema": "dos luces de área suaves (clave + relleno) más ambiente uniforme; piso que solo recibe sombra",
+    "luces": [
+     {
+      "nombre": "clave",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       -0.9,
+       -1.1,
+       2.3
+      ],
+      "potencia_W_por_m2_de_tamano": 91.0,
+      "lado_en_tamanos_de_objeto": 2.0,
+      "azimut_grados": -39.3,
+      "elevacion_grados": 58.3,
+      "potencia_W": 134700.0,
+      "lado_m": 76.96,
+      "distancia_m": 104.0,
+      "rol": "principal",
+      "intensidad_relativa_a_la_clave": 1.0
+     },
+     {
+      "nombre": "relleno",
+      "tipo": "area (rectangular, suave)",
+      "posicion_en_tamanos_de_objeto": [
+       1.3,
+       -0.6,
+       0.7
+      ],
+      "potencia_W_por_m2_de_tamano": 31.499999999999996,
+      "lado_en_tamanos_de_objeto": 1.8,
+      "azimut_grados": 65.2,
+      "elevacion_grados": 26.1,
+      "potencia_W": 46640.0,
+      "lado_m": 69.26,
+      "distancia_m": 61.33,
+      "rol": "relleno",
+      "intensidad_relativa_a_la_clave": 0.346
+     }
+    ],
+    "ambiente": {
+     "tipo": "color blanco uniforme",
+     "intensidad": 0.122,
+     "intensidad_relativa_a_la_clave": "ambiente 0,35·factor frente a luces con factor 0.35 (ver potencias)"
+    },
+    "contraluz": "sin contraluz",
+    "factor_global": 0.35,
+    "tone_mapping": "AgX"
+   },
+   "camara_blender": {
+    "motor": "Blender 4.2.23 LTS, Cycles",
+    "metodo": "cámaras paralelas off-axis (shift de lente), sin toe-in",
+    "lente_mm": 85,
+    "sensor_mm": 36.0,
+    "ajuste_sensor": "HORIZONTAL",
+    "fov_horizontal_grados": 23.913,
+    "resolucion_por_vista_px": [
+     1400,
+     1000
+    ],
+    "disparidad_max_fraccion_ancho": 0.024,
+    "margen_ventana": 0.004,
+    "base": 3.597983833148605,
+    "convergencia": 76.46924134929863,
+    "distancia": 85.60079489122121,
+    "z_cercano": 76.7763467362436,
+    "z_lejano": 97.54154532199384,
+    "shift_x": 0.05554677577642291,
+    "disparidad_teorica_pct": [
+     0.04444789118641422,
+     2.4000076931497625
+    ],
+    "clip_start": 0.7695752382278442,
+    "clip_end": 1923.9381103515625,
+    "marco": "glTF (Y arriba, mismas unidades que el GLB del catálogo); Blender (x,y,z) = glTF (x,−z,y)",
+    "centro": {
+     "posicion": [
+      27.139307022094727,
+      65.76717376708984,
+      52.39872360229492
+     ],
+     "adelante": [
+      -0.3535533845424652,
+      -0.7071067690849304,
+      -0.6123724579811096
+     ],
+     "arriba": [
+      -0.35355332493782043,
+      0.7071067690849304,
+      -0.6123724579811096
+     ]
+    },
+    "ojo_izquierdo": [
+     25.581335067749023,
+     65.76717376708984,
+     53.2982177734375
+    ],
+    "ojo_derecho": [
+     28.69727897644043,
+     65.76717376708984,
+     51.499229431152344
+    ]
+   },
+   "metricas_blender": {
+    "px_validos": 114260,
+    "p0_5": 0.29464285714285715,
+    "p50": 1.0625,
+    "p99_5": 2.2901785714285716,
+    "fraccion_sobre_2_5_pct": 0.0,
+    "fraccion_negativa_pct": 0.0
+   },
+   "copia_visor": {
+    "archivo": "modelos/observatorio_chandra.glb",
+    "bytes": 1788068,
+    "sha256": "e069e9068d260d83e005e45b7ad10aa9b2279424d1389013b8cb4e6cc1339247",
+    "triangulos": 130629,
+    "derivada_de": {
+     "archivo": "trabajo/chandra/chandra_normalizado.glb",
+     "sha256": "eff2486f2023f0e0616bc78dcbd564c00a80a5acc48fb4f5154fe4e3d8cca82d",
+     "bytes": 8285696,
+     "descripcion": "GLB normalizado exportado por escena.py (rotación de presentación, centrado en XY, base en z=0, escala de trabajo); mismo marco que las cámaras"
+    },
+    "reduccion": {
+     "pasos": [
+      "dedup",
+      "weld",
+      "sin simplificar (ya bajo el tope)",
+      "sin texturas",
+      "prune",
+      "meshopt(level=medium, incluye cuantización KHR_mesh_quantization)"
+     ],
+     "max_triangulos": 150000,
+     "max_textura_px": 2048,
+     "triangulos_entrada": 130629,
+     "sin_normales": false
+    },
+    "cambio_declarado": "copia reducida (malla simplificada, texturas WebP ≤ 2048 px, compresión meshopt) del modelo original"
+   },
+   "entregas_drive": {
+    "objeto": "observatorio_chandra",
+    "carpeta": "1fZonIq8kb4kgKwYAlD2zNbvD0p8sdJJ-",
+    "cruzado_png": "1OVWxHzao8BkM159YvJPK2CwoRKKg1_dg",
+    "cruzado_pdf": "1GRE33kCvAG0A4OEL_pn48-sejWliWabm"
+   }
+  },
+  {
+   "id": "aconcagua_andes_centrales",
+   "titulo": "Aconcagua y Andes centrales · relieve NASADEM (exageración vertical 1,5×)",
+   "objeto": "Relieve digital · 112,6 × 77,6 km · cotas 784–6937 m · exageración vertical 1,5×",
+   "autor": "NASA JPL (NASADEM, a partir de la misión SRTM)",
+   "credito": "NASA JPL (2020). NASADEM Merged DEM Global 1 arc second V001 [Data set]. NASA EOSDIS Land Processes DAAC. Accessed 2026-12-06 from https://doi.org/10.5067/MEaSUREs/NASADEM/NASADEM_HGT.001",
+   "generado_por_ia": false,
+   "licencia": {
+    "nombre": "CC0 1.0",
+    "texto": "CC0 1.0 (política de uso de datos de NASA Earthdata)",
+    "urls": [
+     "https://www.earthdata.nasa.gov/earth-observation-data/data-use-policy"
+    ],
+    "verificacion": "Página oficial del producto (earthdata.nasa.gov, vía https://doi.org/10.5067/MEASURES/NASADEM/NASADEM_HGT.001, leída el 2026-12-06): «This dataset is openly shared, without restriction, in accordance with the EOSDIS Data Use and Citation Guidance». Política «Data Use and Citation Guidance» de NASA Earthdata (leída el 2026-12-06): salvo que el contenido lleve una restricción o licencia propia, los datos de misiones lideradas por la NASA se licencian como Creative Commons Zero (CC0), se pide reconocer a la NASA como fuente y se pide citar el conjunto de datos; el registro CMR del producto (NASADEM_HGT 001, LPCLOUD) declara esa política como «Data Use Policy» y no agrega otra restricción. DOI https://doi.org/10.5067/MEASURES/NASADEM/NASADEM_HGT.001",
+    "api": "https://cmr.earthdata.nasa.gov/search/collections.umm_json?short_name=NASADEM_HGT&version=001",
+    "consultado": "2026-12-06",
+    "atribucion_requerida": false,
+    "nota": "La NASA pide reconocerla como fuente y citar el conjunto de datos; no avala esta obra derivada."
+   },
+   "atribucion": {
+    "texto": "NASA JPL (2020). NASADEM Merged DEM Global 1 arc second V001 [Data set]. NASA EOSDIS Land Processes DAAC. Accessed 2026-12-06 from https://doi.org/10.5067/MEaSUREs/NASADEM/NASADEM_HGT.001. Obra derivada: recorte de las teselas s33w071 y s33w070 (lon 70,60° a 69,40° O, lat 33,00° a 32,30° S), malla reducida y textura hipsométrica con sombreado; exageración vertical 1,5×. Esta obra no está avalada por la NASA.",
+    "nota": "Exageración vertical 1,5× (las alturas se ven un 50 % mayores que las reales respecto de las distancias horizontales). Cota máxima del recorte en NASADEM: 6937 m, en 32,6533° S, 70,0114° O (cerro Aconcagua). Zócalo cortado 300 m bajo la cota mínima.",
+    "avisos_marca": [
+     "Sin logos ni marcas de la NASA; la NASA no respalda esta obra."
+    ]
+   },
+   "fuente": {
+    "proveedor": "NASA Earthdata (LP DAAC, NASADEM)",
+    "pagina": "https://www.earthdata.nasa.gov/data/catalog/lpcloud-nasadem-hgt-001",
+    "url_original": "https://nasademeuwest.blob.core.windows.net/nasadem-cog/v001/NASADEM_HGT_s33w070.tif",
+    "archivo": "NASADEM_HGT_s33w070.tif + NASADEM_HGT_s33w071.tif",
+    "bytes": 43464381,
+    "sha256": "866048eb628c6df432e7b6aaf4e0ae6f45a70bbeb7fafd3393fcedab5b37670d",
+    "sha1": null,
+    "sha256_biblioteca": null,
+    "fecha_descarga": "2026-12-06T21:09-03:00",
+    "fecha_descarga_nota": "mtime de los archivos en la computadora en la nube. Bajadas del espejo público de Microsoft Planetary Computer (colección nasadem, mismo producto NASADEM_HGT v001); el sitio oficial de descarga exige iniciar sesión en Earthdata. sha256 = de las dos teselas concatenadas en orden de nombre (s33w070, s33w071)",
+    "archivos": [
+     {
+      "archivo": "NASADEM_HGT_s33w070.tif",
+      "bytes": 21400055,
+      "sha256": "47a0856dbb3fe3c3b96388373a58b204beabbe8b698a6141b2c1b3dad60624b8",
+      "url": "https://nasademeuwest.blob.core.windows.net/nasadem-cog/v001/NASADEM_HGT_s33w070.tif"
+     },
+     {
+      "archivo": "NASADEM_HGT_s33w071.tif",
+      "bytes": 22064326,
+      "sha256": "e63a101b7bfcc2fff565fa6941ef59e10e8e8b14943b3cc8cedecb4ff991cbf0",
+      "url": "https://nasademeuwest.blob.core.windows.net/nasadem-cog/v001/NASADEM_HGT_s33w071.tif"
+     }
+    ]
+   },
+   "tarjeta": {
+    "titulo": "Aconcagua y Andes centrales · relieve NASADEM",
+    "campos": [
+     [
+      "OBJETO",
+      "Relieve · 113 × 78 km · exageración vertical 1,5×"
+     ],
+     [
+      "FUENTE",
+      "NASADEM (NASA JPL) · teselas s33w071 y s33w070"
+     ],
+     [
+      "LICENCIA",
+      "CC0 1.0 · NASA Earthdata"
+     ]
+    ]
+   },
+   "vista": {
+    "azimut_grados": -8,
+    "elevacion_grados": 28,
+    "distancia_camara": 364.405543,
+    "mira_a": "centro del recorte, a 30 % de su altura",
+    "llenado": 0.86,
+    "convencion": "azimut 0° = cámara de frente a la pieza (a +Z en glTF); positivo = cámara desplazada hacia la derecha (+X); elevación sobre el horizonte; Y arriba, base en y=0",
+    "unidades_reales": true
+   },
+   "luz": {
+    "esquema": "Pieza sin render de Blender: la luz es la del visor; el sombreado del relieve (acimut 315°, altura 40°) está horneado en la textura.",
+    "luces": [
+     {
+      "nombre": "hemisferio"
+     },
+     {
+      "nombre": "clave"
+     },
+     {
+      "nombre": "relleno"
+     }
+    ],
+    "visor": {
+     "entorno": null,
+     "hemisferio": 1.0,
+     "clave": 1.6,
+     "relleno": 0.5,
+     "descripcion": "Luz del visor atenuada, porque el sombreado del relieve (acimut 315°, altura 40°) ya está en la textura hipsométrica"
+    }
+   },
+   "camara_blender": {
+    "motor": "cálculo equivalente de F0/F1 (sin render de Blender): mismas fórmulas de cámara y disparidad",
+    "metodo": "cámaras paralelas off-axis (shift de lente), sin toe-in",
+    "lente_mm": 85,
+    "sensor_mm": 36,
+    "ajuste_sensor": "HORIZONTAL",
+    "fov_horizontal_grados": 23.913,
+    "resolucion_por_vista_px": [
+     1400,
+     1000
+    ],
+    "disparidad_max_fraccion_ancho": 0.024,
+    "margen_ventana": 0.004,
+    "base": 15.999944487931288,
+    "convergencia": 323.14670123111387,
+    "distancia": 364.40554325474835,
+    "z_cercano": 324.44447914770467,
+    "z_lejano": 406.6241665703682,
+    "shift_x": 0.05845278098722884,
+    "disparidad_teorica_pct": 2.4,
+    "clip_start": 162.22223957385233,
+    "clip_end": 955.0110510669285,
+    "marco": "glTF (Y arriba, mismas unidades que el GLB del catálogo); frente de la pieza = +Z",
+    "centro": {
+     "posicion": [
+      -44.77908402305539,
+      173.9826820833902,
+      318.6197386537468
+     ],
+     "adelante": [
+      0.1228825544834022,
+      -0.4694715627858908,
+      -0.8743548075804279
+     ],
+     "arriba": [
+      0.06533781320548047,
+      0.882947592858927,
+      -0.46490269780907095
+     ]
+    },
+    "ojo_izquierdo": [
+     -52.701201087073414,
+     173.9826820833902,
+     317.5063577089597
+    ],
+    "ojo_derecho": [
+     -36.856966959037365,
+     173.9826820833902,
+     319.73311959853396
+    ]
+   },
+   "metricas_blender": null,
+   "copia_visor": {
+    "archivo": "modelos/aconcagua_andes_centrales.glb",
+    "bytes": 1357660,
+    "sha256": "f9bc73ee0b805779c5102eccc92ab7cd100487ee5719b117f19377913299c891",
+    "triangulos": 114184,
+    "licencia_declarada": "CC0 1.0",
+    "derivada_de": {
+     "archivo": "aconcagua_crudo.glb",
+     "sha256": "4c2c27d7e510ed5f7427bea8281fd39c953a8b23f05044f215d7bdb21a28aa8d",
+     "bytes": 7930672,
+     "descripcion": "malla regular de 56602 vértices (paso ≈ 365 m, media 3×3 antes de muestrear, la grilla pasa por la cota máxima), zócalo y textura PNG generados por herramientas/terreno_nasadem.py a partir de las dos teselas NASADEM"
+    },
+    "reduccion": {
+     "pasos": [
+      "dedup",
+      "weld",
+      "sin simplificar (ya bajo el tope)",
+      "textureCompress(webp, máx 2048px, calidad 85)",
+      "prune",
+      "meshopt(level=medium, incluye cuantización KHR_mesh_quantization)"
+     ],
+     "max_triangulos": 130000,
+     "max_textura_px": 2048,
+     "triangulos_entrada": 114184,
+     "sin_normales": false,
+     "malla_generada": {
+      "recorte": {
+       "lon": [
+        -70.6,
+        -69.4
+       ],
+       "lat": [
+        -33.0,
+        -32.3
+       ],
+       "filas": 2521,
+       "columnas": 4321,
+       "ancho_km": 112.58467366768771,
+       "alto_km": 77.62931375832159,
+       "centro_lat": -32.65
+      },
+      "malla": {
+       "paso_pixeles": 14,
+       "paso_aprox_m": 364.85773872510464,
+       "vertices_grilla": 56602,
+       "triangulos_grilla": 112220,
+       "triangulos_zocalo": 1964,
+       "suavizado": "media 3×3 antes de muestrear"
+      },
+      "exageracion_vertical": 1.5,
+      "zocalo_bajo_cota_minima_m": 300.0,
+      "cota_minima_m": 784.0,
+      "cota_maxima_m": 6937.0,
+      "cota_maxima_en": {
+       "lat": -32.653333333333336,
+       "lon": -70.01138888888889
+      },
+      "textura_px": [
+       2048,
+       1195
+      ],
+      "sombreado": "acimut 315°, altura 40°, calculado sobre la elevación ya exagerada",
+      "tinte": "hipsométrico por tramos de cota (verde bajo → ocre → pardo → gris → blanco sobre 5800 m)",
+      "unidad_malla": "km (Y = elevación sobre la base × exageración)"
+     }
+    },
+    "cambio_declarado": "obra derivada: recorte de NASADEM convertido en malla liviana, exageración vertical 1,5×, textura hipsométrica con sombreado; texturas WebP ≤ 2048 px, compresión meshopt"
+   },
+   "entregas_drive": {
+    "carpeta": null,
+    "cruzado_png": null,
+    "cruzado_pdf": null,
+    "ficha": null
+   }
+  },
+  {
+   "id": "colgante_insecto_oro_cleveland",
+   "titulo": "Colgante-campana de oro en forma de insecto · Coclé (Panamá), 400–1100",
+   "objeto": "Oro fundido · 2,2 × 2,4 × 1,1 cm (medidas del museo)",
+   "autor": "Cultura Coclé, región ístmica (Panamá), siglos V–XII · autor individual no registrado",
+   "credito": "The Cleveland Museum of Art, Severance and Greta Millikin Purchase Fund, 2015.12",
+   "generado_por_ia": false,
+   "licencia": {
+    "nombre": "CC0 1.0",
+    "texto": "CC0 1.0 (Cleveland Museum of Art Open Access)",
+    "urls": [
+     "https://creativecommons.org/publicdomain/zero/1.0/"
+    ],
+    "verificacion": "API Open Access del museo, registro 2015.12 (id 172482): share_license_status = CC0; models.mobile.url = https://3d.clevelandart.org/2015.12/mobile/2015.12.glb (descarga habilitada, HTTP 200 comprobado); la ficha https://clevelandart.org/art/2015.12 ofrece el botón «Download» y el 3D del objeto",
+    "api": "https://openaccess-api.clevelandart.org/api/artworks/?accession_number=2015.12",
+    "consultado": "2026-12-06",
+    "atribucion_requerida": false,
+    "nota": null
+   },
+   "atribucion": {
+    "texto": "Colgante-campana en forma de insecto (Insect Bell Pendant), 400–1100, región ístmica (Panamá), Coclé. The Cleveland Museum of Art, Severance and Greta Millikin Purchase Fund, n.º 2015.12. Modelo 3D y datos: Cleveland Museum of Art Open Access, CC0 1.0. https://clevelandart.org/art/2015.12 — Copia reducida.",
+    "nota": "No figura el autor del escaneo 3D.",
+    "avisos_marca": [
+     "El CC0 cubre solo el copyright del modelo digital y no autoriza a usar el nombre ni los logos del museo."
+    ]
+   },
+   "fuente": {
+    "proveedor": "Cleveland Museum of Art Open Access",
+    "pagina": "https://clevelandart.org/art/2015.12",
+    "url_original": "https://3d.clevelandart.org/2015.12/mobile/2015.12.glb",
+    "archivo": "2015.12.glb",
+    "bytes": 10399872,
+    "sha256": "2b81d456c9cc744038d9d7a9c6a5df02ce173b351c95832322a7c9dd3e48a5f1",
+    "sha256_biblioteca": "2b81d456c9cc744038d9d7a9c6a5df02ce173b351c95832322a7c9dd3e48a5f1",
+    "sha1": null,
+    "fecha_descarga": "2026-12-06T20:59-03:00",
+    "fecha_descarga_nota": "mtime del archivo original en la computadora en la nube; el sha256 coincide con el que informa la API del museo"
+   },
+   "tarjeta": {
+    "titulo": "Colgante de oro en forma de insecto · Coclé (Panamá)",
+    "campos": [
+     [
+      "OBJETO",
+      "Oro fundido · 2,2 × 2,4 × 1,1 cm"
+     ],
+     [
+      "FUENTE",
+      "Cleveland Museum of Art 2015.12 · escaneo 3D"
+     ],
+     [
+      "LICENCIA",
+      "CC0 1.0 · Cleveland Open Access"
+     ]
+    ]
+   },
+   "vista": {
+    "azimut_grados": 18,
+    "elevacion_grados": 10,
+    "distancia_camara": 0.133558,
+    "mira_a": "centro del objeto en X y Z, a 50 % de su altura",
+    "llenado": 0.6,
+    "convencion": "azimut 0° = cámara de frente a la pieza (a +Z en glTF); positivo = cámara desplazada hacia la derecha (+X); elevación sobre el horizonte; Y arriba, base en y=0",
+    "unidades_reales": true
+   },
+   "luz": {
+    "esquema": "Pieza sin render de Blender: la luz es la del visor (entorno de estudio + luz clave suave).",
+    "luces": [
+     {
+      "nombre": "entorno de estudio"
+     },
+     {
+      "nombre": "clave"
+     },
+     {
+      "nombre": "relleno"
+     }
+    ],
+    "visor": {
+     "entorno": "estudio",
+     "intensidad_entorno": 1.3,
+     "hemisferio": 0.1,
+     "clave": 0.9,
+     "relleno": 0.2,
+     "metal": true,
+     "rugosidad_factor": 0.55,
+     "color_factor": 1.0,
+     "color_tinte": [
+      1.0,
+      0.82,
+      0.5
+     ],
+     "descripcion": "Entorno de estudio que hace brillar el oro por reflexión, más una clave suave; el visor muestra el material como metal con el color de la textura base del museo (el GLB lo trae como dieléctrico con especular)"
+    }
+   },
+   "camara_blender": {
+    "motor": "cálculo equivalente de F0/F1 (sin render de Blender): mismas fórmulas de cámara y disparidad",
+    "metodo": "cámaras paralelas off-axis (shift de lente), sin toe-in",
+    "lente_mm": 85,
+    "sensor_mm": 36,
+    "ajuste_sensor": "HORIZONTAL",
+    "fov_horizontal_grados": 23.913,
+    "resolucion_por_vista_px": [
+     1400,
+     1000
+    ],
+    "disparidad_max_fraccion_ancho": 0.024,
+    "margen_ventana": 0.004,
+    "base": 0.015076811582873086,
+    "convergencia": 0.12672363609998166,
+    "distancia": 0.13355819912055072,
+    "z_cercano": 0.12723256636544344,
+    "z_lejano": 0.1385618626791909,
+    "shift_x": 0.14045535799006123,
+    "disparidad_teorica_pct": 2.4,
+    "clip_start": 0.06361628318272172,
+    "clip_end": 0.27983728499394556,
+    "marco": "glTF (Y arriba, mismas unidades que el GLB del catálogo); frente de la pieza = +Z",
+    "centro": {
+     "posicion": [
+      0.04064474259712152,
+      0.03545497957636706,
+      0.12509165516388668
+     ],
+     "adelante": [
+      -0.3043223318729781,
+      -0.17364817766693033,
+      -0.9366078308002486
+     ],
+     "arriba": [
+      -0.05366023794132167,
+      0.9848077530122079,
+      -0.16514923091291264
+     ]
+    },
+    "ojo_izquierdo": [
+     0.03347529264669868,
+     0.03545497957636706,
+     0.12742115066393508
+    ],
+    "ojo_derecho": [
+     0.04781419254754437,
+     0.03545497957636706,
+     0.12276215966383826
+    ]
+   },
+   "metricas_blender": null,
+   "copia_visor": {
+    "archivo": "modelos/colgante_insecto_oro_cleveland.glb",
+    "bytes": 3031860,
+    "sha256": "51535f0d5c6b0d10912c9c5533028e7e6718a57234d0e77b0868ec5fc2efbe80",
+    "triangulos": 90000,
+    "licencia_declarada": "CC0 1.0",
+    "derivada_de": {
+     "archivo": "2015.12.glb",
+     "sha256": "2b81d456c9cc744038d9d7a9c6a5df02ce173b351c95832322a7c9dd3e48a5f1",
+     "bytes": 10399872,
+     "descripcion": "GLB «mobile» del museo, comprimido con Draco, 250 988 triángulos y texturas de 4096 px"
+    },
+    "reduccion": {
+     "pasos": [
+      "dedup",
+      "weld",
+      "simplify(meshopt, ratio=0.3586, error máx=0.002)",
+      "textureCompress(webp, máx 2048px, calidad 85)",
+      "center(pivot=below)",
+      "prune",
+      "meshopt(level=medium, incluye cuantización KHR_mesh_quantization)"
+     ],
+     "max_triangulos": 90000,
+     "max_textura_px": 2048,
+     "triangulos_entrada": 250988,
+     "sin_normales": false
+    },
+    "cambio_declarado": "copia reducida (malla simplificada a 90 000 triángulos, texturas WebP ≤ 2048 px, compresión meshopt, centrada con la base en y=0) del modelo original"
+   },
+   "entregas_drive": {
+    "carpeta": null,
+    "cruzado_png": null,
+    "cruzado_pdf": null,
+    "ficha": null
+   }
+  }
+ ]
+}

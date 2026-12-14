@@ -1,0 +1,22 @@
+[
+  {
+    "registro": "con-1620124231687-1620137436899-0",
+    "titulo": "Chandra X-ray Observatory",
+    "unidad": "SAO",
+    "licencia": "CC0",
+    "licencia_medio_3d": "CC0",
+    "voyager": "https://3d-api.si.edu/voyager/3d_package:571330ee-71f5-4f81-b09e-ebb1ff0236d0",
+    "verificado": "2026-12-06",
+    "fuente": "https://api.si.edu/openaccess/api/v1.0/content/con-1620124231687-1620137436899-0"
+  },
+  {
+    "registro": "ocd-1713373904763-1713473675619-0",
+    "titulo": "Vela Pulsar",
+    "unidad": "SAO",
+    "licencia": "CC0",
+    "licencia_medio_3d": "CC0",
+    "voyager": "https://3d-api.si.edu/voyager/3d_package:414a42d3-7445-46c8-a57d-9418738ea167",
+    "verificado": "2026-12-06",
+    "fuente": "https://api.si.edu/openaccess/api/v1.0/content/ocd-1713373904763-1713473675619-0"
+  }
+]
