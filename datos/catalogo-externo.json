@@ -121,8 +121,8 @@
       "autor": "Thomas Flynn",
       "url": "https://sketchfab.com/3d-models/otumpa-mass-meteoric-iron-e3ea53e6fdf24dd6b886f45e3669cb27",
       "nota": {
-        "es": "Modelo 3D en Sketchfab de Thomas Flynn, capturado en el Natural History Museum de Londres según la descripción del autor. Por ahora se abre en Sketchfab: traerlo al Visor 3D queda para la fase de objetos.",
-        "en": "3D model on Sketchfab by Thomas Flynn, captured at the Natural History Museum, London, according to the author's description. For now it opens on Sketchfab; bringing it into the 3D Viewer belongs to the objects phase."
+        "es": "Modelo 3D en Sketchfab de Thomas Flynn, capturado en el Natural History Museum de Londres según la descripción del autor. Se abre en Sketchfab.",
+        "en": "3D model on Sketchfab by Thomas Flynn, captured at the Natural History Museum, London, according to the author's description. It opens on Sketchfab."
       },
       "licencia": {
         "spdx": "CC-BY-4.0",
@@ -136,7 +136,8 @@
       "enlaces": [
         "campo-del-cielo"
       ],
-      "verificado": "2026-12-14"
+      "verificado": "2026-12-14",
+      "fuente": "sketchfab"
     },
     {
       "id": "marte-crater-victoria",
@@ -161,6 +162,262 @@
       },
       "fuente": "terrarium",
       "verificado": "2026-12-14"
+    },
+    {
+      "id": "asteroide-101955-bennu",
+      "subcategoria": "asteroides",
+      "destino": "objeto",
+      "modo": "modelo",
+      "fuente": "nasa-3d-resources",
+      "titulo": {
+        "es": "Asteroide 101955 Bennu",
+        "en": "Asteroid 101955 Bennu"
+      },
+      "modelo": {
+        "formato": "stl",
+        "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Asteroid%20101955%20Bennu/Asteroid%20101955%20Bennu.stl",
+        "bytes": 2457684,
+        "orientacion": "z_arriba"
+      },
+      "pagina": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Asteroid%20101955%20Bennu",
+      "nota": {
+        "es": "Modelo para impresión 3D publicado por la NASA en NASA 3D Resources; se descarga de GitHub al pedirlo.",
+        "en": "3D printing model published by NASA in NASA 3D Resources; downloaded from GitHub on request."
+      },
+      "licencia": {
+        "spdx": "LicenseRef-NASA-sin-copyright",
+        "texto": {
+          "es": "Sin copyright (NASA 3D Resources)",
+          "en": "No copyright (NASA 3D Resources)"
+        },
+        "url": "https://github.com/nasa/NASA-3D-Resources#readme",
+        "verificada": true
+      },
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "asteroide-4179-toutatis",
+      "subcategoria": "asteroides",
+      "destino": "objeto",
+      "modo": "modelo",
+      "fuente": "nasa-3d-resources",
+      "titulo": {
+        "es": "Asteroide 4179 Toutatis",
+        "en": "Asteroid 4179 Toutatis"
+      },
+      "modelo": {
+        "formato": "stl",
+        "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Asteroid%204179%20Toutatis/Asteroid%204179%20Toutatis.stl",
+        "bytes": 639884,
+        "orientacion": "z_arriba"
+      },
+      "pagina": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Asteroid%204179%20Toutatis",
+      "nota": {
+        "es": "Modelo para impresión 3D publicado por la NASA en NASA 3D Resources; se descarga de GitHub al pedirlo.",
+        "en": "3D printing model published by NASA in NASA 3D Resources; downloaded from GitHub on request."
+      },
+      "licencia": {
+        "spdx": "LicenseRef-NASA-sin-copyright",
+        "texto": {
+          "es": "Sin copyright (NASA 3D Resources)",
+          "en": "No copyright (NASA 3D Resources)"
+        },
+        "url": "https://github.com/nasa/NASA-3D-Resources#readme",
+        "verificada": true
+      },
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "asteroide-216-kleopatra",
+      "subcategoria": "asteroides",
+      "destino": "objeto",
+      "modo": "modelo",
+      "fuente": "nasa-3d-resources",
+      "titulo": {
+        "es": "Asteroide 216 Kleopatra",
+        "en": "Asteroid 216 Kleopatra"
+      },
+      "modelo": {
+        "formato": "stl",
+        "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Asteroid%20216%20Kleopatra/Asteroid%20216%20Kleopatra.stl",
+        "bytes": 204684,
+        "orientacion": "z_arriba"
+      },
+      "pagina": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Asteroid%20216%20Kleopatra",
+      "nota": {
+        "es": "Modelo para impresión 3D publicado por la NASA en NASA 3D Resources; se descarga de GitHub al pedirlo.",
+        "en": "3D printing model published by NASA in NASA 3D Resources; downloaded from GitHub on request."
+      },
+      "licencia": {
+        "spdx": "LicenseRef-NASA-sin-copyright",
+        "texto": {
+          "es": "Sin copyright (NASA 3D Resources)",
+          "en": "No copyright (NASA 3D Resources)"
+        },
+        "url": "https://github.com/nasa/NASA-3D-Resources#readme",
+        "verificada": true
+      },
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "asteroide-1620-geographos",
+      "subcategoria": "asteroides",
+      "destino": "objeto",
+      "modo": "modelo",
+      "fuente": "nasa-3d-resources",
+      "titulo": {
+        "es": "Asteroide 1620 Geographos",
+        "en": "Asteroid 1620 Geographos"
+      },
+      "modelo": {
+        "formato": "stl",
+        "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Asteroid%201620%20Geographos/Asteroid%201620%20Geographos.stl",
+        "bytes": 819084,
+        "orientacion": "z_arriba"
+      },
+      "pagina": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Asteroid%201620%20Geographos",
+      "nota": {
+        "es": "Modelo para impresión 3D publicado por la NASA en NASA 3D Resources; se descarga de GitHub al pedirlo.",
+        "en": "3D printing model published by NASA in NASA 3D Resources; downloaded from GitHub on request."
+      },
+      "licencia": {
+        "spdx": "LicenseRef-NASA-sin-copyright",
+        "texto": {
+          "es": "Sin copyright (NASA 3D Resources)",
+          "en": "No copyright (NASA 3D Resources)"
+        },
+        "url": "https://github.com/nasa/NASA-3D-Resources#readme",
+        "verificada": true
+      },
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "asteroide-6489-golevka",
+      "subcategoria": "asteroides",
+      "destino": "objeto",
+      "modo": "modelo",
+      "fuente": "nasa-3d-resources",
+      "titulo": {
+        "es": "Asteroide 6489 Golevka",
+        "en": "Asteroid 6489 Golevka"
+      },
+      "modelo": {
+        "formato": "stl",
+        "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Asteroid%206489%20Golevka/Asteroid%206489%20Golevka.stl",
+        "bytes": 204684,
+        "orientacion": "z_arriba"
+      },
+      "pagina": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Asteroid%206489%20Golevka",
+      "nota": {
+        "es": "Modelo para impresión 3D publicado por la NASA en NASA 3D Resources; se descarga de GitHub al pedirlo.",
+        "en": "3D printing model published by NASA in NASA 3D Resources; downloaded from GitHub on request."
+      },
+      "licencia": {
+        "spdx": "LicenseRef-NASA-sin-copyright",
+        "texto": {
+          "es": "Sin copyright (NASA 3D Resources)",
+          "en": "No copyright (NASA 3D Resources)"
+        },
+        "url": "https://github.com/nasa/NASA-3D-Resources#readme",
+        "verificada": true
+      },
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "asteroide-4486-mithra",
+      "subcategoria": "asteroides",
+      "destino": "objeto",
+      "modo": "modelo",
+      "fuente": "nasa-3d-resources",
+      "titulo": {
+        "es": "Asteroide 4486 Mithra",
+        "en": "Asteroid 4486 Mithra"
+      },
+      "modelo": {
+        "formato": "stl",
+        "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Asteroid%204486%20Mithra/Asteroid%204486%20Mithra.stl",
+        "bytes": 299884,
+        "orientacion": "z_arriba"
+      },
+      "pagina": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Asteroid%204486%20Mithra",
+      "nota": {
+        "es": "Modelo para impresión 3D publicado por la NASA en NASA 3D Resources; se descarga de GitHub al pedirlo.",
+        "en": "3D printing model published by NASA in NASA 3D Resources; downloaded from GitHub on request."
+      },
+      "licencia": {
+        "spdx": "LicenseRef-NASA-sin-copyright",
+        "texto": {
+          "es": "Sin copyright (NASA 3D Resources)",
+          "en": "No copyright (NASA 3D Resources)"
+        },
+        "url": "https://github.com/nasa/NASA-3D-Resources#readme",
+        "verificada": true
+      },
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "asteroide-8567-1996-hw1",
+      "subcategoria": "asteroides",
+      "destino": "objeto",
+      "modo": "modelo",
+      "fuente": "nasa-3d-resources",
+      "titulo": {
+        "es": "Asteroide 8567 (1996 HW1)",
+        "en": "Asteroid 8567 (1996 HW1)"
+      },
+      "modelo": {
+        "formato": "stl",
+        "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Printing/Asteroid%208567%201996%20HW1/Asteroid%208567%201996%20HW1.stl",
+        "bytes": 139084,
+        "orientacion": "z_arriba"
+      },
+      "pagina": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Printing/Asteroid%208567%201996%20HW1",
+      "nota": {
+        "es": "Modelo para impresión 3D publicado por la NASA en NASA 3D Resources; se descarga de GitHub al pedirlo.",
+        "en": "3D printing model published by NASA in NASA 3D Resources; downloaded from GitHub on request."
+      },
+      "licencia": {
+        "spdx": "LicenseRef-NASA-sin-copyright",
+        "texto": {
+          "es": "Sin copyright (NASA 3D Resources)",
+          "en": "No copyright (NASA 3D Resources)"
+        },
+        "url": "https://github.com/nasa/NASA-3D-Resources#readme",
+        "verificada": true
+      },
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "owens-valley",
+      "subcategoria": "meteoritos",
+      "destino": "objeto",
+      "modo": "enlace",
+      "fuente": "sketchfab",
+      "titulo": {
+        "es": "Meteorito Owens Valley (USNM 623)",
+        "en": "Owens Valley meteorite (USNM 623)"
+      },
+      "autor": "Marissa Dudek",
+      "url": "https://sketchfab.com/3d-models/none-6166cd706c3a4595a4fa7081c1d9642d",
+      "nota": {
+        "es": "Modelo 3D en Sketchfab de Marissa Dudek; según su descripción, la pieza es de la colección del Smithsonian. Su licencia no permite uso comercial: solo se enlaza a la fuente.",
+        "en": "3D model on Sketchfab by Marissa Dudek; according to her description, the specimen belongs to the Smithsonian collection. Its license does not allow commercial use: it is only linked to the source."
+      },
+      "licencia": {
+        "spdx": "CC-BY-NC-4.0",
+        "texto": {
+          "es": "CC BY-NC 4.0",
+          "en": "CC BY-NC 4.0"
+        },
+        "url": "https://creativecommons.org/licenses/by-nc/4.0/",
+        "verificada": true
+      },
+      "verificado": "2026-12-14"
     }
-  ]
+  ],
+  "licencia_textos": {
+    "es": "Textos y fichas de este catálogo: CC BY-SA 4.0. Cada fuente y cada modelo conservan su licencia.",
+    "en": "Texts and cards in this catalog: CC BY-SA 4.0. Each source and each model keeps its own license.",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+  }
 }

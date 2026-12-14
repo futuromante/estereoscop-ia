@@ -47,7 +47,8 @@ It does not work from `file://`: ES modules and `fetch` need a server.
 ## Licenses
 
 - Code: MIT ([LICENSE](LICENSE)). three.js: MIT ([vendor/three/LICENSE](vendor/three/LICENSE)).
-- Texts by Gabriel Alejandro Chapunov: CC BY 4.0 ([LICENSE-CONTENT](LICENSE-CONTENT)).
+- Texts by Gabriel Alejandro Chapunov: material published up to 13 Dec 2026, CC BY 4.0; new texts and cards, from 14 Dec 2026, CC BY-SA 4.0. Each card states its license ([LICENSE-CONTENT](LICENSE-CONTENT)).
+- Places: the local search index is derived from GeoNames (CC BY 4.0); online search uses Nominatim and, as a fallback, Photon by komoot, both with data © OpenStreetMap contributors (ODbL 1.0); elevation comes from Terrain Tiles (Terrarium) with each provider's attribution. Asteroid models come from NASA 3D Resources (no copyright, according to its README) and are downloaded on request; Sketchfab models are only linked, each with its own license.
 - Photo of the Stereo COLORIST III camera: Gabriel Chapunov, CC BY 4.0.
 - Photos in the gallery of «Visores y soportes» (`img/visores/`): each keeps its own license and author, credited in its ficha and listed in `datos/visores-galeria.json` (for example, ficha 18 is CC BY-SA 4.0 and GFDL). The diagrams in `img/visores/esquemas/` are drawings made for this project.
 - Third-party 3D objects keep their own license, shown on their card. The Chandra Observatory is CC0 1.0 (Smithsonian Open Access); CC0 does not grant use of logos or trademarks, and neither NASA nor the Smithsonian endorses this site.

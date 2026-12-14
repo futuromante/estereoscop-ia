@@ -39,8 +39,40 @@ Fotografías / Photographs:
     decide Gabriel. / Chapunov family photos are not in this repository; their
     license is pending Gabriel's decision.
 
+Textos y fichas nuevos / New texts and cards (desde el 14/12/2026 / since 14 Dec 2026):
+  ES — Los textos y las fichas que se publiquen desde el 14 de diciembre de 2026 van
+  bajo Creative Commons Atribución-CompartirIgual 4.0 Internacional (CC BY-SA 4.0):
+  https://creativecommons.org/licenses/by-sa/4.0/deed.es
+  Cada ficha nueva lo indica en su campo de licencia. Lo ya publicado bajo CC BY 4.0
+  sigue bajo CC BY 4.0.
+  EN — Texts and cards published from 14 December 2026 on are licensed under Creative
+  Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0):
+  https://creativecommons.org/licenses/by-sa/4.0/
+  Each new card states it in its license field. Material already published under
+  CC BY 4.0 remains under CC BY 4.0.
+  Por ejemplo / For example: datos/catalogo-externo.json y / and
+  datos/lugares/fichas/lugar-campo-del-cielo.json.
+
+Datos y servicios de terceros / Third-party data and services:
+  - datos/lugares/indice-geonames.json: derivado de GeoNames (cities15000 y
+    admin1CodesASCII), CC BY 4.0, https://www.geonames.org/ / derived from GeoNames,
+    CC BY 4.0.
+  - Búsqueda de lugares / Place search: Nominatim y Photon (komoot) consultan datos de
+    OpenStreetMap, © colaboradores de OpenStreetMap, ODbL 1.0,
+    https://www.openstreetmap.org/copyright. Los resultados no se guardan en este
+    repositorio. / Search results are not stored in this repository.
+  - Relieve / Elevation: Terrain Tiles (Terrarium, Tilezen) en AWS Open Data, con la
+    atribución de cada proveedor de datos:
+    https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+  - Asteroides / Asteroids: modelos de NASA 3D Resources («free and without
+    copyright», según su README), descargados de GitHub al pedirlos; no se copian
+    aquí. La NASA no respalda este sitio. / NASA does not endorse this site.
+  - Sketchfab: solo se enlazan modelos, cada uno con su licencia indicada en su ficha.
+    / Models are only linked, each with its license stated on its card.
+
 Texto legal completo / Full legal code:
 https://creativecommons.org/licenses/by/4.0/legalcode
+CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/legalcode
 
 =======================================================================
 

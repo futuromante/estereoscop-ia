@@ -9,6 +9,10 @@ function spdx(lic) {
   return texto(lic && (lic.spdx || lic.id || lic.codigo));
 }
 
+function urlSegura(valor) {
+  return /^https?:\/\//i.test(texto(valor));
+}
+
 function etiquetaCc(codigo) {
   // CC-BY-4.0 -> «CC BY 4.0»; CC-BY-SA-4.0 -> «CC BY-SA 4.0».
   // El guion se conserva entre BY y SA/NC/ND, como en el nombre oficial.
@@ -76,7 +80,18 @@ export function evaluarLicencia(lic, extra = {}) {
     return { decision: 'libre', etiqueta: 'ODbL 1.0', motivo: 'odbl' };
   }
 
-  // 7. Licencia propia con atribución obligatoria verificable.
+  // 7. NASA 3D Resources: sin copyright, siempre que haya una URL que lo respalde.
+  if (mayusculas === 'LICENSEREF-NASA-SIN-COPYRIGHT') {
+    if (!urlSegura(lic.url)) return excluido('sin url', 'lugares.estado.nasa_sin_copyright');
+    return { decision: 'libre', etiqueta: 'lugares.estado.nasa_sin_copyright', motivo: 'nasa sin copyright' };
+  }
+
+  // 8. Cada modelo trae su licencia: acá solo se puede citar la fuente.
+  if (mayusculas === 'LICENSEREF-POR-MODELO') {
+    return { decision: 'solo_fuente', etiqueta: 'lugares.estado.por_modelo', motivo: 'por modelo' };
+  }
+
+  // 9. Licencia propia con atribución obligatoria verificable.
   if (mayusculas.startsWith('LICENSEREF-ATRIBUCION-POR-PROVEEDOR')) {
     const atribucion = extra && extra.atribucion;
     if (Array.isArray(atribucion) && atribucion.length > 0) {

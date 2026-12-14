@@ -6,6 +6,7 @@ import { evaluarLicencia } from './compuerta.js';
 const REGISTRO = 'datos/lugares/fuentes.json';
 const CATALOGO = 'datos/catalogo-externo.json';
 const CLAVE_NOMINATIM = 'lugares-nominatim:';
+const CLAVE_PHOTON = 'lugares-photon:';
 let registroPromise = null;
 let catalogoPromise = null;
 let ultimoPedido = 0;
@@ -132,7 +133,7 @@ export function fichaTerrarium(fuente, { lat, lon, ladoKm, titulo } = {}) {
     },
     exageracion: { inicial: null, min: 1, max: 40, paso: 0.5 },
     atribucion: ((fuente && fuente.atribucion) || []).slice(),
-    licencia: { ficha: 'CC BY 4.0', codigo: 'MIT' },
+    licencia: { ficha: 'CC BY-SA 4.0', codigo: 'MIT' },
     rampa: 'hipsometrica'
   };
 }
@@ -171,6 +172,22 @@ function esperar(ms, senal) {
   });
 }
 
+// Tope del sitio: nunca más de un pedido por segundo entre Nominatim y Photon,
+// aunque el registro diga otra cosa. Los pedidos se encolan juntos.
+function enCola(fuente, senal, hacer) {
+  const pedido = colaPedidos.then(async () => {
+    if (senal && senal.aborted) throw new Error('La búsqueda fue cancelada.');
+    const porSegundo = Math.min(1, Math.max(0.1, Number(fuente && fuente.limite &&
+      fuente.limite.pedidos_por_segundo) || 1));
+    const falta = 1000 / porSegundo - (Date.now() - ultimoPedido);
+    if (falta > 0) await esperar(falta, senal);
+    ultimoPedido = Date.now();
+    return hacer();
+  });
+  colaPedidos = pedido.catch(() => {});
+  return pedido;
+}
+
 /**
  * Búsqueda en Nominatim. Solo se llama al enviar el formulario.
  * Un pedido por segundo para todo el sitio, con caché en sessionStorage.
@@ -184,15 +201,7 @@ export async function buscarNominatim(fuente, consulta, { idioma = 'es', senal }
   if (guardado) return guardado;
   if (senal && senal.aborted) throw new Error('La búsqueda fue cancelada.');
 
-  const pedido = colaPedidos.then(async () => {
-    if (senal && senal.aborted) throw new Error('La búsqueda fue cancelada.');
-    // Tope del sitio: nunca más de un pedido por segundo, aunque el registro diga otra cosa.
-    const porSegundo = Math.min(1, Math.max(0.1, Number(fuente && fuente.limite &&
-      fuente.limite.pedidos_por_segundo) || 1));
-    const falta = 1000 / porSegundo - (Date.now() - ultimoPedido);
-    if (falta > 0) await esperar(falta, senal);
-    ultimoPedido = Date.now();
-
+  return enCola(fuente, senal, async () => {
     const params = new URLSearchParams({
       q,
       format: 'jsonv2',
@@ -225,8 +234,57 @@ export async function buscarNominatim(fuente, consulta, { idioma = 'es', senal }
     cacheEscribir(clave, resultados);
     return resultados;
   });
-  colaPedidos = pedido.catch(() => {});
-  return pedido;
+}
+
+/**
+ * Búsqueda de respaldo en Photon (GeoJSON de OpenStreetMap). Solo al enviar.
+ * Comparte la cola y el tope de un pedido por segundo con Nominatim.
+ */
+export async function buscarPhoton(fuente, consulta, { idioma = 'es', senal } = {}) {
+  const q = String(consulta == null ? '' : consulta).trim();
+  if (!q) return [];
+  const normal = q.toLowerCase().replace(/\s+/g, ' ');
+  const clave = CLAVE_PHOTON + idioma + ':' + normal;
+  const guardado = cacheLeer(clave);
+  if (guardado) return guardado;
+  if (senal && senal.aborted) throw new Error('La búsqueda fue cancelada.');
+
+  return enCola(fuente, senal, async () => {
+    const params = new URLSearchParams({
+      q,
+      limit: String((fuente && fuente.limite && fuente.limite.resultados) || 5),
+      lang: (fuente && fuente.idiomas && fuente.idiomas[idioma]) || 'default'
+    });
+    let resp;
+    try {
+      resp = await fetch(fuente.url + '?' + params.toString(), senal ? { signal: senal } : undefined);
+    } catch (_) {
+      if (senal && senal.aborted) throw new Error('La búsqueda fue cancelada.');
+      throw new Error('No se pudo completar la búsqueda. Intentá de nuevo más tarde.');
+    }
+    if (!resp.ok) throw new Error('No se pudo completar la búsqueda. Intentá de nuevo más tarde.');
+    let datos;
+    try {
+      datos = await resp.json();
+    } catch (_) {
+      throw new Error('La respuesta de la búsqueda no se pudo leer.');
+    }
+    const resultados = ((datos && Array.isArray(datos.features)) ? datos.features : []).map((f) => {
+      const p = f && f.properties ? f.properties : {};
+      const coordenadas = f && f.geometry && Array.isArray(f.geometry.coordinates)
+        ? f.geometry.coordinates : [];
+      const partes = [p.name, p.city, p.state, p.country]
+        .map((v) => String(v == null ? '' : v).trim()).filter(Boolean);
+      return {
+        nombre: partes[0] || '',
+        lat: Number(coordenadas[1]),
+        lon: Number(coordenadas[0]),
+        tipo: [...new Set(partes.slice(1))].concat([p.osm_value || p.type].filter(Boolean)).join('/')
+      };
+    }).filter((r) => r.nombre && Number.isFinite(r.lat) && Number.isFinite(r.lon));
+    cacheEscribir(clave, resultados);
+    return resultados;
+  });
 }
 
 const HEMISFERIOS = { N: 1, S: -1, E: 1, W: -1, O: -1 };

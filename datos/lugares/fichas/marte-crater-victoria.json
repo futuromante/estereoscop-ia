@@ -18,7 +18,10 @@
     -2.054
   ],
   "crs": {
-    "origen": "Mars 2015 esfera, proyección equirectangular del producto",
+    "origen": {
+      "es": "Mars 2015 esfera, proyección equirectangular del producto",
+      "en": "Mars 2015 sphere, product's equirectangular projection"
+    },
     "visor": "plano métrico local",
     "radio_m": 3396190
   },

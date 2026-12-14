@@ -47,8 +47,9 @@
         },
         "teselas": "EPSG:3857 (Web Mercator)",
         "datum_vertical": {
-          "es": "no verificado",
-          "en": "not verified"
+          "es": "Nivel medio del mar; la documentación de Tilezen no declara un datum único para Terrarium, que mezcla fuentes. Para los datos SRTM, la misma documentación indica alturas referidas al geoide WGS84/EGM96.",
+          "en": "Mean sea level; the Tilezen documentation does not state a single datum for Terrarium, which mixes sources. For SRTM data, the same documentation gives heights referenced to the WGS84/EGM96 geoid.",
+          "url": "https://github.com/tilezen/joerd/blob/master/docs/formats.md"
         }
       },
       "cors": true,
@@ -143,6 +144,155 @@
         }
       },
       "cors": true,
+      "clave": false,
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "indice-geonames",
+      "tipo": "busqueda",
+      "nombre": "Índice local de lugares (GeoNames)",
+      "cuerpos": [
+        "Tierra"
+      ],
+      "acceso": "indice-local",
+      "activo": true,
+      "archivo": "datos/lugares/indice-geonames.json",
+      "limite": {
+        "autocompletar": true,
+        "resultados": 8
+      },
+      "licencia": {
+        "spdx": "CC-BY-4.0",
+        "texto": {
+          "es": "GeoNames, CC BY 4.0",
+          "en": "GeoNames, CC BY 4.0"
+        },
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "verificada": true
+      },
+      "atribucion": [
+        {
+          "texto": {
+            "es": "Índice local: GeoNames (ciudades de más de 15.000 habitantes), CC BY 4.0",
+            "en": "Local index: GeoNames (cities over 15,000 inhabitants), CC BY 4.0"
+          },
+          "url": "https://www.geonames.org/"
+        }
+      ],
+      "referencia": {
+        "cuerpo": "Tierra",
+        "coordenadas": {
+          "es": "WGS 84: latitud y longitud en grados decimales",
+          "en": "WGS 84: latitude and longitude in decimal degrees"
+        }
+      },
+      "cors": true,
+      "clave": false,
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "photon",
+      "tipo": "busqueda",
+      "nombre": "Photon (komoot), datos de OpenStreetMap",
+      "cuerpos": [
+        "Tierra"
+      ],
+      "acceso": "busqueda-al-enviar",
+      "activo": true,
+      "respaldo_de": "nominatim",
+      "url": "https://photon.komoot.io/api/",
+      "idiomas": {
+        "es": "default",
+        "en": "en"
+      },
+      "limite": {
+        "pedidos_por_segundo": 1,
+        "resultados": 5,
+        "autocompletar": false
+      },
+      "politica": "https://photon.komoot.io/",
+      "licencia": {
+        "spdx": "ODbL-1.0",
+        "texto": {
+          "es": "Datos © colaboradores de OpenStreetMap, ODbL 1.0",
+          "en": "Data © OpenStreetMap contributors, ODbL 1.0"
+        },
+        "url": "https://www.openstreetmap.org/copyright",
+        "verificada": true
+      },
+      "atribucion": [
+        {
+          "texto": {
+            "es": "Búsqueda de respaldo: Photon, de komoot · Datos © colaboradores de OpenStreetMap (ODbL)",
+            "en": "Fallback search: Photon, by komoot · Data © OpenStreetMap contributors (ODbL)"
+          },
+          "url": "https://photon.komoot.io/"
+        }
+      ],
+      "referencia": {
+        "cuerpo": "Tierra",
+        "coordenadas": {
+          "es": "WGS 84: longitud y latitud en grados decimales (GeoJSON)",
+          "en": "WGS 84: longitude and latitude in decimal degrees (GeoJSON)"
+        }
+      },
+      "cors": true,
+      "clave": false,
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "nasa-3d-resources",
+      "tipo": "objetos",
+      "nombre": "NASA 3D Resources",
+      "cuerpos": [
+        "Asteroides"
+      ],
+      "acceso": "archivo-en-vivo",
+      "activo": true,
+      "url": "https://github.com/nasa/NASA-3D-Resources",
+      "licencia": {
+        "spdx": "LicenseRef-NASA-sin-copyright",
+        "texto": {
+          "es": "Libres y sin copyright, según el README del repositorio",
+          "en": "Free and without copyright, according to the repository README"
+        },
+        "texto_original": "These assets are free and without copyright.",
+        "url": "https://github.com/nasa/NASA-3D-Resources#readme",
+        "verificada": true
+      },
+      "atribucion": [
+        {
+          "texto": {
+            "es": "Modelo: NASA 3D Resources. La NASA no respalda este sitio.",
+            "en": "Model: NASA 3D Resources. NASA does not endorse this site."
+          },
+          "url": "https://github.com/nasa/NASA-3D-Resources"
+        }
+      ],
+      "cors": true,
+      "clave": false,
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "sketchfab",
+      "tipo": "objetos",
+      "nombre": "Sketchfab",
+      "cuerpos": [
+        "Meteoritos"
+      ],
+      "acceso": "enlace",
+      "activo": true,
+      "url": "https://sketchfab.com/",
+      "licencia": {
+        "spdx": "LicenseRef-por-modelo",
+        "texto": {
+          "es": "Cada modelo tiene su licencia; acá solo se enlaza",
+          "en": "Each model has its own license; only linked here"
+        },
+        "verificada": true
+      },
+      "atribucion": [],
+      "cors": false,
       "clave": false,
       "verificado": "2026-12-14"
     }
