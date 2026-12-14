@@ -236,7 +236,8 @@ h3.ficha-destacada:focus { outline: none; }
 
 /* ── Lugares: historia, familias de fichas y panel de relieve ── */
 .lugares .figura-credito { display: block; }
-.lugares-3d { margin-top: var(--esp-5); }
+.lugares-3d { margin-top: var(--esp-2); }
+.lugares-historia { margin-top: var(--esp-5); padding-top: var(--esp-3); border-top: 1px solid var(--linea); }
 .lugares-familias { display: grid; gap: var(--esp-3); }
 .lugares-botones { display: flex; flex-wrap: wrap; gap: var(--esp-1); }
 .lugares-botones button {

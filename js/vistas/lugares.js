@@ -201,7 +201,10 @@ async function construirHistoria(ctx) {
   } catch (_) {
     // Sin imágenes: la historia sigue legible.
   }
-  return fragmento;
+  const seccion = document.createElement('section');
+  seccion.className = 'lugares-historia';
+  seccion.append(fragmento);
+  return seccion;
 }
 
 async function construirFamilias(catalogo, ctx) {
@@ -1023,7 +1026,7 @@ export async function montar(el, ctx) {
   const datosFuentes = await Promise.allSettled([cargarRegistro(), cargarCatalogoExterno()]);
   registro = datosFuentes[0].status === 'fulfilled' ? datosFuentes[0].value : null;
   const catalogoExterno = datosFuentes[1].status === 'fulfilled' ? datosFuentes[1].value : null;
-  raiz.prepend(historia);
+  raiz.append(historia);
   if (!registro || !catalogoExterno) {
     const aviso = document.createElement('p');
     aviso.className = 'aviso';
@@ -1050,7 +1053,7 @@ export async function montar(el, ctx) {
       lon >= -180 && lon <= 180 && LADOS.includes(lado) && fuenteElevacion) {
     const centro = centroTeselas(lat, lon);
     abrirTransitoria(fichaTerrarium(fuenteElevacion, { ...centro, ladoKm: lado }),
-      { ...centro, lado }, true);
+      { ...centro, lado }, false);
     activarPestana('fuentes');
   } else {
     const todos = catalogo.familias.flatMap((f) => f.fichas);
