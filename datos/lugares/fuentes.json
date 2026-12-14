@@ -1,0 +1,150 @@
+{
+  "esquema": "lugares-fuentes/1",
+  "nota": "Registro de fuentes de Lugares. Cada crédito se escribe una sola vez acá; las fichas lo citan por id. Cambiar o apagar una fuente se hace en este archivo, sin tocar el código.",
+  "fuentes": [
+    {
+      "id": "terrarium",
+      "tipo": "elevacion",
+      "nombre": "Terrain Tiles (Terrarium) en AWS Open Data",
+      "cuerpos": [
+        "Tierra"
+      ],
+      "acceso": "teselas-png",
+      "activo": true,
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+      "zoom": {
+        "min": 1,
+        "max": 15
+      },
+      "cabecera_fuentes": "x-amz-meta-x-imagery-sources",
+      "licencia": {
+        "spdx": "LicenseRef-atribucion-por-proveedor",
+        "texto": {
+          "es": "Atribución obligatoria a cada proveedor de datos, según la lista de Tilezen",
+          "en": "Attribution required for each data provider, as listed by Tilezen"
+        },
+        "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+        "verificada": true
+      },
+      "atribucion": [
+        {
+          "texto": "United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey",
+          "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
+        },
+        {
+          "texto": {
+            "es": "Terrain Tiles (Tilezen) en AWS Open Data",
+            "en": "Terrain Tiles (Tilezen) on AWS Open Data"
+          },
+          "url": "https://registry.opendata.aws/terrain-tiles/"
+        }
+      ],
+      "referencia": {
+        "cuerpo": "Tierra",
+        "coordenadas": {
+          "es": "WGS 84 (EPSG:4326): latitud y longitud en grados decimales, sur y oeste negativos",
+          "en": "WGS 84 (EPSG:4326): latitude and longitude in decimal degrees, south and west negative"
+        },
+        "teselas": "EPSG:3857 (Web Mercator)",
+        "datum_vertical": {
+          "es": "no verificado",
+          "en": "not verified"
+        }
+      },
+      "cors": true,
+      "clave": false,
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "nominatim",
+      "tipo": "busqueda",
+      "nombre": "Nominatim (OpenStreetMap)",
+      "cuerpos": [
+        "Tierra"
+      ],
+      "acceso": "busqueda-al-enviar",
+      "activo": true,
+      "url": "https://nominatim.openstreetmap.org/search",
+      "limite": {
+        "pedidos_por_segundo": 1,
+        "resultados": 5,
+        "autocompletar": false
+      },
+      "politica": "https://operations.osmfoundation.org/policies/nominatim/",
+      "licencia": {
+        "spdx": "ODbL-1.0",
+        "texto": {
+          "es": "Datos © colaboradores de OpenStreetMap, ODbL 1.0",
+          "en": "Data © OpenStreetMap contributors, ODbL 1.0"
+        },
+        "url": "https://www.openstreetmap.org/copyright",
+        "verificada": true
+      },
+      "atribucion": [
+        {
+          "texto": {
+            "es": "Búsqueda: Nominatim · Datos © colaboradores de OpenStreetMap (ODbL)",
+            "en": "Search: Nominatim · Data © OpenStreetMap contributors (ODbL)"
+          },
+          "url": "https://www.openstreetmap.org/copyright"
+        }
+      ],
+      "referencia": {
+        "cuerpo": "Tierra",
+        "coordenadas": {
+          "es": "WGS 84: latitud y longitud en grados decimales",
+          "en": "WGS 84: latitude and longitude in decimal degrees"
+        }
+      },
+      "cors": true,
+      "clave": false,
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "usgs-stac-hirise-dtm",
+      "tipo": "elevacion",
+      "nombre": "HiRISE DTM (STAC del USGS Astrogeology)",
+      "cuerpos": [
+        "Marte"
+      ],
+      "acceso": "precomputado",
+      "activo": true,
+      "url": "https://stac.astrogeology.usgs.gov/api/collections/mro_hirise_socet_dtms",
+      "licencia": {
+        "spdx": "CC0-1.0",
+        "texto": {
+          "es": "CC0 1.0",
+          "en": "CC0 1.0"
+        },
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "verificada": true
+      },
+      "atribucion": [
+        {
+          "texto": {
+            "es": "DTM HiRISE: NASA/JPL/Universidad de Arizona",
+            "en": "HiRISE DTM: NASA/JPL/University of Arizona"
+          },
+          "url": "https://www.uahirise.org/dtm/about.php"
+        },
+        {
+          "texto": {
+            "es": "Distribución: USGS Astrogeology (STAC, colección mro_hirise_socet_dtms), CC0 1.0",
+            "en": "Distribution: USGS Astrogeology (STAC, collection mro_hirise_socet_dtms), CC0 1.0"
+          },
+          "url": "https://stac.astrogeology.usgs.gov/api/collections/mro_hirise_socet_dtms"
+        }
+      ],
+      "referencia": {
+        "cuerpo": "Marte",
+        "coordenadas": {
+          "es": "Esfera Mars 2015 (radio 3.396.190 m), según el producto; convención de longitud no verificada en detalle",
+          "en": "Mars 2015 sphere (radius 3,396,190 m), as in the product; longitude convention not verified in detail"
+        }
+      },
+      "cors": true,
+      "clave": false,
+      "verificado": "2026-12-14"
+    }
+  ]
+}

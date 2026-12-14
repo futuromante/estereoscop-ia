@@ -1,0 +1,166 @@
+{
+  "esquema": "catalogo-externo/1",
+  "nota": "Catálogo común de fuentes externas. Destino «lugar»: se abre en Lugares. Destino «objeto»: se abre en el Visor 3D o, si todavía no se puede cargar ahí, como enlace a la fuente. Destino «escena»: vista de puntos (fase posterior).",
+  "categorias": [
+    {
+      "id": "astronomia",
+      "titulo": {
+        "es": "Astronomía",
+        "en": "Astronomy"
+      },
+      "subcategorias": [
+        {
+          "id": "asteroides",
+          "titulo": {
+            "es": "Asteroides",
+            "en": "Asteroids"
+          },
+          "destino": "objeto"
+        },
+        {
+          "id": "meteoritos",
+          "titulo": {
+            "es": "Meteoritos",
+            "en": "Meteorites"
+          },
+          "destino": "objeto"
+        },
+        {
+          "id": "crateres",
+          "titulo": {
+            "es": "Cráteres de impacto",
+            "en": "Impact craters"
+          },
+          "destino": "lugar"
+        },
+        {
+          "id": "planetas",
+          "titulo": {
+            "es": "Planetas",
+            "en": "Planets"
+          },
+          "destino": "lugar"
+        },
+        {
+          "id": "lunas",
+          "titulo": {
+            "es": "Lunas",
+            "en": "Moons"
+          },
+          "destino": "lugar"
+        },
+        {
+          "id": "cinturones",
+          "titulo": {
+            "es": "Cinturones y nubes",
+            "en": "Belts and clouds"
+          },
+          "destino": "escena"
+        }
+      ]
+    },
+    {
+      "id": "geografia",
+      "titulo": {
+        "es": "Geografía",
+        "en": "Geography"
+      },
+      "subcategorias": [
+        {
+          "id": "fondos",
+          "titulo": {
+            "es": "Fondos marinos",
+            "en": "Sea floors"
+          },
+          "destino": "lugar"
+        },
+        {
+          "id": "costas",
+          "titulo": {
+            "es": "Costas",
+            "en": "Coasts"
+          },
+          "destino": "lugar"
+        },
+        {
+          "id": "orografia",
+          "titulo": {
+            "es": "Orografía",
+            "en": "Orography"
+          },
+          "destino": "lugar"
+        }
+      ]
+    }
+  ],
+  "entradas": [
+    {
+      "id": "campo-del-cielo",
+      "subcategoria": "crateres",
+      "destino": "lugar",
+      "ficha": "lugar-campo-del-cielo",
+      "titulo": {
+        "es": "Campo del Cielo (Chaco, Argentina)",
+        "en": "Campo del Cielo (Chaco, Argentina)"
+      },
+      "fuente": "terrarium",
+      "enlaces": [
+        "otumpa"
+      ],
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "otumpa",
+      "subcategoria": "meteoritos",
+      "destino": "objeto",
+      "modo": "enlace",
+      "titulo": {
+        "es": "Masa Otumpa, hierro meteórico de Campo del Cielo",
+        "en": "Otumpa mass, meteoric iron from Campo del Cielo"
+      },
+      "autor": "Thomas Flynn",
+      "url": "https://sketchfab.com/3d-models/otumpa-mass-meteoric-iron-e3ea53e6fdf24dd6b886f45e3669cb27",
+      "nota": {
+        "es": "Modelo 3D en Sketchfab de Thomas Flynn, capturado en el Natural History Museum de Londres según la descripción del autor. Por ahora se abre en Sketchfab: traerlo al Visor 3D queda para la fase de objetos.",
+        "en": "3D model on Sketchfab by Thomas Flynn, captured at the Natural History Museum, London, according to the author's description. For now it opens on Sketchfab; bringing it into the 3D Viewer belongs to the objects phase."
+      },
+      "licencia": {
+        "spdx": "CC-BY-4.0",
+        "texto": {
+          "es": "CC BY 4.0",
+          "en": "CC BY 4.0"
+        },
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "verificada": true
+      },
+      "enlaces": [
+        "campo-del-cielo"
+      ],
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "marte-crater-victoria",
+      "subcategoria": "planetas",
+      "destino": "lugar",
+      "ficha": "marte-crater-victoria",
+      "titulo": {
+        "es": "Marte: cráter Victoria",
+        "en": "Mars: Victoria crater"
+      },
+      "fuente": "usgs-stac-hirise-dtm",
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "lugar-aconcagua-horcones",
+      "subcategoria": "orografia",
+      "destino": "lugar",
+      "ficha": "lugar-aconcagua-horcones",
+      "titulo": {
+        "es": "Aconcagua y valle de Horcones",
+        "en": "Aconcagua and Horcones valley"
+      },
+      "fuente": "terrarium",
+      "verificado": "2026-12-14"
+    }
+  ]
+}
