@@ -11,9 +11,10 @@ function spdx(lic) {
 
 function etiquetaCc(codigo) {
   // CC-BY-4.0 -> «CC BY 4.0»; CC-BY-SA-4.0 -> «CC BY-SA 4.0».
+  // El guion se conserva entre BY y SA/NC/ND, como en el nombre oficial.
   const pedazos = codigo.split('-');
   const version = pedazos.pop();
-  const nombre = pedazos.join('-').replace(/^CC/, 'CC').replace(/-/g, ' ');
+  const nombre = pedazos.join('-').replace('-', ' ');
   return /^\d/.test(version) ? nombre + ' ' + version : nombre;
 }
 
@@ -53,7 +54,9 @@ export function evaluarLicencia(lic, extra = {}) {
   }
 
   // 3. No comercial: se puede citar como fuente, no reutilizar.
-  if (/\bNC\b|NON-?COMMERCIAL|NO COMERCIAL|SIN FINES COMERCIALES/i.test(mayusculas)) {
+  //    Igual que la reserva de derechos, se mira también el texto de la licencia.
+  if (/\bNC\b|NON-?COMMERCIAL|NO COMERCIAL|SIN FINES COMERCIALES/i.test(mayusculas) ||
+      texts.some((t) => /\bNC\b|NON-?COMMERCIAL|NO COMERCIAL|SIN FINES COMERCIALES/i.test(t))) {
     return { decision: 'solo_fuente', etiqueta: etiquetaCc(codigo) || 'lugares.estado.nc', motivo: 'nc' };
   }
 

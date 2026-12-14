@@ -474,7 +474,8 @@ function construirBusqueda(fuente, fuenteElevacion, ctx, abrirTransitoria) {
         estado.textContent = ctx.t('lugares.sinResultados');
         return;
       }
-      estado.textContent = ctx.t('lugares.resultados').replace('{n}', String(datos.length));
+      estado.textContent = datos.length === 1 ? ctx.t('lugares.resultadoUno')
+        : ctx.t('lugares.resultados').replace('{n}', String(datos.length));
       const limite = Math.max(1, Number(fuente.limite && fuente.limite.resultados) || 5);
       for (const dato of datos.slice(0, limite)) {
         const li = document.createElement('li');
@@ -716,7 +717,13 @@ function construirPanel(ficha, grilla, ctx, estado, registro) {
   const anchoKm = anchoM / 1000;
   const altoKm = altoM / 1000;
   const crs = ficha.crs || {};
-  const sistema = crs.utm || (crs.origen ? crs.origen + (crs.visor ? ' · ' + crs.visor : '') : '');
+  // Los textos fijos en castellano se traducen en la vista; los JSON no se tocan.
+  const traducirCrs = (valor) => String(valor == null ? '' : valor)
+    .replace('plano métrico local', traducir(ctx, 'lugares.crs.plano_metrico_local', 'plano métrico local'))
+    .replace('teselas web', traducir(ctx, 'lugares.crs.teselas_web', 'teselas web'));
+  const origen = traducirCrs(crs.origen);
+  const visor = traducirCrs(crs.visor);
+  const sistema = crs.utm || (origen ? origen + (visor ? ' · ' + visor : '') : '');
   pie.append(
     exageracion,
     linea(ctx.t('lugares.altMin') + ': ' + num(grilla.min) + ' m · ' + ctx.t('lugares.altMax') + ': ' + num(grilla.max) + ' m'),

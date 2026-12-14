@@ -186,8 +186,9 @@ export async function buscarNominatim(fuente, consulta, { idioma = 'es', senal }
 
   const pedido = colaPedidos.then(async () => {
     if (senal && senal.aborted) throw new Error('La búsqueda fue cancelada.');
-    const porSegundo = Math.max(0.1, Number(fuente && fuente.limite &&
-      fuente.limite.pedidos_por_segundo) || 1);
+    // Tope del sitio: nunca más de un pedido por segundo, aunque el registro diga otra cosa.
+    const porSegundo = Math.min(1, Math.max(0.1, Number(fuente && fuente.limite &&
+      fuente.limite.pedidos_por_segundo) || 1));
     const falta = 1000 / porSegundo - (Date.now() - ultimoPedido);
     if (falta > 0) await esperar(falta, senal);
     ultimoPedido = Date.now();
@@ -248,22 +249,36 @@ function hemisferio(letra) {
   return Object.prototype.hasOwnProperty.call(HEMISFERIOS, c) ? HEMISFERIOS[c] : null;
 }
 
-/** Acepta «-27.6087, -61.6848» y «27,6087 S, 61,6848 O» (o W/N/E); nada más. */
+/**
+ * Acepta «-27.6087, -61.6848», «27,6087 S, 61,6848 O» y
+ * «27.6087° S · 61.6848° W» (grado opcional; separador ·, ; o coma).
+ * Rechaza letras fuera de su eje, dos letras del mismo eje y signos opuestos.
+ */
 export function parsearCoordenadas(texto) {
   if (typeof texto !== 'string') return null;
   const limpio = texto.trim().replace(/[−–—]/g, '-');
-  const patron = /^([+-]?\d+(?:[.,]\d+)?)\s*([NSEOWnseow])?\s*[,;\s]+\s*([+-]?\d+(?:[.,]\d+)?)\s*([NSEOWnseow])?$/;
+  const patron = /^([+-]?\d+(?:[.,]\d+)?)\s*°?\s*([NSEOWnseow])?\s*[·,;\s]+\s*([+-]?\d+(?:[.,]\d+)?)\s*°?\s*([NSEOWnseow])?$/;
   const m = patron.exec(limpio);
   if (!m) return null;
 
   let primero = numero(m[1]);
   let segundo = numero(m[3]);
+  let signo1 = /^[+-]/.test(m[1]) ? Math.sign(primero) : 0;
+  let signo2 = /^[+-]/.test(m[3]) ? Math.sign(segundo) : 0;
   let c1 = m[2] ? m[2].toUpperCase() : null;
   let c2 = m[4] ? m[4].toUpperCase() : null;
   if (c1 && 'EOW'.includes(c1) && c2 && 'NS'.includes(c2)) {
+    // Longitud primero: se intercambian los ejes junto con sus signos.
     [primero, segundo] = [segundo, primero];
+    [signo1, signo2] = [signo2, signo1];
     [c1, c2] = [c2, c1];
   }
+
+  // N/S solo puede acompañar a la latitud; E/O/W, a la longitud.
+  if ((c1 && !'NS'.includes(c1)) || (c2 && !'EOW'.includes(c2))) return null;
+  // Un signo explícito no puede contradecir el hemisferio indicado.
+  if (signo1 && c1 && Math.sign(HEMISFERIOS[c1]) !== signo1) return null;
+  if (signo2 && c2 && Math.sign(HEMISFERIOS[c2]) !== signo2) return null;
 
   const h1 = hemisferio(c1);
   const h2 = hemisferio(c2);
