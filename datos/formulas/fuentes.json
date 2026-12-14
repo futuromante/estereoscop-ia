@@ -1,0 +1,297 @@
+{
+  "esquema": "formula-fuentes/1",
+  "nota": "Registro de fuentes del catálogo de Fórmulas. Veredictos: libre (se toma el dato con su cita), adaptable (se puede adaptar con cita y atribución completas, sin copiar en bloque), solo_enlace (se muestra el enlace y el identificador, sin copiar texto) y excluido (no se usa hasta leer y decidir). Ante la duda, la fuente queda excluida. Cambiar o apagar una fuente se hace en este archivo, sin tocar el código.",
+  "veredictos": [
+    "libre",
+    "adaptable",
+    "solo_enlace",
+    "excluido"
+  ],
+  "fuentes": [
+    {
+      "id": "wikidata",
+      "nombre": "Wikidata",
+      "conector": "wikidata",
+      "activo": true,
+      "licencia": {
+        "spdx": "CC0-1.0",
+        "texto": {
+          "es": "Datos estructurados en CC0 1.0 (dominio público)",
+          "en": "Structured data under CC0 1.0 (public domain)"
+        },
+        "url": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+        "verificada": true,
+        "leida": "2026-12-14"
+      },
+      "veredicto": "libre",
+      "acceso": {
+        "indice": "datos/formulas/indice.json",
+        "vivo": [
+          "wbsearchentities"
+        ],
+        "url_vivo": "https://www.wikidata.org/w/api.php",
+        "cors": true,
+        "clave": false,
+        "al_enviar": true
+      },
+      "se_toma": [
+        "formula",
+        "etiquetas",
+        "alias",
+        "P31",
+        "P61",
+        "P575",
+        "P138",
+        "P1343",
+        "P2812",
+        "P829",
+        "articulos_wikipedia"
+      ],
+      "url_plantilla": "https://www.wikidata.org/wiki/{id}",
+      "cita": {
+        "es": "Wikidata, {id}, CC0, consultado el {fecha}",
+        "en": "Wikidata, {id}, CC0, retrieved {fecha}"
+      },
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "wikipedia",
+      "nombre": "Wikipedia",
+      "conector": "enlace",
+      "activo": true,
+      "licencia": {
+        "spdx": "CC-BY-SA-4.0",
+        "texto": {
+          "es": "Texto en CC BY-SA 4.0",
+          "en": "Text under CC BY-SA 4.0"
+        },
+        "url": "https://en.wikipedia.org/wiki/Wikipedia:Copyrights",
+        "verificada": true,
+        "leida": "2026-12-14"
+      },
+      "veredicto": "solo_enlace",
+      "regla": "no_copiar_texto",
+      "motivo": {
+        "es": "Por decisión del autor del sitio, el texto de Wikipedia no se copia: solo se enlaza el artículo que indica Wikidata.",
+        "en": "By the site author's decision, Wikipedia text is never copied: only the article listed by Wikidata is linked."
+      },
+      "se_toma": [
+        "titulo_del_articulo_via_wikidata"
+      ],
+      "url_plantilla": {
+        "es": "https://es.wikipedia.org/wiki/{titulo}",
+        "en": "https://en.wikipedia.org/wiki/{titulo}"
+      },
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "mathworld",
+      "nombre": "MathWorld (Wolfram Research)",
+      "conector": "enlace",
+      "activo": true,
+      "licencia": {
+        "spdx": "LicenseRef-terminos-wolfram-mathworld",
+        "texto": {
+          "es": "Términos propios de Wolfram: no se permite copiar, espejar ni reproducir en bloque",
+          "en": "Wolfram's own terms: copying, mirroring or bulk reproduction is not allowed"
+        },
+        "url": "https://www.wolfram.com/legal/terms/mathworld.html",
+        "verificada": true,
+        "leida": "2026-12-14"
+      },
+      "veredicto": "solo_enlace",
+      "regla": "no_copiar_texto",
+      "se_toma": [
+        "identificador_via_wikidata:P2812"
+      ],
+      "url_plantilla": "https://mathworld.wolfram.com/{id}.html",
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "dlmf",
+      "nombre": "NIST Digital Library of Mathematical Functions (DLMF)",
+      "conector": "enlace",
+      "activo": true,
+      "licencia": {
+        "spdx": "LicenseRef-terminos-nist-dlmf",
+        "texto": {
+          "es": "Términos de NIST: copia limitada para investigación y docencia; prohíbe la copia masiva y la reproducción comercial",
+          "en": "NIST terms: limited copying for research and teaching; bulk copying and commercial reproduction are prohibited"
+        },
+        "url": "https://dlmf.nist.gov/about/notices",
+        "verificada": true,
+        "leida": "2026-12-14"
+      },
+      "veredicto": "solo_enlace",
+      "regla": "no_copiar_texto",
+      "se_toma": [
+        "url_de_la_seccion"
+      ],
+      "url_plantilla": "https://dlmf.nist.gov/{seccion}",
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "zbmath",
+      "nombre": "zbMATH Open",
+      "conector": "enlace",
+      "activo": true,
+      "licencia": {
+        "spdx": "CC-BY-SA-4.0",
+        "texto": {
+          "es": "Datos bajo CC BY-SA según sus términos de uso; se mantiene solo como enlace",
+          "en": "Data under CC BY-SA per its terms of use; kept as a link only"
+        },
+        "url": "https://zbmath.org/terms-of-use/",
+        "verificada": true,
+        "leida": "2026-12-14"
+      },
+      "veredicto": "solo_enlace",
+      "regla": "solo_enlace_por_decision",
+      "se_toma": [
+        "identificador_y_enlace"
+      ],
+      "url_plantilla": "https://zbmath.org/?q={consulta}",
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "mardi",
+      "nombre": "MaRDI Portal",
+      "conector": "enlace",
+      "activo": false,
+      "licencia": {
+        "spdx": null,
+        "texto": {
+          "es": "Licencia no verificada",
+          "en": "License not verified"
+        },
+        "url": "https://www.mardi4nfdi.de/",
+        "verificada": false,
+        "leida": "2026-12-14"
+      },
+      "veredicto": "excluido",
+      "motivo": {
+        "es": "Su licencia todavía no se leyó; pasa a solo enlace cuando se verifique.",
+        "en": "Its license has not been read yet; it becomes link-only once verified."
+      },
+      "se_toma": [],
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "mactutor",
+      "nombre": "MacTutor History of Mathematics (University of St Andrews)",
+      "conector": "enlace",
+      "activo": true,
+      "licencia": {
+        "spdx": "CC-BY-SA-4.0",
+        "texto": {
+          "es": "Texto en CC BY-SA 4.0, salvo las páginas Extras",
+          "en": "Text under CC BY-SA 4.0, except the Extras pages"
+        },
+        "url": "https://mathshistory.st-andrews.ac.uk/Miscellaneous/copyright/",
+        "verificada": true,
+        "leida": "2026-12-14"
+      },
+      "veredicto": "adaptable",
+      "condiciones": [
+        "cita_completa",
+        "atribucion_completa",
+        "sin_copia_en_bloque",
+        "excluye_paginas_extras"
+      ],
+      "url_plantilla": "https://mathshistory.st-andrews.ac.uk/Biographies/{id}/",
+      "cita": {
+        "es": "{autores}, «{titulo}», MacTutor History of Mathematics, University of St Andrews, {url}, CC BY-SA 4.0",
+        "en": "{autores}, “{titulo}”, MacTutor History of Mathematics, University of St Andrews, {url}, CC BY-SA 4.0"
+      },
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "oeis",
+      "nombre": "The On-Line Encyclopedia of Integer Sequences (OEIS)",
+      "conector": "enlace",
+      "activo": true,
+      "licencia": {
+        "spdx": "CC-BY-SA-4.0",
+        "texto": {
+          "es": "CC BY-SA 4.0 (acuerdo de usuario de la OEIS)",
+          "en": "CC BY-SA 4.0 (OEIS End-User License Agreement)"
+        },
+        "url": "https://oeis.org/wiki/The_OEIS_End-User_License_Agreement",
+        "verificada": true,
+        "leida": "2026-12-14"
+      },
+      "veredicto": "adaptable",
+      "condiciones": [
+        "cita_completa",
+        "atribucion_completa",
+        "sin_copia_en_bloque"
+      ],
+      "se_toma": [
+        "numero_A_via_wikidata:P829"
+      ],
+      "url_plantilla": "https://oeis.org/{id}",
+      "cita": {
+        "es": "OEIS Foundation Inc., The On-Line Encyclopedia of Integer Sequences, {id}, https://oeis.org/{id}, CC BY-SA 4.0",
+        "en": "OEIS Foundation Inc., The On-Line Encyclopedia of Integer Sequences, {id}, https://oeis.org/{id}, CC BY-SA 4.0"
+      },
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "crossref",
+      "nombre": "Crossref",
+      "conector": "enlace",
+      "activo": false,
+      "licencia": {
+        "spdx": null,
+        "texto": {
+          "es": "Términos no leídos",
+          "en": "Terms not read"
+        },
+        "url": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/",
+        "verificada": false,
+        "leida": "2026-12-14"
+      },
+      "veredicto": "excluido",
+      "se_toma": [],
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "encyclopedia-of-mathematics",
+      "nombre": "Encyclopedia of Mathematics",
+      "conector": "enlace",
+      "activo": false,
+      "licencia": {
+        "spdx": null,
+        "texto": {
+          "es": "Licencia mixta, página de licencia inaccesible (error 502 el 14/12/2026)",
+          "en": "Mixed license; license page unreachable (502 error on 2026-12-14)"
+        },
+        "url": "https://encyclopediaofmath.org/wiki/Encyclopedia_of_Mathematics:Copyrights",
+        "verificada": false,
+        "leida": "2026-12-14"
+      },
+      "veredicto": "excluido",
+      "se_toma": [],
+      "verificado": "2026-12-14"
+    },
+    {
+      "id": "mathcurve",
+      "nombre": "MathCurve (Robert Ferréol)",
+      "conector": "enlace",
+      "activo": false,
+      "licencia": {
+        "spdx": null,
+        "texto": {
+          "es": "Condiciones de reutilización no leídas",
+          "en": "Reuse conditions not read"
+        },
+        "url": "https://mathcurve.com/",
+        "verificada": false,
+        "leida": "2026-12-14"
+      },
+      "veredicto": "excluido",
+      "se_toma": [],
+      "verificado": "2026-12-14"
+    }
+  ]
+}

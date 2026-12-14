@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "formula-catalogo/1",
+  "title": "formula-catalogo/1: índice precalculado del catálogo de Fórmulas",
+  "description": "Índice de fórmulas canónicas tomado de Wikidata (CC0). Separado de lugar3d/2 y del catálogo curado de formulas/catalogo.json. Cada entrada guarda solo datos estructurados y enlaces; nunca texto de terceros.",
+  "type": "object",
+  "required": [
+    "esquema",
+    "generado",
+    "fuente",
+    "clases",
+    "etiquetas",
+    "entradas"
+  ],
+  "properties": {
+    "esquema": {
+      "const": "formula-catalogo/1"
+    },
+    "generado": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "fuente": {
+      "type": "object",
+      "required": [
+        "id",
+        "licencia",
+        "cita"
+      ]
+    },
+    "clases": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/qid"
+      },
+      "description": "Clases de Wikidata (P31) usadas como filtros"
+    },
+    "etiquetas": {
+      "type": "object",
+      "description": "Etiquetas es/en de las entidades citadas (clases, personas, obras)",
+      "additionalProperties": {
+        "$ref": "#/$defs/texto"
+      }
+    },
+    "entradas": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entrada"
+      }
+    }
+  },
+  "$defs": {
+    "qid": {
+      "type": "string",
+      "pattern": "^Q\\d+$"
+    },
+    "texto": {
+      "type": "object",
+      "properties": {
+        "es": {
+          "type": "string"
+        },
+        "en": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "entrada": {
+      "type": "object",
+      "required": [
+        "id",
+        "latex"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/qid"
+        },
+        "nombre": {
+          "$ref": "#/$defs/texto"
+        },
+        "alias": {
+          "type": "object",
+          "properties": {
+            "es": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "en": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "latex": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Fórmula definitoria (P2534) en TeX, tal como la da Wikidata"
+        },
+        "latex_otras": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "clases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/qid"
+          }
+        },
+        "historia": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "descubridor": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/qid"
+              },
+              "description": "P61"
+            },
+            "nombrado_en_honor_de": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/qid"
+              },
+              "description": "P138"
+            },
+            "descrito_en": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/qid"
+              },
+              "description": "P1343"
+            },
+            "fecha": {
+              "type": "array",
+              "description": "P575",
+              "items": {
+                "type": "object",
+                "required": [
+                  "tiempo",
+                  "precision"
+                ],
+                "properties": {
+                  "tiempo": {
+                    "type": "string"
+                  },
+                  "precision": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "enlaces": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mathworld": {
+              "type": "string",
+              "description": "P2812"
+            },
+            "oeis": {
+              "type": "string",
+              "description": "P829"
+            },
+            "wikipedia_es": {
+              "type": "string"
+            },
+            "wikipedia_en": {
+              "type": "string"
+            }
+          }
+        },
+        "grafico": {
+          "description": "Reservado para la fase C2 (de P2534 a formula3d/1)",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "destacado": {
+          "type": "string",
+          "description": "id de la ficha curada formula3d/1 que la muestra como ejemplo destacado"
+        }
+      }
+    }
+  }
+}

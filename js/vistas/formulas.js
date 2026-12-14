@@ -2,6 +2,11 @@
 
 import { renderToString } from 'katex';
 import { cargarCatalogo, cargarFicha } from '../formulas/ficha.js';
+import {
+  crearBuscador, cargarIndice, cargarFuentes, cargarDestacados, buscarWikidataVivo,
+  historiaDeEntrada, enlacesDeEntrada, citaWikidata, motivoDeFuente, traducirCondiciones
+} from '../formulas/catalogo-externo.js';
+import { contarVeredictos } from '../formulas/compuerta.js';
 import { construir as construirExplicita } from '../formulas/tipos/explicita.js';
 import { construir as construirDensidad } from '../formulas/tipos/densidad.js';
 import { construir as construirParametrica } from '../formulas/tipos/parametrica.js';
@@ -160,6 +165,9 @@ function crearEjes(ficha, ctx) {
 async function montarListado(el, ctx) {
   window.__formula = null;
   const catalogo = await cargarCatalogo();
+  const ruta = leerRuta();
+  const consultaInicial = ruta.params.get('q') || '';
+
   const raiz = document.createElement('div');
   raiz.className = 'formulas';
 
@@ -167,49 +175,449 @@ async function montarListado(el, ctx) {
   titulo.textContent = ctx.t('formulas.titulo');
   raiz.append(titulo);
 
+  // Los datos auxiliares pueden fallar sin llevarse por delante las fichas curadas.
+  let indice = null;
+  let buscador = null;
+  let fuentesEvaluadas = [];
+  let destacados = [];
+  let avisoDatos = '';
+  try {
+    const [datosIndice, datosFuentes, datosDestacados] = await Promise.all([
+      cargarIndice(), cargarFuentes(), cargarDestacados()
+    ]);
+    indice = datosIndice;
+    buscador = crearBuscador(indice);
+    fuentesEvaluadas = datosFuentes.fuentes;
+    destacados = datosDestacados.relaciones;
+  } catch (_) {
+    avisoDatos = ctx.t('formulas.catalogo.errorDatos');
+  }
+
+  const wikidataDeFicha = new Map(destacados.map((relacion) => [relacion.ficha, relacion.wikidata]));
+  const fichaDeWikidata = new Map(destacados.map((relacion) => [relacion.wikidata, relacion.ficha]));
+
+  function plantilla(texto, datos) {
+    return String(texto == null ? '' : texto).replace(/\{([^}]+)\}/g, (_, clave) => (
+      Object.prototype.hasOwnProperty.call(datos, clave) ? String(datos[clave]) : ''
+    ));
+  }
+
+  function publicar(consulta, total, ms) {
+    window.__catalogoFormulas = {
+      total: indice && Array.isArray(indice.entradas) ? indice.entradas.length : 0,
+      ultimaBusqueda: { consulta, total, ms }
+    };
+  }
+
+  function textoVeredicto(decision) {
+    return ctx.t('formulas.catalogo.veredicto.' + (decision || 'excluido'));
+  }
+
+  function estadoTexto(total, mostrados) {
+    const cuenta = total === 1
+      ? ctx.t('formulas.catalogo.resultado')
+      : plantilla(ctx.t('formulas.catalogo.resultados'), { n: total });
+    if (total > mostrados) {
+      return plantilla(ctx.t('formulas.catalogo.mostrando'), { n: mostrados, total }) + ' · ' + cuenta;
+    }
+    return cuenta;
+  }
+
+  function enlaceExterno(url, texto, clase) {
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.rel = 'noopener noreferrer';
+    enlace.target = '_blank';
+    enlace.textContent = texto;
+    if (clase) enlace.className = clase;
+    return enlace;
+  }
+
+  function urlEntidad(qid) {
+    const fuente = fuentesEvaluadas.find((f) => f && f.id === 'wikidata');
+    const plantillaUrl = fuente && fuente.url_plantilla;
+    const base = typeof plantillaUrl === 'string' ? plantillaUrl : 'https://www.wikidata.org/wiki/{id}';
+    return plantilla(base, { id: encodeURIComponent(qid) });
+  }
+
+  function etiquetaLicenciaVisible(evaluada, fuente) {
+    const etiqueta = evaluada && evaluada.etiqueta;
+    if (typeof etiqueta === 'string' && etiqueta.indexOf('formulas.catalogo.') === 0) return ctx.t(etiqueta);
+    if (etiqueta) return etiqueta;
+    return localizado(fuente && fuente.licencia && fuente.licencia.texto, ctx.idioma) ||
+      ctx.t('formulas.catalogo.licencia.sinVerificar');
+  }
+
+  // ── Ejemplos destacados: el listado curado de siempre, sin cambiar su marcado ──
+  const seccionDestacados = document.createElement('section');
+  seccionDestacados.className = 'formulas-destacados';
+  const tituloDestacados = document.createElement('h2');
+  tituloDestacados.textContent = ctx.t('formulas.catalogo.destacados.titulo');
+  const introDestacados = document.createElement('p');
+  introDestacados.className = 'formulas-catalogo-intro';
+  introDestacados.textContent = ctx.t('formulas.catalogo.destacados.intro');
+  seccionDestacados.append(tituloDestacados, introDestacados);
+
   if (!catalogo.fichas.length) {
     const vacio = document.createElement('p');
     vacio.textContent = ctx.t('formulas.listaVacia');
-    raiz.append(vacio);
-    el.replaceChildren(raiz);
-    return;
-  }
-
-  const grupos = new Map();
-  for (const ficha of catalogo.fichas) {
-    const disciplina = ficha.disciplina || 'otras';
-    if (!grupos.has(disciplina)) grupos.set(disciplina, []);
-    grupos.get(disciplina).push(ficha);
-  }
-
-  for (const [disciplina, fichas] of grupos) {
-    const seccion = document.createElement('section');
-    seccion.className = 'formulas-grupo';
-    const nombre = document.createElement('h2');
-    nombre.textContent = nombreDisciplina(disciplina, catalogo, ctx);
-    const lista = document.createElement('ul');
-    lista.className = 'formulas-lista';
-    for (const ficha of fichas) {
-      const item = document.createElement('li');
-      const enlace = document.createElement('a');
-      enlace.href = '#/formulas/' + encodeURIComponent(ficha.id);
-      const titulo = localizado(ficha.titulo, ctx.idioma) || ficha.id;
-      const miniatura = document.createElement('img');
-      miniatura.className = 'formula-miniatura';
-      miniatura.src = 'formulas/miniaturas/' + ficha.id + '.webp';
-      miniatura.width = 160;
-      miniatura.height = 120;
-      miniatura.loading = 'lazy';
-      miniatura.alt = (ctx.idioma === 'en' ? '3D view of ' : 'Vista 3D de ') + titulo;
-      enlace.append(miniatura, document.createTextNode(titulo));
-      item.append(enlace);
-      lista.append(item);
+    seccionDestacados.append(vacio);
+  } else {
+    const grupos = new Map();
+    for (const ficha of catalogo.fichas) {
+      const disciplina = ficha.disciplina || 'otras';
+      if (!grupos.has(disciplina)) grupos.set(disciplina, []);
+      grupos.get(disciplina).push(ficha);
     }
-    seccion.append(nombre, lista);
-    raiz.append(seccion);
+
+    for (const [disciplina, fichas] of grupos) {
+      const seccion = document.createElement('section');
+      seccion.className = 'formulas-grupo';
+      const nombre = document.createElement('h2');
+      nombre.textContent = nombreDisciplina(disciplina, catalogo, ctx);
+      const lista = document.createElement('ul');
+      lista.className = 'formulas-lista';
+      for (const ficha of fichas) {
+        const item = document.createElement('li');
+        const enlace = document.createElement('a');
+        enlace.href = '#/formulas/' + encodeURIComponent(ficha.id);
+        const tituloFicha = localizado(ficha.titulo, ctx.idioma) || ficha.id;
+        const miniatura = document.createElement('img');
+        miniatura.className = 'formula-miniatura';
+        miniatura.src = 'formulas/miniaturas/' + ficha.id + '.webp';
+        miniatura.width = 160;
+        miniatura.height = 120;
+        miniatura.loading = 'lazy';
+        miniatura.alt = (ctx.idioma === 'en' ? '3D view of ' : 'Vista 3D de ') + tituloFicha;
+        enlace.append(miniatura, document.createTextNode(tituloFicha));
+        item.append(enlace);
+        const qid = wikidataDeFicha.get(ficha.id);
+        if (qid) {
+          const rotulo = enlaceExterno(urlEntidad(qid), 'Wikidata ' + qid, 'formulas-catalogo-qid');
+          item.append(document.createTextNode(' '), rotulo);
+        }
+        lista.append(item);
+      }
+      seccion.append(nombre, lista);
+      seccionDestacados.append(seccion);
+    }
   }
+  raiz.append(seccionDestacados);
+
+  // ── Catálogo sobre el índice local ──
+  const seccionCatalogo = document.createElement('section');
+  seccionCatalogo.className = 'formulas-catalogo';
+  const tituloCatalogo = document.createElement('h2');
+  tituloCatalogo.textContent = ctx.t('formulas.catalogo.titulo');
+  const introCatalogo = document.createElement('p');
+  introCatalogo.className = 'formulas-catalogo-intro';
+  introCatalogo.textContent = ctx.t('formulas.catalogo.intro');
+  seccionCatalogo.append(tituloCatalogo, introCatalogo);
+  if (avisoDatos) {
+    const aviso = document.createElement('p');
+    aviso.className = 'error';
+    aviso.textContent = avisoDatos;
+    seccionCatalogo.append(aviso);
+  }
+
+  const formulario = document.createElement('form');
+  formulario.className = 'formulas-catalogo-form';
+  formulario.setAttribute('role', 'search');
+
+  const idBusqueda = 'formulas-catalogo-busqueda';
+  const etiqueta = document.createElement('label');
+  etiqueta.htmlFor = idBusqueda;
+  etiqueta.textContent = ctx.t('formulas.catalogo.buscar.etiqueta');
+  const entrada = document.createElement('input');
+  entrada.type = 'search';
+  entrada.id = idBusqueda;
+  entrada.name = 'q';
+  entrada.autocomplete = 'off';
+  entrada.value = consultaInicial;
+
+  const idClase = 'formulas-catalogo-clase';
+  const etiquetaClase = document.createElement('label');
+  etiquetaClase.htmlFor = idClase;
+  etiquetaClase.textContent = ctx.t('formulas.catalogo.buscar.clase');
+  const selector = document.createElement('select');
+  selector.id = idClase;
+  selector.name = 'clase';
+  const todas = document.createElement('option');
+  todas.value = '';
+  todas.textContent = ctx.t('formulas.catalogo.buscar.todas');
+  selector.append(todas);
+  for (const qid of (indice && indice.clases) || []) {
+    const opcion = document.createElement('option');
+    opcion.value = qid;
+    opcion.textContent = localizado((indice && indice.etiquetas && indice.etiquetas[qid]) || {}, ctx.idioma) || qid;
+    selector.append(opcion);
+  }
+
+  const boton = document.createElement('button');
+  boton.type = 'submit';
+  boton.textContent = ctx.t('formulas.catalogo.buscar.boton');
+  formulario.append(etiqueta, entrada, etiquetaClase, selector, boton);
+
+  const estado = document.createElement('p');
+  estado.className = 'formulas-catalogo-estado';
+  estado.setAttribute('role', 'status');
+  estado.setAttribute('aria-live', 'polite');
+
+  const resultadosEl = document.createElement('div');
+  resultadosEl.className = 'formulas-catalogo-resultados';
+
+  const vivoEl = document.createElement('section');
+  vivoEl.className = 'formulas-catalogo-vivo';
+  const tituloVivo = document.createElement('h3');
+  tituloVivo.textContent = ctx.t('formulas.catalogo.vivo.titulo');
+  const notaVivo = document.createElement('p');
+  notaVivo.className = 'formulas-catalogo-intro';
+  notaVivo.textContent = ctx.t('formulas.catalogo.vivo.nota');
+  vivoEl.append(tituloVivo, notaVivo);
+  vivoEl.hidden = true;
+
+  seccionCatalogo.append(formulario, estado, resultadosEl, vivoEl);
+  raiz.append(seccionCatalogo);
+
+  // ── Registro de fuentes con su compuerta de licencias ──
+  const detalles = document.createElement('details');
+  detalles.className = 'formulas-catalogo-fuentes';
+  const resumen = document.createElement('summary');
+  resumen.textContent = ctx.t('formulas.catalogo.fuentes.titulo');
+  detalles.append(resumen);
+  const cuentas = contarVeredictos(fuentesEvaluadas);
+  const contadorFuentes = document.createElement('p');
+  contadorFuentes.className = 'formulas-catalogo-fuentes-contador';
+  contadorFuentes.textContent = plantilla(ctx.t('formulas.catalogo.fuentes.contador'), cuentas);
+  detalles.append(contadorFuentes);
+  const listaFuentes = document.createElement('ul');
+  listaFuentes.className = 'formulas-catalogo-fuentes-lista';
+  for (const fuente of fuentesEvaluadas) {
+    const evaluada = fuente.veredicto || {};
+    const decision = evaluada.decision || 'excluido';
+    const item = document.createElement('li');
+    const nombre = document.createElement('strong');
+    nombre.textContent = fuente.nombre || fuente.id;
+    item.append(nombre, document.createTextNode(' · ' + textoVeredicto(decision)));
+    if (decision !== 'excluido') {
+      const url = fuente.licencia && fuente.licencia.url;
+      if (urlSegura(url)) {
+        item.append(document.createTextNode(' · '), enlaceExterno(url, etiquetaLicenciaVisible(evaluada, fuente)));
+      }
+    }
+    const motivo = motivoDeFuente(fuente, ctx.idioma);
+    if (motivo.texto) {
+      const parrafo = document.createElement('p');
+      parrafo.textContent = ctx.t('formulas.catalogo.motivo') + ': ' +
+        (motivo.propio ? motivo.texto : ctx.t(motivo.texto));
+      item.append(parrafo);
+    }
+    if (Array.isArray(fuente.condiciones) && fuente.condiciones.length) {
+      const parrafo = document.createElement('p');
+      parrafo.textContent = ctx.t('formulas.catalogo.condiciones') + ': ' +
+        traducirCondiciones(fuente.condiciones, ctx.t).join(', ');
+      item.append(parrafo);
+    }
+    listaFuentes.append(item);
+  }
+  detalles.append(listaFuentes);
+  raiz.append(detalles);
 
   el.replaceChildren(raiz);
+
+  function crearResultado(entrada) {
+    const articulo = document.createElement('article');
+    articulo.className = 'formulas-catalogo-resultado';
+    const nombre = localizado(entrada.nombre, ctx.idioma) || entrada.id;
+    const tituloResultado = document.createElement('h3');
+    tituloResultado.textContent = nombre;
+    articulo.append(tituloResultado);
+
+    const formula = document.createElement('div');
+    formula.className = 'formulas-catalogo-formula';
+    try {
+      formula.innerHTML = renderToString(entrada.latex, {
+        throwOnError: false, displayMode: true, output: 'mathml'
+      });
+    } catch (_) {
+      const codigo = document.createElement('code');
+      codigo.textContent = entrada.latex;
+      formula.append(codigo);
+    }
+    articulo.append(formula);
+
+    const chips = document.createElement('div');
+    chips.className = 'formulas-catalogo-chips';
+    for (const dato of historiaDeEntrada(entrada, indice, ctx.idioma)) {
+      for (const valor of dato.valores) {
+        const chip = document.createElement(valor.url ? 'a' : 'span');
+        chip.className = 'formulas-catalogo-chip';
+        if (valor.url) {
+          chip.href = valor.url;
+          chip.rel = 'noopener noreferrer';
+          chip.target = '_blank';
+        }
+        chip.textContent = ctx.t('formulas.catalogo.historia.' + dato.tipo) + ': ' + valor.texto;
+        chips.append(chip);
+      }
+    }
+    if (chips.children.length) articulo.append(chips);
+
+    const enlaces = enlacesDeEntrada(entrada, fuentesEvaluadas, ctx.idioma);
+    if (enlaces.length) {
+      const linea = document.createElement('p');
+      linea.className = 'formulas-catalogo-enlaces';
+      enlaces.forEach((enlace, i) => {
+        if (i) linea.append(document.createTextNode(' · '));
+        const rotuloIdioma = enlace.idiomaArticulo
+          ? ' (' + ctx.t('formulas.catalogo.idioma.' + enlace.idiomaArticulo) + ')'
+          : '';
+        linea.append(enlaceExterno(enlace.url, enlace.nombre + rotuloIdioma + ' · ' + ctx.t(enlace.etiqueta)));
+      });
+      articulo.append(linea);
+    }
+
+    const cita = citaWikidata(entrada, indice, ctx.idioma);
+    if (cita) {
+      const pie = document.createElement('p');
+      pie.className = 'formulas-catalogo-cita';
+      pie.textContent = ctx.t('formulas.catalogo.datos') + ': ' + cita;
+      articulo.append(pie);
+    }
+
+    const ficha = fichaDeWikidata.get(entrada.id);
+    if (ficha) {
+      const enlaceFicha = document.createElement('a');
+      enlaceFicha.className = 'formulas-catalogo-ficha';
+      enlaceFicha.href = '#/formulas/' + encodeURIComponent(ficha);
+      enlaceFicha.textContent = ctx.t('formulas.catalogo.verFicha3d');
+      articulo.append(enlaceFicha);
+    } else {
+      const proximamente = document.createElement('p');
+      proximamente.className = 'formulas-catalogo-proximamente';
+      proximamente.textContent = ctx.t('formulas.catalogo.estereoProximamente');
+      articulo.append(proximamente);
+    }
+    return articulo;
+  }
+
+  function limpiarVivos() {
+    vivoEl.replaceChildren(tituloVivo, notaVivo);
+    vivoEl.hidden = true;
+  }
+
+  function pintarVivos(resultados) {
+    limpiarVivos();
+    if (!resultados.length) {
+      const sin = document.createElement('p');
+      sin.textContent = ctx.t('formulas.catalogo.vivo.sinResultados');
+      vivoEl.append(sin);
+    } else {
+      const lista = document.createElement('ul');
+      lista.className = 'formulas-catalogo-vivo-lista';
+      for (const resultado of resultados) {
+        const item = document.createElement('li');
+        const tituloResultado = document.createElement('strong');
+        tituloResultado.append(enlaceExterno(urlEntidad(resultado.id), resultado.nombre));
+        item.append(tituloResultado);
+        if (resultado.descripcion) {
+          const descripcion = document.createElement('p');
+          descripcion.textContent = resultado.descripcion;
+          item.append(descripcion);
+        }
+        lista.append(item);
+      }
+      vivoEl.append(lista);
+    }
+    vivoEl.hidden = false;
+  }
+
+  function aplicarLocal(consulta, clase, limite) {
+    if (!buscador) {
+      resultadosEl.replaceChildren();
+      estado.textContent = ctx.t('formulas.catalogo.sinResultados');
+      publicar(consulta, 0, 0);
+      return 0;
+    }
+    const comienzo = performance.now();
+    const encontrado = buscador.buscar(consulta, { clase, limite });
+    const ms = performance.now() - comienzo;
+    const fragmento = document.createDocumentFragment();
+    for (const entrada of encontrado.resultados) fragmento.append(crearResultado(entrada));
+    if (!encontrado.resultados.length) {
+      const sin = document.createElement('p');
+      sin.className = 'formulas-catalogo-intro';
+      sin.textContent = ctx.t('formulas.catalogo.sinResultados');
+      fragmento.append(sin);
+    }
+    resultadosEl.replaceChildren(fragmento);
+    estado.textContent = estadoTexto(encontrado.total, encontrado.resultados.length);
+    publicar(consulta, encontrado.total, ms);
+    return encontrado.total;
+  }
+
+  let temporizador = 0;
+  let controlVivo = null;
+  let turno = 0;
+
+  function cancelarVivo() {
+    turno++;
+    clearTimeout(temporizador);
+    if (controlVivo) {
+      controlVivo.abort();
+      controlVivo = null;
+    }
+    limpiarVivos();
+  }
+
+  function sincronizarQ(consulta) {
+    history.replaceState(null, '', '#/formulas' + (consulta ? '?q=' + encodeURIComponent(consulta) : ''));
+  }
+
+  formulario.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    cancelarVivo();
+    const consulta = entrada.value;
+    const miTurno = turno;
+    sincronizarQ(consulta);
+    const total = aplicarLocal(consulta, selector.value, 30);
+    if (total !== 0 || !consulta.trim() || !buscador) return;
+
+    controlVivo = new AbortController();
+    const senal = controlVivo.signal;
+    try {
+      const resultados = await buscarWikidataVivo(consulta, { idioma: ctx.idioma, senal });
+      if (miTurno !== turno) return;
+      pintarVivos(resultados);
+    } catch (error) {
+      if (miTurno !== turno || (error && error.message === 'Búsqueda cancelada.')) return;
+      if (!resultadosEl.querySelector('.error')) {
+        const aviso = document.createElement('p');
+        aviso.className = 'error';
+        aviso.textContent = ctx.t('formulas.catalogo.vivo.error');
+        vivoEl.append(aviso);
+        vivoEl.hidden = false;
+      }
+    }
+  });
+
+  entrada.addEventListener('input', () => {
+    const consulta = entrada.value;
+    sincronizarQ(consulta);
+    clearTimeout(temporizador);
+    temporizador = setTimeout(() => {
+      cancelarVivo();
+      aplicarLocal(consulta, selector.value, 30);
+    }, 150);
+  });
+
+  selector.addEventListener('change', () => {
+    cancelarVivo();
+    aplicarLocal(entrada.value, selector.value, 30);
+  });
+
+  // Antes de escribir nada, los primeros 12 con historia; con ?q=, la búsqueda precargada.
+  aplicarLocal(entrada.value, selector.value, consultaInicial ? 30 : 12);
 }
 
 async function montarFicha(el, ctx, id, params) {
