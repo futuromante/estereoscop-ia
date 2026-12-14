@@ -658,6 +658,7 @@ function construirPanel(ficha, grilla, ctx, estado, registro) {
   const titulo = document.createElement('h3');
   titulo.textContent = localizado(ficha.titulo, ctx.idioma);
   const resumen = document.createElement('p');
+  resumen.className = 'lugar-resumen';
   resumen.textContent = localizado(ficha.resumen, ctx.idioma);
 
   const control = document.createElement('div');
@@ -849,10 +850,10 @@ function construirPanel(ficha, grilla, ctx, estado, registro) {
     reconstruir();
   });
 
-  // En todos los anchos: primero el visor y sus controles de ejes, luego título, resumen, control y pie.
+  // En todos los anchos: título y resumen compactos arriba; después el visor con su barra y ejes, control y pie.
   figura.append(vista);
   const barraVista = crearBarraVista(ctx, () => vista, ficha.id);
-  panel.append(figura, barraVista, crearControlesEjes(ctx, reconstruir), titulo, resumen, control, pie);
+  panel.append(titulo, resumen, figura, barraVista, crearControlesEjes(ctx, reconstruir), control, pie);
   return panel;
 }
 
@@ -863,6 +864,7 @@ export async function montar(el, ctx) {
   const seccion3d = document.createElement('section');
   seccion3d.className = 'lugares-3d';
   const titulo3d = document.createElement('h2');
+  titulo3d.className = 'lugares-titulo-3d';
   titulo3d.textContent = ctx.t('lugares.titulo3d');
 
   const tablist = document.createElement('div');
@@ -896,11 +898,12 @@ export async function montar(el, ctx) {
   panelFuentes.setAttribute('role', 'tabpanel');
   panelFuentes.setAttribute('aria-labelledby', tabFuentes.id);
   panelFuentes.hidden = true;
-  seccion3d.append(titulo3d, tablist, panelEjemplos, panelFuentes);
+  seccion3d.append(tablist, panelEjemplos, panelFuentes);
 
   const panel = document.createElement('section');
   panel.className = 'lugar-panel';
-  raiz.append(seccion3d, panel);
+  // Orden: título, panel estéreo, subpestañas y (al final) la historia.
+  raiz.append(titulo3d, panel, seccion3d);
   el.replaceChildren(raiz);
 
   const pestanas = [
@@ -940,7 +943,18 @@ export async function montar(el, ctx) {
     if (vistaActual) vistaActual.setAttribute('llenado', llenadoSegunModo(modo));
   });
 
-  function seleccionar(id, fichaProvista) {
+  // Tras elegir un ejemplo o un resultado, dejamos el par estéreo a la vista.
+  // No se llama al cargar la pestaña ni ante un enlace directo.
+  function desplazarFiguraSiHaceFalta() {
+    const figura = panel.querySelector('.lugar-figura');
+    if (!figura) return;
+    const rect = figura.getBoundingClientRect();
+    if (rect.top >= 0 && rect.bottom <= window.innerHeight) return;
+    const reducido = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    figura.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  function seleccionar(id, fichaProvista, desplazar = false) {
     const mio = ++turno;
     const estado = { exageracion: 1, activo: true };
     for (const boton of raiz.querySelectorAll('[data-ficha]')) {
@@ -989,6 +1003,7 @@ export async function montar(el, ctx) {
           celdaX: grilla.celdaX, celdaY: grilla.celdaY,
           exageracion: estado.exageracion
         };
+        if (desplazar) desplazarFiguraSiHaceFalta();
       } catch (err) {
         if (!activo || mio !== turno) return;
         const aviso = document.createElement('p');
@@ -999,25 +1014,23 @@ export async function montar(el, ctx) {
     })();
   }
 
-  function abrirFicha(id, desdeFuentes) {
+  function abrirFicha(id) {
     history.replaceState(null, '', '#/lugares?ficha=' + encodeURIComponent(id));
-    seleccionar(id);
-    if (desdeFuentes) panel.scrollIntoView({ block: 'start' });
+    seleccionar(id, null, true);
   }
 
-  function abrirTransitoria(ficha, coords, desdeFuentes) {
+  function abrirTransitoria(ficha, coords, desplazar = false) {
     const params = new URLSearchParams({
       lat: String(coords.lat), lon: String(coords.lon), lado: String(coords.lado)
     });
     history.replaceState(null, '', '#/lugares?' + params.toString());
-    seleccionar(ficha.id, ficha);
-    if (desdeFuentes) panel.scrollIntoView({ block: 'start' });
+    seleccionar(ficha.id, ficha, desplazar);
   }
 
   raiz.addEventListener('click', (ev) => {
     const boton = ev.target && ev.target.closest ? ev.target.closest('[data-ficha]') : null;
     if (!boton || !raiz.contains(boton)) return;
-    abrirFicha(boton.dataset.ficha, panelFuentes.contains(boton));
+    abrirFicha(boton.dataset.ficha);
   });
 
   // La historia y el catálogo de fichas sostienen los ejemplos. El registro y el
@@ -1053,7 +1066,7 @@ export async function montar(el, ctx) {
       lon >= -180 && lon <= 180 && LADOS.includes(lado) && fuenteElevacion) {
     const centro = centroTeselas(lat, lon);
     abrirTransitoria(fichaTerrarium(fuenteElevacion, { ...centro, ladoKm: lado }),
-      { ...centro, lado }, false);
+      { ...centro, lado });
     activarPestana('fuentes');
   } else {
     const todos = catalogo.familias.flatMap((f) => f.fichas);
