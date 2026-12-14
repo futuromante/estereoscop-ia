@@ -381,10 +381,37 @@ a.formulas-catalogo-chip:hover { color: var(--acento-texto); text-decoration: no
 .formulas-catalogo-fuentes-lista li { border-bottom: 1px solid var(--linea); padding-bottom: var(--esp-1); }
 .formulas-catalogo-fuentes-lista p { font-size: .78rem; color: var(--suave); margin: .2rem 0 0; }
 @media (max-width: 26rem) {
-  .formulas-catalogo-form label { flex: 1 1 100%; }
-  .formulas-catalogo-form input[type="search"], .formulas-catalogo-form select, .formulas-catalogo-form button { flex: 1 1 100%; width: 100%; max-width: none; }
-  .formulas-catalogo-resultado { padding: var(--esp-1); }
-  .formulas-catalogo-formula .katex-display { font-size: .95em; }
+  /* Solo en el listado de Fórmulas: en el celular, lo que precede al primer
+     resultado se comprime para que la tarjeta quepa en la primera pantalla.
+     El encabezado general, las fichas y las demás pestañas quedan intactos. */
+  body[data-ruta="formulas"] main#vista:has(.formulas-catalogo) { padding-top: 0; padding-bottom: var(--esp-3); }
+  .formulas:has(.formulas-catalogo) > h1 { margin: 0 0 .25rem; font-size: 1.5rem; }
+  .formulas-catalogo > h2, .formulas-destacados > h2 { margin: .5rem 0; font-size: 1.15rem; }
+  /* Las disciplinas de los destacados no superan el título «Ejemplos destacados». */
+  .formulas-grupo > h2 { margin-top: .5rem; font-size: 1.1rem; }
+  .formulas-catalogo-intro { font-size: .78rem; line-height: 1.35; margin-bottom: .25rem; }
+  .formulas-catalogo-form { gap: .2rem 0; margin: .25rem 0; }
+  .formulas-catalogo-form label { flex: 1 1 100%; gap: .1rem; font-size: .75rem; }
+  .formulas-catalogo-form input[type="search"],
+  .formulas-catalogo-form select,
+  .formulas-catalogo-form button {
+    flex: 1 1 100%; width: 100%; max-width: none; font-size: .8rem; padding: .3rem .45rem;
+  }
+  .formulas-catalogo-form button { min-height: 2.25rem; padding: .3rem .6rem; }
+  .formulas-catalogo-estado { font-size: .75rem; margin: .15rem 0; }
+  .formulas-catalogo-resultados { gap: .4rem; }
+  .formulas-catalogo-resultado { padding: .45rem .55rem; }
+  .formulas-catalogo-resultado h3 { font-size: .98rem; margin: 0 0 .2rem; }
+  .formulas-catalogo-formula { margin-bottom: .15rem; }
+  .formulas-catalogo-formula .katex-display { font-size: .85em; margin: .1rem 0; }
+  .formulas-catalogo-chips { gap: .25rem; margin-bottom: .15rem; }
+  /* Área táctil de 24 px en los chips y al menos .25rem entre filas. */
+  .formulas-catalogo-chip { font-size: .75rem; line-height: 1.2; min-height: 1.5rem; padding: .3rem; }
+  .formulas-catalogo-enlaces { font-size: .75rem; line-height: 1.3; margin-bottom: .15rem; }
+  .formulas-catalogo-cita { font-size: .75rem; margin-bottom: .15rem; }
+  .formulas-catalogo-proximamente { font-size: .75rem; }
+  .formulas-catalogo-fuentes { margin-top: .75rem; padding: .4rem 0; }
+  .formulas-destacados { margin-bottom: var(--esp-3); }
 }
 
 @media print {

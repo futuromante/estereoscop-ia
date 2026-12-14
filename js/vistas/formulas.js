@@ -328,7 +328,6 @@ async function montarListado(el, ctx) {
       seccionDestacados.append(seccion);
     }
   }
-  raiz.append(seccionDestacados);
 
   // Los destacados se pintan antes de esperar al índice; el catálogo queda
   // anunciado con su aviso de carga hasta que el índice termine de llegar.
@@ -398,7 +397,10 @@ async function montarListado(el, ctx) {
     }
     detalles.append(listaFuentes);
   }
-  raiz.append(detalles);
+  // Orden de raíz: catálogo (con su aviso de carga), fuentes y, por último,
+  // ejemplos destacados. Las fuentes se agregan antes de esperar al índice para
+  // que sigan visibles también si ese archivo falla.
+  raiz.append(detalles, seccionDestacados);
   el.replaceChildren(raiz);
 
   let indiceListo = false;
