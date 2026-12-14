@@ -1,5 +1,5 @@
 // Estado global del modo estéreo: mono | paralelo | cruzado | anaglifo.
-// Lee y persiste la elección en localStorage y avisa mediante eventos DOM.
+// Sin elección guardada el modo inicial es «cruzado»; lee y persiste en localStorage y avisa por eventos DOM.
 
 export const MODOS = ['mono', 'paralelo', 'cruzado', 'anaglifo'];
 export const CLAVE = 'estereo-modo';
@@ -14,16 +14,19 @@ function _esValido(m) {
   return typeof m === 'string' && MODOS.includes(m);
 }
 
-/** Lee el modo guardado. Valores viejos: '2d'|'wiggle' → 'mono', 'rojo-cian' → 'anaglifo'. Desconocido → 'mono'. */
+/** Resuelve un valor guardado: '2d'|'wiggle' → 'mono', 'rojo-cian' → 'anaglifo'; ausente o desconocido → 'cruzado'. */
+function resolverGuardado(valor) {
+  if (valor === null || valor === undefined) return 'cruzado';
+  if (Object.prototype.hasOwnProperty.call(VALORES_VIEJOS, valor)) return VALORES_VIEJOS[valor];
+  return _esValido(valor) ? valor : 'cruzado';
+}
+
+/** Lee el modo guardado; una elección válida (incluido 'mono') se respeta, si no hay ninguna el inicial es 'cruzado'. */
 export function leerModo() {
   try {
-    const guardado = localStorage.getItem(CLAVE);
-    if (guardado === null) return 'mono';
-    const mapeado = VALORES_VIEJOS[guardado];
-    if (mapeado !== undefined) return mapeado;
-    return _esValido(guardado) ? guardado : 'mono';
+    return resolverGuardado(localStorage.getItem(CLAVE));
   } catch (_) {
-    return 'mono';
+    return 'cruzado';
   }
 }
 
@@ -42,7 +45,7 @@ export function alCambiarModo(fn) {
     if (ev && ev.detail && typeof ev.detail.modo === 'string') {
       m = ev.detail.modo;
     } else if (ev && ev.key === CLAVE) {
-      m = _esValido(ev.newValue) ? ev.newValue : 'mono'; // clave borrada o desconocida → plano
+      m = resolverGuardado(ev.newValue); // clave borrada o desconocida → cruzado
     } else {
       return;
     }

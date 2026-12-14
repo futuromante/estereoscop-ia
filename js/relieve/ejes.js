@@ -3,6 +3,13 @@
 
 const SERIE_1_5_10 = [1, 5, 10];
 
+// Grises del «trío cartesiano» del editor: valen siempre, sin variante por fondo.
+const COLOR_EJES = 0xb4b2aa;
+const COLOR_ROTULOS = '#8E8B82';
+const OPACIDAD_ROTULOS = 0.9;
+const OPACIDAD_PRINCIPAL = 0.55;
+const OPACIDAD_TENUE = 0.22;
+
 function redondear(valor) {
   return Number(valor.toPrecision(12));
 }
@@ -233,8 +240,6 @@ export function crearEjes(THREE, opciones = {}) {
   const forma = opciones.forma === 'interior' ? 'interior' : 'pecera';
   const nivel = opciones.nivel;
   const idioma = opciones.idioma === 'en' ? 'en' : 'es';
-  const color = opciones.color === undefined ? 0x555555 : opciones.color;
-  const colorTexto = opciones.colorTexto || '#222';
   const nota = opciones.nota ? String(opciones.nota) : '';
 
   const tamanoBase = caja.getSize(new THREE.Vector3());
@@ -306,12 +311,13 @@ export function crearEjes(THREE, opciones = {}) {
   const cacheTexturas = new Map();
   const posLineas = [];
   const posMayores = [];
+  const posTenues = [];
   const interior = forma === 'interior';
   const ordenInterior = 10;
 
   function crearMaterialLinea(opacidad) {
     const material = new THREE.LineBasicMaterial({
-      color,
+      color: COLOR_EJES,
       linewidth: 1,
       transparent: true,
       opacity: opacidad,
@@ -321,8 +327,9 @@ export function crearEjes(THREE, opciones = {}) {
     materiales.add(material);
     return material;
   }
-  const materialLineas = crearMaterialLinea(0.55);
-  const materialMayores = crearMaterialLinea(0.8);
+  const materialLineas = crearMaterialLinea(OPACIDAD_PRINCIPAL);
+  const materialMayores = crearMaterialLinea(OPACIDAD_PRINCIPAL);
+  const materialTenues = crearMaterialLinea(OPACIDAD_TENUE);
 
   function segmento(destino, a, b) {
     destino.push(a.x, a.y, a.z, b.x, b.y, b.z);
@@ -353,7 +360,7 @@ export function crearEjes(THREE, opciones = {}) {
     lienzo.height = alto;
     ctx = lienzo.getContext('2d');
     ctx.font = fuente;
-    ctx.fillStyle = colorTexto;
+    ctx.fillStyle = COLOR_ROTULOS;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(clave, ancho / 2, alto / 2);
@@ -369,6 +376,15 @@ export function crearEjes(THREE, opciones = {}) {
     return entrada;
   }
 
+  /** Ancho estimado de un rótulo en unidades de escena, según el texto dibujado. */
+  function anchoEstimado(texto, alto) {
+    const entrada = texturaDeTexto(texto);
+    if (entrada) return alto * entrada.aspecto;
+    // Sin canvas se replica la estimación de texturaDeTexto (32 px por carácter).
+    const ancho = Math.max(8, Math.ceil(String(texto).length * 32) + 24);
+    return alto * (ancho / 88);
+  }
+
   function agregarRotulo(texto, posicion, alto) {
     if (texto === null || texto === undefined || texto === '') return null;
     const entrada = texturaDeTexto(texto);
@@ -376,6 +392,7 @@ export function crearEjes(THREE, opciones = {}) {
     const material = new THREE.SpriteMaterial({
       map: entrada.textura,
       transparent: true,
+      opacity: OPACIDAD_ROTULOS,
       depthWrite: false,
       depthTest: !interior,
       sizeAttenuation: true,
@@ -392,6 +409,59 @@ export function crearEjes(THREE, opciones = {}) {
 
   const altoRotulo = mayor * 0.026;
   const altoTitulo = mayor * 0.032;
+  // Margen de la punta y la letra sobre el extremo de su arista; el título va más adentro.
+  const margenPunta = altoRotulo * 3.5;
+  // 2,5 alturas del propio rótulo dejan el título fuera de los rótulos numéricos,
+  // incluso cuando la arista es corta (caso de un terreno ancho y bajo).
+  const margenTitulo = altoTitulo * 2.5;
+
+  // Extremo positivo de cada eje de datos en coordenadas de mundo.
+  const direccionesEje = {
+    x: new THREE.Vector3(1, 0, 0),
+    y: new THREE.Vector3(0, 0, 1),
+    z: new THREE.Vector3(0, 1, 0)
+  };
+  const posicionesLetra = {};
+
+  // Punta y letra compartidas por los tres ejes, como en el «trío cartesiano».
+  const radioPunta = mayor * 0.004;
+  const altoPunta = mayor * 0.012;
+  const geometriaPunta = new THREE.ConeGeometry(radioPunta, altoPunta, 12);
+  const materialPunta = new THREE.MeshBasicMaterial({
+    color: COLOR_EJES,
+    transparent: true,
+    opacity: OPACIDAD_PRINCIPAL,
+    depthWrite: false,
+    depthTest: !interior
+  });
+  geometrias.add(geometriaPunta);
+  materiales.add(materialPunta);
+
+  function agregarPuntaYLetra(eje, extremo, desplazamiento = 0) {
+    const direccion = direccionesEje[eje];
+    const punta = new THREE.Mesh(geometriaPunta, materialPunta);
+    // ConeGeometry apunta en +Y; se gira según el eje de datos (mundo X, Z o Y).
+    if (direccion.x !== 0) punta.rotation.z = -Math.sign(direccion.x) * Math.PI / 2;
+    else if (direccion.z !== 0) punta.rotation.x = Math.sign(direccion.z) * Math.PI / 2;
+    punta.position.copy(extremo).addScaledVector(direccion, desplazamiento - altoPunta / 2);
+    if (interior) punta.renderOrder = ordenInterior;
+    grupo.add(punta);
+    const posicionLetra = extremo.clone().addScaledVector(direccion, desplazamiento + mayor * 0.05);
+    posicionesLetra[eje] = posicionLetra;
+    agregarRotulo(eje.toUpperCase(), posicionLetra, altoTitulo);
+  }
+
+  /** Título con unidad: si choca con la letra del eje, se usa la posición alternativa (mitad del eje). */
+  function agregarTitulo(eje, posicion, alternativa) {
+    const titulo = tituloEje(eje);
+    if (!titulo) return;
+    const letra = posicionesLetra[eje];
+    const choca = (p) => letra && p.distanceTo(letra) < altoTitulo * 2.5;
+    if (choca(posicion) && alternativa) posicion = alternativa;
+    // En cajas muy bajas la mitad puede caer otra vez junto a la letra: se aleja por el eje.
+    if (choca(posicion)) posicion.addScaledVector(direccionesEje[eje], altoTitulo * 3.2);
+    agregarRotulo(titulo, posicion, altoTitulo);
+  }
 
   const rotulosEje = {};
   for (const eje of ['x', 'y', 'z']) {
@@ -410,7 +480,7 @@ export function crearEjes(THREE, opciones = {}) {
     const fin = centrada
       ? punto.clone().addScaledVector(direccion, largo / 2)
       : punto.clone().addScaledVector(direccion, largo);
-    segmento(tipo === 'mayor' ? posMayores : posLineas, inicio, fin);
+    segmento(tipo === 'mayor' ? posMayores : posTenues, inicio, fin);
     if (texto === null || texto === undefined) return;
     const posicionTexto = fin.clone().addScaledVector(direccion, altoRotulo * 0.65);
     agregarRotulo(texto, posicionTexto, altoRotulo);
@@ -459,17 +529,43 @@ export function crearEjes(THREE, opciones = {}) {
         agregarMarca(punto, direcciones[eje], marca.tipo, texto, false);
       }
 
-      const titulo = tituloEje(eje);
-      if (titulo) {
-        let posicion;
-        if (eje === 'x') {
-          posicion = new THREE.Vector3(max.x + mayor * 0.08, min.y - altoTitulo * 0.15, max.z);
-        } else if (eje === 'y') {
-          posicion = new THREE.Vector3(max.x, min.y - altoTitulo * 0.15, max.z + mayor * 0.08);
-        } else {
-          posicion = new THREE.Vector3(min.x - mayor * 0.08, max.y + mayor * 0.06, max.z);
+      const extremo = eje === 'z'
+        ? new THREE.Vector3(min.x, max.y, max.z)
+        : new THREE.Vector3(max.x, min.y, max.z);
+      // X e Y comparten vértice: cada punta y letra salen por su propia dirección.
+      agregarPuntaYLetra(eje, extremo, margenPunta);
+
+      if (eje === 'z') {
+        // El título va junto a la letra Z, a su misma altura, desplazado
+        // horizontalmente hacia afuera de la caja lo justo para no pisar la letra.
+        const titulo = tituloEje('z');
+        const letraZ = posicionesLetra.z;
+        if (titulo && letraZ) {
+          const separacion = (anchoEstimado('Z', altoTitulo) + anchoEstimado(titulo, altoTitulo)) / 2
+            + altoTitulo * 0.1;
+          const centroX = (min.x + max.x) / 2;
+          const centroZ = (min.z + max.z) / 2;
+          let dx = letraZ.x - centroX;
+          let dz = letraZ.z - centroZ;
+          const longitud = Math.hypot(dx, dz);
+          if (longitud > 0) {
+            dx /= longitud;
+            dz /= longitud;
+          } else {
+            dx = -1;
+            dz = 0;
+          }
+          const posicion = letraZ.clone();
+          posicion.x += dx * separacion;
+          posicion.z += dz * separacion;
+          agregarRotulo(titulo, posicion, altoTitulo);
         }
-        agregarRotulo(titulo, posicion, altoTitulo);
+      } else {
+        // El título va a la mitad de su arista, del lado de afuera de los rótulos numéricos.
+        const posicion = eje === 'x'
+          ? new THREE.Vector3((min.x + max.x) / 2, min.y - margenTitulo, max.z)
+          : new THREE.Vector3(max.x + margenTitulo, min.y, (min.z + max.z) / 2);
+        agregarTitulo(eje, posicion);
       }
     }
   } else {
@@ -530,19 +626,30 @@ export function crearEjes(THREE, opciones = {}) {
         agregarMarca(punto, direcciones[eje], marca.tipo, texto, true);
       }
 
-      const titulo = tituloEje(eje);
-      if (titulo) {
-        let posicion;
-        if (eje === 'x') posicion = new THREE.Vector3(max.x + mayor * 0.07, origenY, origenZ);
-        else if (eje === 'y') posicion = new THREE.Vector3(origenX, origenY, max.z + mayor * 0.07);
-        else posicion = new THREE.Vector3(origenX, max.y + mayor * 0.07, origenZ);
-        agregarRotulo(titulo, posicion, altoTitulo);
-      }
+      const extremo = eje === 'x'
+        ? new THREE.Vector3(max.x, origenY, origenZ)
+        : eje === 'y'
+          ? new THREE.Vector3(origenX, origenY, max.z)
+          : new THREE.Vector3(origenX, max.y, origenZ);
+      agregarPuntaYLetra(eje, extremo);
+
+      let posicion;
+      if (eje === 'x') posicion = new THREE.Vector3(max.x + mayor * 0.07, origenY, origenZ);
+      else if (eje === 'y') posicion = new THREE.Vector3(origenX, origenY, max.z + mayor * 0.07);
+      else posicion = new THREE.Vector3(origenX, max.y + mayor * 0.07, origenZ);
+      // Si el título choca con la letra, se va a la mitad del eje como en la pecera,
+      // conservando el desplazamiento de la posición original a lo largo del eje.
+      let mitad;
+      if (eje === 'x') mitad = new THREE.Vector3(medioX + mayor * 0.07, origenY, origenZ);
+      else if (eje === 'y') mitad = new THREE.Vector3(origenX, origenY, medioZ + mayor * 0.07);
+      else mitad = new THREE.Vector3(origenX, medioY + mayor * 0.07, origenZ);
+      agregarTitulo(eje, posicion, mitad);
     }
   }
 
   agregarLineas(posLineas, materialLineas);
   agregarLineas(posMayores, materialMayores);
+  agregarLineas(posTenues, materialTenues);
 
   let liberado = false;
   grupo.userData.liberar = () => {

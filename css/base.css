@@ -255,6 +255,8 @@ h3.ficha-destacada:focus { outline: none; }
 .lugar-figura { margin: 0; }
 .ejes-controles { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1); font-size: .9rem; margin: var(--esp-2) 0; }
 .ejes-controles input[type="range"] { flex: 1 1 8rem; max-width: 14rem; accent-color: var(--acento); }
+.ejes-controles input[type="range"]:disabled { opacity: .45; cursor: not-allowed; }
+.ejes-controles input[type="range"]:disabled + output { opacity: .45; }
 .ejes-controles output { color: var(--suave); }
 .lugar-figura estereo-vista { --ev-aspecto: 16 / 9; width: 100%; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--ev-fondo); }
 .lugar-pie { font: 400 .78rem/1.5 var(--sans); color: var(--suave); margin-top: var(--esp-1); }
