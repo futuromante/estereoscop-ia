@@ -12,20 +12,24 @@ ES — Las licencias se aplican según la fecha de publicación:
       comercial, siempre que menciones la autoría («estereoscopIA», Gabriel
       Alejandro Chapunov), enlaces la licencia e indiques si hiciste cambios;
       si adaptás el material, debe quedar bajo CC BY-SA 4.0 o compatible.
+      Toda versión posterior, incluidas las modificaciones de ese contenido
+      anterior, es CC BY-SA 4.0.
 
-  (b) Todo lo publicado ANTES de esa fecha, es decir el contenido presente en el
-      commit 3c5e684, conserva su Creative Commons Atribución 4.0 Internacional
+  (b) Cada archivo tal como estaba en el commit 3c5e684 —todo lo publicado ANTES
+      del 14/12/2026— conserva su Creative Commons Atribución 4.0 Internacional
       (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/deed.es
       Incluye todas las fichas de formulas/fichas/.
 
   (c) El código sigue bajo MIT (LICENSE).
 
   (d) datos/formulas/indice.json reúne datos de Wikidata bajo CC0 1.0
-      (https://creativecommons.org/publicdomain/zero/1.0/deed.es). Los enlaces a
-      Wikipedia, MathWorld, DLMF, zbMATH, MacTutor y OEIS NO copian sus textos:
-      se muestran el identificador y el enlace, con su licencia o términos
-      declarados en datos/formulas/fuentes.json. Cada objeto 3D conserva su
-      licencia, indicada en su ficha.
+      (https://creativecommons.org/publicdomain/zero/1.0/deed.es). Hoy se enlazan
+      Wikidata, Wikipedia, MathWorld y OEIS; DLMF, zbMATH y MacTutor están
+      registradas para enlaces futuros, sin copiar sus textos: se muestran el
+      identificador y el enlace, con su licencia o términos declarados en
+      datos/formulas/fuentes.json. MacTutor y OEIS admiten adaptación con cita y
+      atribución completas (CC BY-SA 4.0) (MacTutor, salvo sus páginas Extras).
+      Cada objeto 3D conserva su licencia, indicada en su ficha.
 
 EN — Licenses depend on the publication date:
 
@@ -38,20 +42,24 @@ EN — Licenses depend on the publication date:
       commercially, as long as you give credit ("estereoscopIA", Gabriel
       Alejandro Chapunov), link to the license and indicate whether changes were
       made; adaptations must be shared under CC BY-SA 4.0 or a compatible license.
+      Every later version, including modifications of that earlier content, is
+      CC BY-SA 4.0.
 
-  (b) Everything published BEFORE that date, i.e. the content present in commit
-      3c5e684, keeps its Creative Commons Attribution 4.0 International License
+  (b) Each file as it was in commit 3c5e684 —everything published BEFORE that
+      date— keeps its Creative Commons Attribution 4.0 International License
       (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
       This includes all sheets in formulas/fichas/.
 
   (c) The code remains under the MIT license (LICENSE).
 
   (d) datos/formulas/indice.json gathers Wikidata data under CC0 1.0
-      (https://creativecommons.org/publicdomain/zero/1.0/). Links to Wikipedia,
-      MathWorld, DLMF, zbMATH, MacTutor and OEIS DO NOT copy their texts: only
-      the identifier and the link are shown, with the license or terms declared
-      in datos/formulas/fuentes.json. Every 3D object keeps its own license,
-      stated on its sheet.
+      (https://creativecommons.org/publicdomain/zero/1.0/). Today Wikidata,
+      Wikipedia, MathWorld and OEIS are linked; DLMF, zbMATH and MacTutor are
+      registered for future links, without copying their texts: only the
+      identifier and the link are shown, with the license or terms declared in
+      datos/formulas/fuentes.json. MacTutor and OEIS allow adaptation with full
+      citation and attribution (CC BY-SA 4.0) (MacTutor, except its Extras pages).
+      Every 3D object keeps its own license, stated on its sheet.
 
 Qué cubre / What it covers:
   - contenido nuevo desde el 14/12/2026 / new content from 2026-12-14: CC BY-SA 4.0;

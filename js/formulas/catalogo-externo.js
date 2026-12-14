@@ -1,6 +1,6 @@
 // Catálogo de fórmulas: búsqueda local sobre el índice precalculado de Wikidata,
 // formato de datos históricos, enlaces permitidos y consulta viva de apoyo.
-// Las funciones puras no tocan el DOM; la red se usa sólo en las funciones cargar*.
+// Las funciones puras no tocan el DOM; la red se usa solo en las funciones cargar*.
 
 import { evaluarFuente, admitido, permiteEnlace } from './compuerta.js';
 
@@ -208,7 +208,7 @@ export function historiaDeEntrada(entrada, indice, idioma = 'es') {
         const etiqueta = etiquetas[qid] || {};
         valores.push({
           texto: etiqueta[idioma] || etiqueta.es || etiqueta.en || qid,
-          url: WIKIDATA + encodeURIComponent(qid)
+          url: WIKIDATA + encodeURIComponent(String(qid))
         });
       }
     }
@@ -217,14 +217,15 @@ export function historiaDeEntrada(entrada, indice, idioma = 'es') {
   return salida;
 }
 
-function decisionDe(fuente) {
+export function decisionDe(fuente) {
   const veredicto = fuente && fuente.veredicto;
-  if (veredicto && typeof veredicto === 'object') return veredicto.decision;
-  if (typeof veredicto === 'string') return veredicto;
+  if (veredicto && typeof veredicto === 'object' && veredicto.decision) return veredicto.decision;
+  // Un veredicto en texto es una declaración sin evaluar: la compuerta decide
+  // con la licencia verificada (puede ser más estricta que lo declarado).
   return evaluarFuente(fuente).decision;
 }
 
-/** Enlaces a otras enciclopedias, sólo de fuentes admitidas por la compuerta. */
+/** Enlaces a otras enciclopedias, solo de fuentes admitidas por la compuerta. */
 export function enlacesDeEntrada(entrada, fuentesEvaluadas, idioma = 'es') {
   const fuentes = Array.isArray(fuentesEvaluadas) ? fuentesEvaluadas : [];
   const porId = new Map(fuentes.filter((f) => f && f.id).map((f) => [f.id, f]));
@@ -249,7 +250,7 @@ export function enlacesDeEntrada(entrada, fuentesEvaluadas, idioma = 'es') {
     const plantillaUrl = typeof wikidata.url_plantilla === 'string'
       ? wikidata.url_plantilla
       : WIKIDATA + '{id}';
-    salida.push(item(wikidata, plantilla(plantillaUrl, { id: entrada.id })));
+    salida.push(item(wikidata, plantilla(plantillaUrl, { id: encodeURIComponent(String(entrada.id)) })));
   }
 
   const wikipedia = permitida('wikipedia');
@@ -271,12 +272,16 @@ export function enlacesDeEntrada(entrada, fuentesEvaluadas, idioma = 'es') {
 
   const mathworld = permitida('mathworld');
   if (mathworld && enlaces.mathworld) {
-    salida.push(item(mathworld, plantilla(mathworld.url_plantilla, { id: enlaces.mathworld })));
+    salida.push(item(mathworld, plantilla(mathworld.url_plantilla, {
+      id: encodeURIComponent(String(enlaces.mathworld))
+    })));
   }
 
   const oeis = permitida('oeis');
   if (oeis && enlaces.oeis) {
-    salida.push(item(oeis, plantilla(oeis.url_plantilla, { id: enlaces.oeis })));
+    salida.push(item(oeis, plantilla(oeis.url_plantilla, {
+      id: encodeURIComponent(String(enlaces.oeis))
+    })));
   }
 
   return salida;
@@ -319,7 +324,7 @@ export function urlWbsearch(consulta, idioma = 'es') {
     '&type=item&limit=7&format=json&origin=*';
 }
 
-// ── Red (sólo se llama desde la vista, bajo demanda) ─────────────────────────
+// ── Red (solo se llama desde la vista, bajo demanda) ─────────────────────────
 
 let promesaFuentes = null;
 let promesaIndice = null;
@@ -383,7 +388,7 @@ export function cargarDestacados() {
 }
 
 /**
- * Consulta wbsearchentities al enviar el formulario y sólo cuando la búsqueda
+ * Consulta wbsearchentities al enviar el formulario y solo cuando la búsqueda
  * local dio cero resultados. Devuelve [{id, nombre, descripcion}].
  */
 export async function buscarWikidataVivo(consulta, opciones = {}) {

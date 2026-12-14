@@ -71,9 +71,9 @@ export function evaluarFuente(f) {
   return { decision, etiqueta: calculada.etiqueta, motivo };
 }
 
-/** Todo excepto «excluido» puede entrar al sitio de algún modo. */
+/** Solo las decisiones admitidas por la compuerta: libre, adaptable y solo enlace. */
 export function admitido(v) {
-  return v !== 'excluido';
+  return v === 'libre' || v === 'adaptable' || v === 'solo_enlace';
 }
 
 /** Las decisiones que autorizan a mostrar un enlace a contenido de la fuente. */

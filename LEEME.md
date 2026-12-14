@@ -47,10 +47,10 @@ Con `file://` no anda: los módulos ES y `fetch` piden un servidor.
 ## Licencias
 
 - Código: MIT ([LICENSE](LICENSE)). three.js: MIT ([vendor/three/LICENSE](vendor/three/LICENSE)).
-- Contenido nuevo desde el 14/12/2026 —textos y fichas, incluidos los textos del catálogo de Fórmulas, `datos/formulas/fuentes.json` y `datos/formulas/destacados.json`—: CC BY-SA 4.0 ([LICENSE-CONTENT](LICENSE-CONTENT)).
-- Contenido anterior al 14/12/2026 —el presente en el commit `3c5e684`, incluidas las fichas de `formulas/fichas/`—: CC BY 4.0 ([LICENSE-CONTENT](LICENSE-CONTENT)).
+- Contenido nuevo desde el 14/12/2026 —textos y fichas, incluidos los textos del catálogo de Fórmulas, `datos/formulas/fuentes.json` y `datos/formulas/destacados.json`—: CC BY-SA 4.0, incluso las modificaciones del contenido anterior ([LICENSE-CONTENT](LICENSE-CONTENT)).
+- Cada archivo tal como estaba en el commit `3c5e684` —contenido anterior al 14/12/2026, incluidas las fichas de `formulas/fichas/`—: CC BY 4.0 ([LICENSE-CONTENT](LICENSE-CONTENT)).
 - Foto de la cámara Stereo COLORIST III: Gabriel Chapunov, CC BY 4.0.
-- `datos/formulas/indice.json`: datos de Wikidata bajo CC0 1.0. Los enlaces a Wikipedia, MathWorld, DLMF, zbMATH, MacTutor y OEIS no copian sus textos: muestran el identificador y el enlace, con la licencia o los términos declarados en `datos/formulas/fuentes.json`.
+- `datos/formulas/indice.json`: datos de Wikidata bajo CC0 1.0. Hoy se enlazan Wikidata, Wikipedia, MathWorld y OEIS; DLMF, zbMATH y MacTutor están registradas para enlaces futuros, sin copiar sus textos: se muestran el identificador y el enlace, con la licencia o los términos declarados en `datos/formulas/fuentes.json`. MacTutor y OEIS admiten adaptación con cita y atribución completas (CC BY-SA 4.0) (MacTutor, salvo sus páginas Extras).
 - Fotos de la galería de «Visores y soportes» (`img/visores/`): cada una conserva su propia licencia y su autor, acreditados en su ficha y listados en `datos/visores-galeria.json` (por ejemplo, la ficha 18 es CC BY-SA 4.0 y GFDL). Los esquemas de `img/visores/esquemas/` son dibujos propios del proyecto.
 - Objetos 3D de terceros: conservan su licencia, indicada en su ficha. El Observatorio Chandra es CC0 1.0 (Smithsonian Open Access); el CC0 no autoriza a usar logos ni marcas, y ni la NASA ni el Smithsonian respaldan este sitio.
 - Tipografías (Source Serif 4, Inter, JetBrains Mono): SIL Open Font License 1.1.

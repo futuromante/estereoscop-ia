@@ -4,9 +4,10 @@ import { renderToString } from 'katex';
 import { cargarCatalogo, cargarFicha } from '../formulas/ficha.js';
 import {
   crearBuscador, cargarIndice, cargarFuentes, cargarDestacados, buscarWikidataVivo,
-  historiaDeEntrada, enlacesDeEntrada, citaWikidata, motivoDeFuente, traducirCondiciones
+  historiaDeEntrada, enlacesDeEntrada, citaWikidata, motivoDeFuente, traducirCondiciones,
+  decisionDe
 } from '../formulas/catalogo-externo.js';
-import { contarVeredictos } from '../formulas/compuerta.js';
+import { contarVeredictos, permiteEnlace } from '../formulas/compuerta.js';
 import { construir as construirExplicita } from '../formulas/tipos/explicita.js';
 import { construir as construirDensidad } from '../formulas/tipos/densidad.js';
 import { construir as construirParametrica } from '../formulas/tipos/parametrica.js';
@@ -80,7 +81,15 @@ function valoresIniciales(ficha, params) {
   return valores;
 }
 
-function agregarFuente(parrafo, fuente) {
+// Texto oculto para lectores de pantalla en los enlaces que abren pestaña nueva.
+function marcarNuevaPestana(enlace, ctx) {
+  const aviso = document.createElement('span');
+  aviso.className = 'sr-only';
+  aviso.textContent = ' ' + ctx.t('formulas.catalogo.enlace.nuevaPestana');
+  enlace.append(aviso);
+}
+
+function agregarFuente(parrafo, fuente, ctx) {
   const lista = Array.isArray(fuente) ? fuente : [fuente];
   lista.forEach((dato, i) => {
     if (i) parrafo.append(document.createTextNode(' · '));
@@ -92,6 +101,7 @@ function agregarFuente(parrafo, fuente) {
       enlace.rel = 'noopener noreferrer';
       enlace.target = '_blank';
       enlace.textContent = texto || url;
+      marcarNuevaPestana(enlace, ctx);
       parrafo.append(enlace);
     } else {
       parrafo.append(document.createTextNode(texto || String(dato == null ? '' : dato)));
@@ -99,7 +109,7 @@ function agregarFuente(parrafo, fuente) {
   });
 }
 
-function crearListaEnlaces(entradas) {
+function crearListaEnlaces(entradas, ctx) {
   const lista = document.createElement('ul');
   lista.className = 'formulas-enlaces';
   for (const entrada of entradas) {
@@ -112,6 +122,7 @@ function crearListaEnlaces(entradas) {
       enlace.rel = 'noopener noreferrer';
       enlace.target = '_blank';
       enlace.textContent = texto || url;
+      marcarNuevaPestana(enlace, ctx);
       item.append(enlace);
     } else {
       item.textContent = texto || String(url == null ? '' : url);
@@ -121,12 +132,12 @@ function crearListaEnlaces(entradas) {
   return lista;
 }
 
-function crearBloqueFuentes(entradas, rotulo) {
+function crearBloqueFuentes(entradas, rotulo, ctx) {
   const bloque = document.createElement('div');
   bloque.className = 'formulas-fuentes';
   const titulo = document.createElement('h3');
   titulo.textContent = rotulo;
-  bloque.append(titulo, crearListaEnlaces(entradas));
+  bloque.append(titulo, crearListaEnlaces(entradas, ctx));
   return bloque;
 }
 
@@ -168,6 +179,16 @@ async function montarListado(el, ctx) {
   const ruta = leerRuta();
   const consultaInicial = ruta.params.get('q') || '';
 
+  // Mientras bajan los datos, `raiz` todavía no se agregó al DOM: comprobamos
+  // que seguimos en la lista y que el contenedor sigue conectado para no pisar
+  // otra vista si el usuario navegó durante la espera.
+  function sigueEnListado() {
+    if (!el.isConnected) return false;
+    const camino = location.hash.replace(/^#\/?/, '').split('?')[0].replace(/\/+$/, '');
+    return camino === 'formulas';
+  }
+  if (!sigueEnListado()) return;
+
   const raiz = document.createElement('div');
   raiz.className = 'formulas';
 
@@ -175,26 +196,31 @@ async function montarListado(el, ctx) {
   titulo.textContent = ctx.t('formulas.titulo');
   raiz.append(titulo);
 
-  // Los datos auxiliares pueden fallar sin llevarse por delante las fichas curadas.
+  // Fuentes y destacados son archivos pequeños: con ellos se pintan ya las fichas.
+  // El índice (el archivo grande) se espera aparte, para no retrasar los destacados.
   let indice = null;
   let buscador = null;
   let fuentesEvaluadas = [];
   let destacados = [];
-  let avisoDatos = '';
+  let datosFuentesError = false;
   try {
-    const [datosIndice, datosFuentes, datosDestacados] = await Promise.all([
-      cargarIndice(), cargarFuentes(), cargarDestacados()
+    const [datosFuentes, datosDestacados] = await Promise.all([
+      cargarFuentes(), cargarDestacados()
     ]);
-    indice = datosIndice;
-    buscador = crearBuscador(indice);
     fuentesEvaluadas = datosFuentes.fuentes;
     destacados = datosDestacados.relaciones;
   } catch (_) {
-    avisoDatos = ctx.t('formulas.catalogo.errorDatos');
+    datosFuentesError = true;
+    // Sin registro de fuentes, los destacados se pintan sin rótulos de Wikidata.
   }
+  if (!sigueEnListado()) return;
 
   const wikidataDeFicha = new Map(destacados.map((relacion) => [relacion.ficha, relacion.wikidata]));
   const fichaDeWikidata = new Map(destacados.map((relacion) => [relacion.wikidata, relacion.ficha]));
+  const wikidataFuente = fuentesEvaluadas.find((f) => f && f.id === 'wikidata');
+  const decisionWikidata = decisionDe(wikidataFuente);
+  const wikidataParaEnlace = permiteEnlace(decisionWikidata);
+  const wikidataParaDescripcion = decisionWikidata === 'libre' || decisionWikidata === 'adaptable';
 
   function plantilla(texto, datos) {
     return String(texto == null ? '' : texto).replace(/\{([^}]+)\}/g, (_, clave) => (
@@ -229,15 +255,15 @@ async function montarListado(el, ctx) {
     enlace.rel = 'noopener noreferrer';
     enlace.target = '_blank';
     enlace.textContent = texto;
+    marcarNuevaPestana(enlace, ctx);
     if (clase) enlace.className = clase;
     return enlace;
   }
 
   function urlEntidad(qid) {
-    const fuente = fuentesEvaluadas.find((f) => f && f.id === 'wikidata');
-    const plantillaUrl = fuente && fuente.url_plantilla;
+    const plantillaUrl = wikidataFuente && wikidataFuente.url_plantilla;
     const base = typeof plantillaUrl === 'string' ? plantillaUrl : 'https://www.wikidata.org/wiki/{id}';
-    return plantilla(base, { id: encodeURIComponent(qid) });
+    return plantilla(base, { id: encodeURIComponent(String(qid)) });
   }
 
   function etiquetaLicenciaVisible(evaluada, fuente) {
@@ -292,7 +318,7 @@ async function montarListado(el, ctx) {
         enlace.append(miniatura, document.createTextNode(tituloFicha));
         item.append(enlace);
         const qid = wikidataDeFicha.get(ficha.id);
-        if (qid) {
+        if (qid && wikidataParaEnlace) {
           const rotulo = enlaceExterno(urlEntidad(qid), 'Wikidata ' + qid, 'formulas-catalogo-qid');
           item.append(document.createTextNode(' '), rotulo);
         }
@@ -304,21 +330,98 @@ async function montarListado(el, ctx) {
   }
   raiz.append(seccionDestacados);
 
-  // ── Catálogo sobre el índice local ──
+  // Los destacados se pintan antes de esperar al índice; el catálogo queda
+  // anunciado con su aviso de carga hasta que el índice termine de llegar.
   const seccionCatalogo = document.createElement('section');
   seccionCatalogo.className = 'formulas-catalogo';
+  const avisoCargando = document.createElement('p');
+  avisoCargando.className = 'formulas-catalogo-cargando';
+  avisoCargando.textContent = ctx.t('formulas.catalogo.cargando');
+  seccionCatalogo.append(avisoCargando);
+  raiz.append(seccionCatalogo);
+
+  // ── Registro de fuentes con su compuerta de licencias ──
+  // Se agrega antes de esperar al índice para que esté también si el índice falla.
+  const detalles = document.createElement('details');
+  detalles.className = 'formulas-catalogo-fuentes';
+  const resumen = document.createElement('summary');
+  resumen.textContent = ctx.t('formulas.catalogo.fuentes.titulo');
+  detalles.append(resumen);
+  if (datosFuentesError) {
+    const aviso = document.createElement('p');
+    aviso.className = 'error';
+    aviso.textContent = ctx.t('formulas.catalogo.fuentes.error');
+    detalles.append(aviso);
+  } else {
+    const cuentas = contarVeredictos(fuentesEvaluadas);
+    const contadorFuentes = document.createElement('p');
+    contadorFuentes.className = 'formulas-catalogo-fuentes-contador';
+    // Cada cuenta tiene su forma singular: «1 se puede mostrar · 1 solo enlace · 1 excluida».
+    const partesContador = [];
+    for (const clave of ['mostrar', 'soloEnlace', 'excluidas']) {
+      const sufijo = cuentas[clave] === 1 ? '.uno' : '';
+      partesContador.push(plantilla(ctx.t('formulas.catalogo.fuentes.contador.' + clave + sufijo), {
+        n: cuentas[clave]
+      }));
+    }
+    contadorFuentes.textContent = partesContador.join(' · ');
+    detalles.append(contadorFuentes);
+    const listaFuentes = document.createElement('ul');
+    listaFuentes.className = 'formulas-catalogo-fuentes-lista';
+    for (const fuente of fuentesEvaluadas) {
+      const evaluada = fuente.veredicto || {};
+      const decision = evaluada.decision || 'excluido';
+      const item = document.createElement('li');
+      const nombre = document.createElement('strong');
+      nombre.textContent = fuente.nombre || fuente.id;
+      item.append(nombre, document.createTextNode(' · ' + textoVeredicto(decision)));
+      if (decision !== 'excluido') {
+        const url = fuente.licencia && fuente.licencia.url;
+        if (urlSegura(url)) {
+          item.append(document.createTextNode(' · '), enlaceExterno(url, etiquetaLicenciaVisible(evaluada, fuente)));
+        }
+      }
+      const motivo = motivoDeFuente(fuente, ctx.idioma);
+      if (motivo.texto) {
+        const parrafo = document.createElement('p');
+        parrafo.textContent = ctx.t('formulas.catalogo.motivo') + ': ' +
+          (motivo.propio ? motivo.texto : ctx.t(motivo.texto));
+        item.append(parrafo);
+      }
+      if (Array.isArray(fuente.condiciones) && fuente.condiciones.length) {
+        const parrafo = document.createElement('p');
+        parrafo.textContent = ctx.t('formulas.catalogo.condiciones') + ': ' +
+          traducirCondiciones(fuente.condiciones, ctx.t).join(', ');
+        item.append(parrafo);
+      }
+      listaFuentes.append(item);
+    }
+    detalles.append(listaFuentes);
+  }
+  raiz.append(detalles);
+  el.replaceChildren(raiz);
+
+  let indiceListo = false;
+  try {
+    indice = await cargarIndice();
+    buscador = crearBuscador(indice);
+    indiceListo = true;
+  } catch (_) {
+    const aviso = document.createElement('p');
+    aviso.className = 'error';
+    aviso.textContent = ctx.t('formulas.catalogo.errorDatos');
+    seccionCatalogo.replaceChildren(aviso);
+  }
+  if (!raiz.isConnected) return;
+  if (!indiceListo) return;
+
+  // ── Catálogo sobre el índice local ──
   const tituloCatalogo = document.createElement('h2');
   tituloCatalogo.textContent = ctx.t('formulas.catalogo.titulo');
   const introCatalogo = document.createElement('p');
   introCatalogo.className = 'formulas-catalogo-intro';
   introCatalogo.textContent = ctx.t('formulas.catalogo.intro');
-  seccionCatalogo.append(tituloCatalogo, introCatalogo);
-  if (avisoDatos) {
-    const aviso = document.createElement('p');
-    aviso.className = 'error';
-    aviso.textContent = avisoDatos;
-    seccionCatalogo.append(aviso);
-  }
+  seccionCatalogo.replaceChildren(tituloCatalogo, introCatalogo);
 
   const formulario = document.createElement('form');
   formulario.className = 'formulas-catalogo-form';
@@ -377,53 +480,6 @@ async function montarListado(el, ctx) {
   vivoEl.hidden = true;
 
   seccionCatalogo.append(formulario, estado, resultadosEl, vivoEl);
-  raiz.append(seccionCatalogo);
-
-  // ── Registro de fuentes con su compuerta de licencias ──
-  const detalles = document.createElement('details');
-  detalles.className = 'formulas-catalogo-fuentes';
-  const resumen = document.createElement('summary');
-  resumen.textContent = ctx.t('formulas.catalogo.fuentes.titulo');
-  detalles.append(resumen);
-  const cuentas = contarVeredictos(fuentesEvaluadas);
-  const contadorFuentes = document.createElement('p');
-  contadorFuentes.className = 'formulas-catalogo-fuentes-contador';
-  contadorFuentes.textContent = plantilla(ctx.t('formulas.catalogo.fuentes.contador'), cuentas);
-  detalles.append(contadorFuentes);
-  const listaFuentes = document.createElement('ul');
-  listaFuentes.className = 'formulas-catalogo-fuentes-lista';
-  for (const fuente of fuentesEvaluadas) {
-    const evaluada = fuente.veredicto || {};
-    const decision = evaluada.decision || 'excluido';
-    const item = document.createElement('li');
-    const nombre = document.createElement('strong');
-    nombre.textContent = fuente.nombre || fuente.id;
-    item.append(nombre, document.createTextNode(' · ' + textoVeredicto(decision)));
-    if (decision !== 'excluido') {
-      const url = fuente.licencia && fuente.licencia.url;
-      if (urlSegura(url)) {
-        item.append(document.createTextNode(' · '), enlaceExterno(url, etiquetaLicenciaVisible(evaluada, fuente)));
-      }
-    }
-    const motivo = motivoDeFuente(fuente, ctx.idioma);
-    if (motivo.texto) {
-      const parrafo = document.createElement('p');
-      parrafo.textContent = ctx.t('formulas.catalogo.motivo') + ': ' +
-        (motivo.propio ? motivo.texto : ctx.t(motivo.texto));
-      item.append(parrafo);
-    }
-    if (Array.isArray(fuente.condiciones) && fuente.condiciones.length) {
-      const parrafo = document.createElement('p');
-      parrafo.textContent = ctx.t('formulas.catalogo.condiciones') + ': ' +
-        traducirCondiciones(fuente.condiciones, ctx.t).join(', ');
-      item.append(parrafo);
-    }
-    listaFuentes.append(item);
-  }
-  detalles.append(listaFuentes);
-  raiz.append(detalles);
-
-  el.replaceChildren(raiz);
 
   function crearResultado(entrada) {
     const articulo = document.createElement('article');
@@ -458,6 +514,7 @@ async function montarListado(el, ctx) {
           chip.target = '_blank';
         }
         chip.textContent = ctx.t('formulas.catalogo.historia.' + dato.tipo) + ': ' + valor.texto;
+        if (valor.url) marcarNuevaPestana(chip, ctx);
         chips.append(chip);
       }
     }
@@ -508,28 +565,57 @@ async function montarListado(el, ctx) {
 
   function pintarVivos(resultados) {
     limpiarVivos();
+    // Los ids que ya están en el índice se muestran como resultados normales.
+    const entradas = Array.isArray(indice && indice.entradas) ? indice.entradas : [];
+    const enIndice = [];
+    const fueraDelIndice = [];
+    for (const resultado of resultados) {
+      const entrada = entradas.find((e) => e && e.id === resultado.id);
+      if (entrada) enIndice.push(entrada);
+      else fueraDelIndice.push(resultado);
+    }
+    if (enIndice.length) {
+      const fragmento = document.createDocumentFragment();
+      for (const entrada of enIndice) fragmento.append(crearResultado(entrada));
+      resultadosEl.replaceChildren(fragmento);
+    }
     if (!resultados.length) {
+      // «Tampoco hay resultados» solo cuando Wikidata no devolvió ninguno.
       const sin = document.createElement('p');
       sin.textContent = ctx.t('formulas.catalogo.vivo.sinResultados');
       vivoEl.append(sin);
-    } else {
+      vivoEl.hidden = false;
+    } else if (fueraDelIndice.length) {
       const lista = document.createElement('ul');
       lista.className = 'formulas-catalogo-vivo-lista';
-      for (const resultado of resultados) {
+      for (const resultado of fueraDelIndice) {
         const item = document.createElement('li');
         const tituloResultado = document.createElement('strong');
         tituloResultado.append(enlaceExterno(urlEntidad(resultado.id), resultado.nombre));
         item.append(tituloResultado);
-        if (resultado.descripcion) {
+        if (wikidataParaDescripcion && resultado.descripcion) {
           const descripcion = document.createElement('p');
           descripcion.textContent = resultado.descripcion;
           item.append(descripcion);
         }
+        const cita = citaWikidata(resultado, indice, ctx.idioma);
+        if (cita) {
+          const pie = document.createElement('p');
+          pie.className = 'formulas-catalogo-cita';
+          pie.textContent = ctx.t('formulas.catalogo.datos') + ': ' + cita;
+          item.append(pie);
+        }
         lista.append(item);
       }
       vivoEl.append(lista);
+      vivoEl.hidden = false;
     }
-    vivoEl.hidden = false;
+    // Si todos los resultados ya estaban en el índice, `limpiarVivos` dejó la
+    // sección en vivo oculta: solo se pintaron como resultados normales.
+    // La región aria-live anuncia cuántos resultados en vivo se pintaron.
+    estado.textContent = plantilla(ctx.t(resultados.length === 1
+      ? 'formulas.catalogo.vivo.estado.uno'
+      : 'formulas.catalogo.vivo.estado'), { n: resultados.length });
   }
 
   function aplicarLocal(consulta, clase, limite) {
@@ -571,7 +657,11 @@ async function montarListado(el, ctx) {
   }
 
   function sincronizarQ(consulta) {
-    history.replaceState(null, '', '#/formulas' + (consulta ? '?q=' + encodeURIComponent(consulta) : ''));
+    try {
+      history.replaceState(null, '', '#/formulas' + (consulta ? '?q=' + encodeURIComponent(consulta) : ''));
+    } catch (_) {
+      // Sin historial disponible, la búsqueda sigue funcionando igual.
+    }
   }
 
   formulario.addEventListener('submit', async (evento) => {
@@ -591,21 +681,24 @@ async function montarListado(el, ctx) {
       pintarVivos(resultados);
     } catch (error) {
       if (miTurno !== turno || (error && error.message === 'Búsqueda cancelada.')) return;
-      if (!resultadosEl.querySelector('.error')) {
+      const textoError = ctx.t('formulas.catalogo.vivo.error');
+      if (!vivoEl.querySelector('.error')) {
         const aviso = document.createElement('p');
         aviso.className = 'error';
-        aviso.textContent = ctx.t('formulas.catalogo.vivo.error');
+        aviso.textContent = textoError;
         vivoEl.append(aviso);
         vivoEl.hidden = false;
       }
+      // La región aria-live también anuncia el fallo de la consulta.
+      estado.textContent = textoError;
     }
   });
 
   entrada.addEventListener('input', () => {
     const consulta = entrada.value;
-    sincronizarQ(consulta);
     clearTimeout(temporizador);
     temporizador = setTimeout(() => {
+      sincronizarQ(consulta);
       cancelarVivo();
       aplicarLocal(consulta, selector.value, 30);
     }, 150);
@@ -761,12 +854,12 @@ async function montarFicha(el, ctx, id, params) {
   if (propuestaFicha) panelFicha.append(propuestaFicha);
 
   if (Array.isArray(ficha.fuentes)) {
-    panelFicha.append(crearBloqueFuentes(ficha.fuentes, ctx.t('formulas.fuentes')));
+    panelFicha.append(crearBloqueFuentes(ficha.fuentes, ctx.t('formulas.fuentes'), ctx));
   } else if (ficha.fuente != null) {
     const fuente = document.createElement('p');
     fuente.className = 'formulas-fuente';
     fuente.append(document.createTextNode(ctx.t('formulas.fuente') + ': '));
-    agregarFuente(fuente, ficha.fuente);
+    agregarFuente(fuente, ficha.fuente, ctx);
     panelFicha.append(fuente);
   }
 
@@ -851,10 +944,10 @@ async function montarFicha(el, ctx, id, params) {
     parrafoHistoria.textContent = textoHistoria;
     panelHistoria.append(parrafoHistoria);
     if (Array.isArray(ficha.historia_fuentes) && ficha.historia_fuentes.length) {
-      panelHistoria.append(crearBloqueFuentes(ficha.historia_fuentes, ctx.t('formulas.historiaFuentes')));
+      panelHistoria.append(crearBloqueFuentes(ficha.historia_fuentes, ctx.t('formulas.historiaFuentes'), ctx));
     }
     if (Array.isArray(ficha.enlaces) && ficha.enlaces.length) {
-      panelHistoria.append(crearBloqueFuentes(ficha.enlaces, ctx.t('formulas.seguirLeyendo')));
+      panelHistoria.append(crearBloqueFuentes(ficha.enlaces, ctx.t('formulas.seguirLeyendo'), ctx));
     }
   }
 
@@ -895,7 +988,7 @@ async function montarFicha(el, ctx, id, params) {
     }
   }
 
-  // Sólo se alterna `hidden`: el visor y los deslizadores no se reconstruyen.
+  // Solo se alterna `hidden`: el visor y los deslizadores no se reconstruyen.
   function seleccionar(clave) {
     if (clave === pestaña) return;
     pestaña = clave;

@@ -24,7 +24,8 @@ assert.notEqual(fuenteCatalogo, leer('js/formulas/catalogo-externo.js'), 'no se 
 const { evaluarFuente, admitido, permiteEnlace, contarVeredictos } = await import(urlCompuerta);
 const {
   normalizar, crearBuscador, formatoFecha, historiaDeEntrada,
-  enlacesDeEntrada, citaWikidata, urlWbsearch, motivoDeFuente, traducirCondiciones
+  enlacesDeEntrada, citaWikidata, urlWbsearch, motivoDeFuente, traducirCondiciones,
+  decisionDe
 } = await import(dataURL(fuenteCatalogo));
 
 // i18n: t() lee el idioma de localStorage en cada llamada; un stub mínimo
@@ -68,6 +69,36 @@ prueba('veredictos del registro de fuentes', () => {
   assert.equal(evaluarFuente(null).decision, 'excluido');
   assert.ok(admitido('libre') && admitido('adaptable') && admitido('solo_enlace') && !admitido('excluido'));
   assert.ok(permiteEnlace('solo_enlace') && !permiteEnlace('excluido'));
+});
+
+prueba('admitido rechaza undefined y valores mal escritos', () => {
+  assert.ok(admitido('libre') && admitido('adaptable') && admitido('solo_enlace'));
+  assert.ok(!admitido(undefined));
+  assert.ok(!admitido('adpatable'));
+  assert.ok(!admitido('Solo_enlace'));
+  assert.ok(!admitido('excluido'));
+});
+
+prueba('decisionDe sin veredicto evaluado', () => {
+  const fuente = {
+    activo: true, licencia: { spdx: 'CC-BY-SA-4.0', verificada: true }, veredicto: {}
+  };
+  assert.equal(decisionDe(fuente), evaluarFuente(fuente).decision);
+  assert.equal(decisionDe(undefined), 'excluido');
+  // Veredicto declarado como texto: se evalúa, no se devuelve tal cual.
+  const nc = {
+    activo: true,
+    licencia: { spdx: 'CC-BY-NC-4.0', verificada: true },
+    veredicto: 'libre'
+  };
+  assert.equal(decisionDe(nc), 'solo_enlace');
+  const adaptable = {
+    activo: true,
+    licencia: { spdx: 'CC-BY-SA-4.0', verificada: true },
+    veredicto: 'adaptable'
+  };
+  assert.equal(decisionDe(adaptable), 'adaptable');
+  assert.equal(decisionDe({ veredicto: { decision: 'adaptable' } }), 'adaptable');
 });
 
 // (b) Casos sintéticos: la compuerta falla cerrada y aplica el rigor máximo.
@@ -174,7 +205,7 @@ prueba('historia y cita de Wikidata', () => {
   assert.equal(citaWikidata(entrada, indice, 'en'), 'Wikidata, Q11518, CC0, retrieved 2026-12-14');
 });
 
-// (f) Enlaces externos: sólo fuentes que pasan la compuerta.
+// (f) Enlaces externos: solo fuentes que pasan la compuerta.
 prueba('enlaces de Q12510', () => {
   const entrada = indice.entradas.find((e) => e.id === 'Q12510');
   const enlaces = enlacesDeEntrada(entrada, evaluadas, 'es');
@@ -189,6 +220,19 @@ prueba('enlaces de Q12510', () => {
   const en = enlacesDeEntrada(entrada, evaluadas, 'en');
   assert.equal(en.filter((enlace) => enlace.fuente === 'wikipedia')[0].url,
     'https://en.wikipedia.org/wiki/Torus');
+});
+
+prueba('ids de Wikidata, MathWorld y OEIS codificados en la URL', () => {
+  const fuentesCodificadas = [
+    { id: 'wikidata', veredicto: { decision: 'libre' }, url_plantilla: 'https://www.wikidata.org/wiki/{id}' },
+    { id: 'mathworld', veredicto: { decision: 'solo_enlace' }, url_plantilla: 'https://mathworld.wolfram.com/{id}.html' },
+    { id: 'oeis', veredicto: { decision: 'adaptable' }, url_plantilla: 'https://oeis.org/{id}' }
+  ];
+  const entrada = { id: 'Q 42&A', enlaces: { mathworld: 'A/B?C', oeis: 'A000001/2' } };
+  const enlaces = enlacesDeEntrada(entrada, fuentesCodificadas, 'es');
+  assert.equal(enlaces.find((e) => e.fuente === 'wikidata').url, 'https://www.wikidata.org/wiki/Q%2042%26A');
+  assert.equal(enlaces.find((e) => e.fuente === 'mathworld').url, 'https://mathworld.wolfram.com/A%2FB%3FC.html');
+  assert.equal(enlaces.find((e) => e.fuente === 'oeis').url, 'https://oeis.org/A000001%2F2');
 });
 
 // (g) URL de la consulta viva.
@@ -281,6 +325,29 @@ prueba('prioridad del motivo visible', () => {
   const mardi = evaluadas.find((f) => f.id === 'mardi');
   assert.equal(motivoDeFuente(mardi, 'es').texto, mardi.motivo.es);
   assert.equal(motivoDeFuente(mardi, 'en').texto, mardi.motivo.en);
+});
+
+prueba('textos revisados en es y en', () => {
+  idiomaDePrueba = 'es';
+  assert.equal(t('formulas.catalogo.veredicto.libre'), 'libre');
+  assert.equal(t('formulas.catalogo.fuentes.contador.uno'), '1 se puede mostrar · 1 solo enlace · 1 excluida');
+  assert.equal(t('formulas.catalogo.cargando'), 'Cargando el catálogo…');
+  assert.equal(t('formulas.catalogo.vivo.nota'), 'No aparecen en la búsqueda local del índice.');
+  assert.equal(t('formulas.catalogo.vivo.estado.uno'), '1 resultado en vivo');
+  assert.equal(t('formulas.catalogo.enlace.nuevaPestana'), '(se abre en otra pestaña)');
+  assert.ok(t('formulas.catalogo.intro').includes('las fórmulas del índice de Wikidata'));
+  assert.ok(!t('formulas.catalogo.intro').includes('canónicas'));
+  assert.ok(t('pie').includes('14/12/2026'));
+  idiomaDePrueba = 'en';
+  assert.equal(t('formulas.catalogo.veredicto.libre'), 'free');
+  assert.equal(t('formulas.catalogo.fuentes.contador.uno'), '1 can be shown · 1 link only · 1 excluded');
+  assert.equal(t('formulas.catalogo.cargando'), 'Loading the catalogue…');
+  assert.equal(t('formulas.catalogo.vivo.nota'), 'These do not appear in the local index search.');
+  assert.equal(t('formulas.catalogo.vivo.estado.uno'), '1 live result');
+  assert.equal(t('formulas.catalogo.enlace.nuevaPestana'), '(opens in a new tab)');
+  assert.ok(!t('formulas.catalogo.intro').includes('canonical'));
+  assert.ok(t('pie').includes('before 2026-12-14'));
+  idiomaDePrueba = 'es';
 });
 
 console.log('OK ' + pruebas + ' pruebas');
