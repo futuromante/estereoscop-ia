@@ -337,21 +337,36 @@ h3.ficha-destacada:focus { outline: none; }
 }
 .formulas-catalogo-form button:hover { filter: brightness(1.08); }
 .formulas-catalogo-estado { font-size: .85rem; color: var(--suave); margin: var(--esp-1) 0; }
-.formulas-catalogo-resultados { display: grid; gap: var(--esp-2); }
+/* Contención de ancho: sin min-width:0, los ítems de grid/flex imponen su ancho
+   mínimo de contenido (MathML largo, chips o enlaces sin romper) y ensanchan la página. */
+.formulas-catalogo-resultados {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-2);
+  min-width: 0; max-width: 100%;
+}
 .formulas-catalogo-resultado {
+  min-width: 0; max-width: 100%;
   border: 1px solid var(--linea); border-radius: var(--radio); padding: var(--esp-2); background: var(--fondo);
 }
-.formulas-catalogo-resultado h3 { margin: 0 0 var(--esp-1); font-size: 1.15rem; }
-.formulas-catalogo-formula { overflow-x: auto; max-width: 100%; margin-bottom: var(--esp-1); }
+.formulas-catalogo-resultado h3 { margin: 0 0 var(--esp-1); font-size: 1.15rem; overflow-wrap: anywhere; }
+.formulas-catalogo-formula {
+  display: block; min-width: 0; max-width: 100%; overflow-x: auto;
+  margin-bottom: var(--esp-1);
+}
+/* El <math> conserva su ancho natural: lo que desborda lo desplaza el contenedor. */
+.formulas-catalogo-formula math { max-width: none; }
 .formulas-catalogo-formula .katex-display { margin: .3rem 0; }
-.formulas-catalogo-chips { display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin-bottom: var(--esp-1); }
+.formulas-catalogo-chips {
+  display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin-bottom: var(--esp-1);
+  min-width: 0; max-width: 100%;
+}
 .formulas-catalogo-chip {
-  display: inline-block; font: 400 .8rem/1.35 var(--sans); color: var(--suave);
+  display: inline-block; min-width: 0; max-width: 100%; overflow-wrap: anywhere;
+  font: 400 .8rem/1.35 var(--sans); color: var(--suave);
   background: var(--superficie); border-radius: var(--radio); padding: .15rem .45rem;
 }
 a.formulas-catalogo-chip:hover { color: var(--acento-texto); text-decoration: none; border-bottom: 1px solid currentColor; }
 .formulas-catalogo-enlaces { font-size: .85rem; line-height: 1.6; margin-bottom: var(--esp-1); overflow-wrap: anywhere; }
-.formulas-catalogo-cita { font-size: .75rem; color: var(--suave); margin: 0 0 var(--esp-1); }
+.formulas-catalogo-cita { font-size: .75rem; color: var(--suave); margin: 0 0 var(--esp-1); overflow-wrap: anywhere; }
 .formulas-catalogo-ficha { font-size: .85rem; font-weight: 600; }
 .formulas-catalogo-proximamente { font-size: .8rem; color: var(--suave); margin: 0; }
 .formulas-catalogo-vivo { margin-top: var(--esp-3); border-left: 3px solid var(--acento); padding-left: var(--esp-2); }
