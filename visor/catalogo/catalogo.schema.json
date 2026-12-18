@@ -1,0 +1,490 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://futuromante.github.io/estereoscop-ia/catalogo/catalogo.schema.json",
+ "title": "Catálogo de objetos 3D en estéreo (estereoscop-ia)",
+ "description": "Regla: ningún objeto entra ni se imprime sin autor, licencia, procedencia y atribución. Los datos que no constan quedan en null o figuran como «no declarado», y se listan en FALTANTES.md. Este esquema es el del catálogo libre (catalogo.json, al menos una pieza: lo exige el validador). El catálogo no comercial son punteros y tiene su propio esquema: catalogo-nc.schema.json.",
+ "type": "object",
+ "required": [
+  "version",
+  "objetos"
+ ],
+ "properties": {
+  "version": {
+   "type": "string"
+  },
+  "generado": {
+   "type": "string"
+  },
+  "regla": {
+   "type": "string"
+  },
+  "objetos": {
+   "type": "array",
+   "minItems": 0,
+   "items": {
+    "$ref": "#/$defs/objeto"
+   }
+  }
+ },
+ "$defs": {
+  "sha256": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "vec3": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   },
+   "minItems": 3,
+   "maxItems": 3
+  },
+  "objeto": {
+   "type": "object",
+   "required": [
+    "id",
+    "titulo",
+    "autor",
+    "licencia",
+    "atribucion",
+    "fuente",
+    "vista",
+    "luz",
+    "camara_blender",
+    "copia_visor",
+    "tarjeta"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[a-z0-9_]+$"
+    },
+    "titulo": {
+     "type": "string",
+     "minLength": 1
+    },
+    "objeto": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "autor": {
+     "type": "string",
+     "minLength": 1
+    },
+    "credito": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "generado_por_ia": {
+     "type": "boolean"
+    },
+    "licencia": {
+     "type": "object",
+     "required": [
+      "nombre",
+      "texto",
+      "urls",
+      "verificacion"
+     ],
+     "properties": {
+      "nombre": {
+       "type": "string",
+       "minLength": 1,
+       "description": "Nombre corto de la licencia (p. ej. «CC0 1.0» o «CC BY» si no hay versión declarada)."
+      },
+      "texto": {
+       "type": "string",
+       "minLength": 1
+      },
+      "urls": {
+       "type": [
+        "array",
+        "null"
+       ],
+       "items": {
+        "type": "string",
+        "format": "uri"
+       },
+       "description": "URL de la licencia; null si la fuente no la declara (queda como «no declarado»)."
+      },
+      "verificacion": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "api": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "consultado": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "atribucion_requerida": {
+       "type": "boolean"
+      },
+      "nota": {
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     }
+    },
+    "fuente": {
+     "type": "object",
+     "required": [
+      "proveedor",
+      "url_original",
+      "sha256"
+     ],
+     "properties": {
+      "proveedor": {
+       "enum": [
+        "Smithsonian Open Access",
+        "NIH 3D",
+        "Wikimedia Commons",
+        "LDraw.org",
+        "NASA Earthdata (LP DAAC, NASADEM)",
+        "Cleveland Museum of Art Open Access"
+       ]
+      },
+      "pagina": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "url_original": {
+       "type": "string",
+       "format": "uri"
+      },
+      "archivo": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "bytes": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      },
+      "sha256": {
+       "$ref": "#/$defs/sha256"
+      },
+      "sha1": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "sha256_biblioteca": {
+       "$ref": "#/$defs/sha256"
+      },
+      "fecha_descarga": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "fecha_descarga_nota": {
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     }
+    },
+    "tarjeta": {
+     "type": "object",
+     "required": [
+      "titulo",
+      "campos"
+     ],
+     "properties": {
+      "titulo": {
+       "type": "string"
+      },
+      "campos": {
+       "type": "array",
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       }
+      }
+     }
+    },
+    "vista": {
+     "type": "object",
+     "required": [
+      "azimut_grados",
+      "elevacion_grados"
+     ],
+     "properties": {
+      "azimut_grados": {
+       "type": "number"
+      },
+      "elevacion_grados": {
+       "type": "number"
+      },
+      "distancia_camara": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "mira_a": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "llenado": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "convencion": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "unidades_reales": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      }
+     }
+    },
+    "luz": {
+     "type": "object",
+     "required": [
+      "luces"
+     ],
+     "properties": {
+      "luces": {
+       "type": "array"
+      },
+      "visor": {
+       "type": "object",
+       "description": "Ajustes de luz propios de la pieza en el visor.",
+       "properties": {
+        "entorno": {
+         "enum": [
+          "estudio",
+          null
+         ]
+        },
+        "intensidad_entorno": {
+         "type": "number"
+        },
+        "hemisferio": {
+         "type": "number"
+        },
+        "clave": {
+         "type": "number"
+        },
+        "relleno": {
+         "type": "number"
+        },
+        "descripcion": {
+         "type": "string"
+        },
+        "metal": {
+         "type": "boolean"
+        },
+        "rugosidad_factor": {
+         "type": "number"
+        },
+        "color_factor": {
+         "type": "number"
+        },
+        "color_tinte": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         },
+         "minItems": 3,
+         "maxItems": 3
+        }
+       }
+      }
+     }
+    },
+    "camara_blender": {
+     "type": "object",
+     "required": [
+      "lente_mm",
+      "sensor_mm",
+      "ajuste_sensor",
+      "resolucion_por_vista_px",
+      "disparidad_max_fraccion_ancho",
+      "base",
+      "convergencia",
+      "shift_x",
+      "clip_start",
+      "clip_end",
+      "centro",
+      "ojo_izquierdo",
+      "ojo_derecho"
+     ],
+     "properties": {
+      "lente_mm": {
+       "type": "number"
+      },
+      "sensor_mm": {
+       "type": "number"
+      },
+      "ajuste_sensor": {
+       "enum": [
+        "HORIZONTAL",
+        "VERTICAL",
+        "AUTO"
+       ]
+      },
+      "resolucion_por_vista_px": {
+       "type": "array",
+       "items": {
+        "type": "integer"
+       },
+       "minItems": 2,
+       "maxItems": 2
+      },
+      "disparidad_max_fraccion_ancho": {
+       "type": "number"
+      },
+      "base": {
+       "type": "number"
+      },
+      "convergencia": {
+       "type": "number"
+      },
+      "shift_x": {
+       "type": "number"
+      },
+      "clip_start": {
+       "type": "number"
+      },
+      "clip_end": {
+       "type": "number"
+      },
+      "centro": {
+       "type": "object",
+       "required": [
+        "posicion",
+        "adelante",
+        "arriba"
+       ],
+       "properties": {
+        "posicion": {
+         "$ref": "#/$defs/vec3"
+        },
+        "adelante": {
+         "$ref": "#/$defs/vec3"
+        },
+        "arriba": {
+         "$ref": "#/$defs/vec3"
+        }
+       }
+      },
+      "ojo_izquierdo": {
+       "$ref": "#/$defs/vec3"
+      },
+      "ojo_derecho": {
+       "$ref": "#/$defs/vec3"
+      }
+     }
+    },
+    "copia_visor": {
+     "type": "object",
+     "required": [
+      "archivo",
+      "bytes",
+      "sha256",
+      "triangulos",
+      "reduccion"
+     ],
+     "properties": {
+      "archivo": {
+       "type": "string"
+      },
+      "bytes": {
+       "type": "integer",
+       "maximum": 20000000
+      },
+      "sha256": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{64}$"
+      },
+      "triangulos": {
+       "type": "integer"
+      },
+      "licencia_declarada": {
+       "type": "string",
+       "description": "Licencia con la que se declara la copia reducida. En una derivada SA debe ser la licencia original."
+      }
+     }
+    },
+    "atribucion": {
+     "type": "object",
+     "required": [
+      "texto"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "texto": {
+       "type": "string",
+       "minLength": 1,
+       "description": "Crédito completo aprobado, visible en el visor, la ficha, el pie de impresión y CREDITOS.md."
+      },
+      "nota": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "avisos_marca": {
+       "type": [
+        "array",
+        "null"
+       ],
+       "items": {
+        "type": "string",
+        "minLength": 1
+       },
+       "description": "Avisos de marca, de respaldo o del alcance de la licencia (p. ej. logos)."
+      }
+     }
+    },
+    "catalogo": {
+     "enum": [
+      "libre",
+      "no_comercial"
+     ],
+     "description": "Opcional: el catálogo lo fija el archivo en el que está la pieza."
+    }
+   }
+  }
+ }
+}
