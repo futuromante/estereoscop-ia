@@ -1,5 +1,5 @@
 {
-  "frase": "Open catalogues of 3D objects —telescopes, molecules, fossils, mountains— seen with both eyes, the way old stereoscopic cards were viewed. Choose how you want to look and come in.",
+  "frase": "In estereoscopIA I gather 3D objects from open catalogues —telescopes, fossils, mountains, formulas— and I show them with both eyes, the way old stereoscopic cards were viewed. You can see them in the 3D Viewer, write object-poems in the Editor, explore places with real relief in Places and look at formulas drawn as 3D surfaces in Formulas. To start cross-eyed, choose “Cross-eyed” among the buttons above, put a finger between your eyes and the screen and look at it: three images appear behind it; move the finger closer or farther until the middle image is sharp, then take the finger away without moving your gaze. If it tires you, stop and rest.",
   "objeto": {
     "src": "modelos/observatorio_chandra.glb",
     "poster": "img/portal/chandra-mono.jpg",
@@ -15,7 +15,7 @@
     {
       "ruta": "mi-acercamiento",
       "titulo": "How I came to stereoscopy",
-      "texto": "A house in Bahía Blanca, the family's double slides and the Stereo COLORIST III camera: how it all began."
+      "texto": "A house in Bahía Blanca, the family's double slides and the TDC Stereo Colorist II camera: how it all began."
     },
     {
       "ruta": "visor",

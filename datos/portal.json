@@ -1,5 +1,5 @@
 {
-  "frase": "Catálogos abiertos de objetos 3D —telescopios, moléculas, fósiles, montañas— vistos con los dos ojos, como se miraban las viejas tarjetas estereoscópicas. Elegí cómo querés mirar y entrá.",
+  "frase": "En estereoscopIA reúno objetos 3D de catálogos abiertos —telescopios, fósiles, montañas, fórmulas— y los muestro con los dos ojos, como las viejas tarjetas estereoscópicas. Podés verlos en el Visor 3D, escribir poemas-objeto en el Editor, recorrer lugares con relieve real en Lugares y mirar fórmulas dibujadas como superficies en Fórmulas. Para empezar en cruzado, elegí «Cruzado» en los botones de arriba, poné un dedo entre tus ojos y la pantalla y miralo a él: detrás aparecen tres imágenes; acercá o alejá el dedo hasta que la del medio quede nítida y sacá el dedo sin mover la mirada. Si cansa, pará y descansá.",
   "objeto": {
     "src": "modelos/observatorio_chandra.glb",
     "poster": "img/portal/chandra-mono.jpg",
@@ -15,12 +15,12 @@
     {
       "ruta": "mi-acercamiento",
       "titulo": "Mi acercamiento a la estereoscopía",
-      "texto": "Una casa en Bahía Blanca, las diapositivas dobles de la familia y la cámara Stereo COLORIST III: cómo empezó todo."
+      "texto": "Una casa en Bahía Blanca, las diapositivas dobles de la familia y la cámara TDC Stereo Colorist II: cómo empezó todo."
     },
     {
       "ruta": "visor",
       "titulo": "Visor 3D",
-      "texto": "Trece objetos de catálogos abiertos para girar y mirar en plano, paralelo, cruzado o anaglifo."
+      "texto": "15 objetos de catálogos abiertos para girar y mirar en plano, paralelo, cruzado o anaglifo."
     },
     {
       "ruta": "visores",
