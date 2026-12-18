@@ -1,0 +1,22 @@
+{
+  "esquema": "formula-destacados/1",
+  "nota": "Relación entre las fichas curadas de formulas/catalogo.json (ejemplos destacados) y las entidades del índice de Wikidata. Solo se listan las coincidencias verificadas por nombre.",
+  "relaciones": [
+    {
+      "ficha": "geo-toro",
+      "wikidata": "Q12510"
+    },
+    {
+      "ficha": "est-normal-bivariada",
+      "wikidata": "Q113485197"
+    },
+    {
+      "ficha": "com-gravitatorio",
+      "wikidata": "Q1543986"
+    },
+    {
+      "ficha": "fin-black-scholes",
+      "wikidata": "Q17005676"
+    }
+  ]
+}

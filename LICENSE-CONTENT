@@ -1,4 +1,4 @@
-Textos de «estereoscopIA» / Texts of "estereoscopIA"
+Textos y datos de «estereoscopIA» / Texts and data of "estereoscopIA"
 Copyright (c) 2026 Gabriel Alejandro Chapunov (futuromante)
 
 Resumen de licencias / License summary:
@@ -40,6 +40,9 @@ No cubre / Does not cover:
     de su fuente, declarada en su ficha. El Observatorio Chandra del portal es
     CC0 1.0 (Smithsonian Open Access); el CC0 no autoriza a usar logos ni marcas.
     Third-party 3D objects keep the license of their source, stated on their card;
+  - los datos de Wikidata de datos/formulas/indice.json (CC0 1.0) ni los textos de
+    las enciclopedias enlazadas / the Wikidata data in datos/formulas/indice.json
+    (CC0 1.0) nor the texts of the linked encyclopedias;
   - las citas breves de otras obras, que se reproducen con su referencia;
   - las fotografías de terceros que se muestren con su propia licencia.
 

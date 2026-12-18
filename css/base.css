@@ -435,6 +435,103 @@ h3.ficha-destacada:focus { outline: none; }
   .lugares-catalogo-grupo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--esp-4); }
   .lugares-catalogo-grupo > h4 { grid-column: 1 / -1; }
 }
+
+/* ── Catálogo de fórmulas: ejemplos destacados, buscador y compuerta ── */
+.formulas-destacados { margin-bottom: var(--esp-4); }
+.formulas-destacados > h2, .formulas-catalogo > h2 { margin-top: var(--esp-4); }
+.formulas-catalogo-intro { font-size: .92rem; color: var(--suave); max-width: var(--medida); }
+.formulas-catalogo-qid { font: 400 .75rem/1.3 var(--sans); white-space: nowrap; }
+.formulas-catalogo-form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--esp-1) var(--esp-2); margin: var(--esp-2) 0; }
+.formulas-catalogo-form label { display: grid; gap: .25rem; font-size: .85rem; color: var(--suave); }
+.formulas-catalogo-form input[type="search"] {
+  font: inherit; font-size: .95rem; color: var(--texto); background: var(--fondo);
+  border: 1px solid var(--linea); border-radius: var(--radio); padding: .5rem .6rem;
+  flex: 1 1 14rem; min-width: 0;
+}
+.formulas-catalogo-form select { flex: 0 1 12rem; max-width: 100%; }
+.formulas-catalogo-form button {
+  font: 600 .9rem/1.3 var(--sans); color: var(--sobre-acento); background: var(--acento);
+  border: 1px solid var(--acento); border-radius: var(--radio); padding: .55rem .9rem; cursor: pointer;
+}
+.formulas-catalogo-form button:hover { filter: brightness(1.08); }
+.formulas-catalogo-estado { font-size: .85rem; color: var(--suave); margin: var(--esp-1) 0; }
+/* Contención de ancho: sin min-width:0, los ítems de grid/flex imponen su ancho
+   mínimo de contenido (MathML largo, chips o enlaces sin romper) y ensanchan la página. */
+.formulas-catalogo-resultados {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-2);
+  min-width: 0; max-width: 100%;
+}
+.formulas-catalogo-resultado {
+  min-width: 0; max-width: 100%;
+  border: 1px solid var(--linea); border-radius: var(--radio); padding: var(--esp-2); background: var(--fondo);
+}
+.formulas-catalogo-resultado h3 { margin: 0 0 var(--esp-1); font-size: 1.15rem; overflow-wrap: anywhere; }
+.formulas-catalogo-formula {
+  display: block; min-width: 0; max-width: 100%; overflow-x: auto;
+  margin-bottom: var(--esp-1);
+}
+/* El <math> conserva su ancho natural: lo que desborda lo desplaza el contenedor. */
+.formulas-catalogo-formula math { max-width: none; }
+.formulas-catalogo-formula .katex-display { margin: .3rem 0; }
+.formulas-catalogo-chips {
+  display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin-bottom: var(--esp-1);
+  min-width: 0; max-width: 100%;
+}
+.formulas-catalogo-chip {
+  display: inline-block; min-width: 0; max-width: 100%; overflow-wrap: anywhere;
+  font: 400 .8rem/1.35 var(--sans); color: var(--suave);
+  background: var(--superficie); border-radius: var(--radio); padding: .15rem .45rem;
+}
+a.formulas-catalogo-chip:hover { color: var(--acento-texto); text-decoration: none; border-bottom: 1px solid currentColor; }
+.formulas-catalogo-enlaces { font-size: .85rem; line-height: 1.6; margin-bottom: var(--esp-1); overflow-wrap: anywhere; }
+.formulas-catalogo-cita { font-size: .75rem; color: var(--suave); margin: 0 0 var(--esp-1); overflow-wrap: anywhere; }
+.formulas-catalogo-ficha { font-size: .85rem; font-weight: 600; }
+.formulas-catalogo-proximamente { font-size: .8rem; color: var(--suave); margin: 0; }
+.formulas-catalogo-vivo { margin-top: var(--esp-3); border-left: 3px solid var(--acento); padding-left: var(--esp-2); }
+.formulas-catalogo-vivo[hidden] { display: none; }
+.formulas-catalogo-vivo-lista { margin: var(--esp-1) 0 0; padding-left: 1.1rem; font-size: .92rem; }
+.formulas-catalogo-vivo-lista li { margin-bottom: var(--esp-1); }
+.formulas-catalogo-vivo-lista p { font-size: .85rem; color: var(--suave); margin: .15rem 0 0; }
+.formulas-catalogo-fuentes { border-top: 1px solid var(--linea); margin: var(--esp-4) 0 0; padding: var(--esp-2) 0; }
+.formulas-catalogo-fuentes summary { cursor: pointer; font: 600 1.05rem/1.3 var(--serif); }
+.formulas-catalogo-fuentes-contador { font-size: .85rem; color: var(--suave); margin: var(--esp-2) 0 var(--esp-1); }
+.formulas-catalogo-fuentes-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--esp-1); font-size: .88rem; }
+.formulas-catalogo-fuentes-lista li { border-bottom: 1px solid var(--linea); padding-bottom: var(--esp-1); }
+.formulas-catalogo-fuentes-lista p { font-size: .78rem; color: var(--suave); margin: .2rem 0 0; }
+@media (max-width: 26rem) {
+  /* Solo en el listado de Fórmulas: en el celular, lo que precede al primer
+     resultado se comprime para que la tarjeta quepa en la primera pantalla.
+     El encabezado general, las fichas y las demás pestañas quedan intactos. */
+  body[data-ruta="formulas"] main#vista:has(.formulas-catalogo) { padding-top: 0; padding-bottom: var(--esp-3); }
+  .formulas:has(.formulas-catalogo) > h1 { margin: 0 0 .25rem; font-size: 1.5rem; }
+  .formulas-catalogo > h2, .formulas-destacados > h2 { margin: .5rem 0; font-size: 1.15rem; }
+  /* Las disciplinas de los destacados no superan el título «Ejemplos destacados». */
+  .formulas-grupo > h2 { margin-top: .5rem; font-size: 1.1rem; }
+  .formulas-catalogo-intro { font-size: .78rem; line-height: 1.35; margin-bottom: .25rem; }
+  .formulas-catalogo-form { gap: .2rem 0; margin: .25rem 0; }
+  .formulas-catalogo-form label { flex: 1 1 100%; gap: .1rem; font-size: .75rem; }
+  .formulas-catalogo-form input[type="search"],
+  .formulas-catalogo-form select,
+  .formulas-catalogo-form button {
+    flex: 1 1 100%; width: 100%; max-width: none; font-size: .8rem; padding: .3rem .45rem;
+  }
+  .formulas-catalogo-form button { min-height: 2.25rem; padding: .3rem .6rem; }
+  .formulas-catalogo-estado { font-size: .75rem; margin: .15rem 0; }
+  .formulas-catalogo-resultados { gap: .4rem; }
+  .formulas-catalogo-resultado { padding: .45rem .55rem; }
+  .formulas-catalogo-resultado h3 { font-size: .98rem; margin: 0 0 .2rem; }
+  .formulas-catalogo-formula { margin-bottom: .15rem; }
+  .formulas-catalogo-formula .katex-display { font-size: .85em; margin: .1rem 0; }
+  .formulas-catalogo-chips { gap: .25rem; margin-bottom: .15rem; }
+  /* Área táctil de 24 px en los chips y al menos .25rem entre filas. */
+  .formulas-catalogo-chip { font-size: .75rem; line-height: 1.2; min-height: 1.5rem; padding: .3rem; }
+  .formulas-catalogo-enlaces { font-size: .75rem; line-height: 1.3; margin-bottom: .15rem; }
+  .formulas-catalogo-cita { font-size: .75rem; margin-bottom: .15rem; }
+  .formulas-catalogo-proximamente { font-size: .75rem; }
+  .formulas-catalogo-fuentes { margin-top: .75rem; padding: .4rem 0; }
+  .formulas-destacados { margin-bottom: var(--esp-3); }
+}
+
 @media print {
   .lugar-pie { display: block !important; visibility: visible !important; }
   .lugar-figura { break-inside: avoid; }
