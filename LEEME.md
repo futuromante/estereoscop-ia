@@ -12,7 +12,7 @@ Hay una cantidad enorme de objetos tridimensionales digitalizados y publicados c
 
 Es una iniciativa personal de Gabriel Alejandro Chapunov. Empezó en su trabajo como coordinador del Grupo de Estudios Espaciales y Nucleares (GEEyN) del Instituto de Relaciones Internacionales (IRI-UNLP), buscando una herramienta para enseñar tecnología espacial y astronomía con objetos reales. No es una publicación oficial del IRI-UNLP.
 
-Este sitio tiene un propósito pedagógico: ayudar a que las personas —y también la IA— entiendan mejor la visión estereoscópica; el uso de IA en su construcción está declarado en la bibliografía (`#/bibliografia#declaracion-ia`), y los commits nuevos siguen la pauta `Assisted-by: OpenCode:<modelo>` (o la herramienta equivalente que haya intervenido).
+Este sitio tiene un propósito pedagógico: ayudar a que las personas —y también la IA— entiendan mejor la visión estereoscópica; el uso de IA en su construcción está declarado en la bibliografía ([#/bibliografia#declaracion-ia](https://futuromante.github.io/estereoscop-ia/#/bibliografia#declaracion-ia)), y los commits nuevos siguen la pauta `Assisted-by: OpenCode:<modelo>` (o la herramienta equivalente que haya intervenido).
 
 ## Qué hay en el sitio
 

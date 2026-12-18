@@ -32,7 +32,7 @@
       "estado": "completada",
       "resumen": "Primer borrador del visor 3D (fase F0) y evolución a la fase F1 con cámara, anaglifo, render desde Blender y federación con fuentes externas; primera publicación del portal con el Observatorio Chandra en estéreo.",
       "hitos": [
-        "Primer borrador del visor 3D (F0),6 de diciembre de 2026.",
+        "Primer borrador del visor 3D (F0), 6 de diciembre de 2026.",
         "Fase F1: módulos de cámara y anaglifo, render y composición desde Blender.",
         "Federación con fuentes externas.",
         "Primera publicación del portal."
@@ -41,7 +41,7 @@
     {
       "numero": 4,
       "titulo": "Galería de Visores y soportes y taller/editor 3D publicado",
-      "periodo": "7 – 11 de diciembre de 2026",
+      "periodo": "7 – 13 de diciembre de 2026",
       "estado": "completada",
       "resumen": "Galería de Visores y soportes, taller de poesía visual 3D, parser de referencia y arreglos del render del editor; el editor 3D pasa su modo inicial a cruzado y queda publicado.",
       "hitos": [
