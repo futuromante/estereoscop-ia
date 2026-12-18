@@ -1,0 +1,99 @@
+{
+  "titulo": "Línea de tiempo de estereoscopIA",
+  "descripcion": "Etapas del proyecto, de las pruebas iniciales a la revisión de la historia en primera persona. El editor 3D y el visor 3D están publicados; la articulación con realidad virtual figura como en desarrollo.",
+  "actualizado": "2026-12-18",
+  "etapas": [
+    {
+      "numero": 1,
+      "titulo": "Pruebas iniciales",
+      "periodo": "Noviembre de 2026",
+      "estado": "completada",
+      "resumen": "Primeros pasos con inteligencia artificial: juntar dos fotos en una página A4 para imprimir y mirar, y después probar con gráficos matemáticos en tres ejes (curvas y superficies que se ven con volumen).",
+      "hitos": [
+        "Prueba de pares en página A4 para estereoscopia casera.",
+        "Gráficos matemáticos en tres ejes vistos en estéreo."
+      ]
+    },
+    {
+      "numero": 2,
+      "titulo": "Prototipo del editor de poemas-objeto",
+      "periodo": "30 de noviembre – 1 de diciembre de 2026",
+      "estado": "completada",
+      "resumen": "Prototipo del editor de poemas-objeto escrito con OpenCode en la Samsung, con modelos gratuitos de OpenRouter.",
+      "hitos": [
+        "Prototipo inicial del editor de poemas-objeto.",
+        "Arreglos y revisión del prototipo."
+      ]
+    },
+    {
+      "numero": 3,
+      "titulo": "Visor 3D F0/F1 y primera publicación del portal",
+      "periodo": "6 – 9 de diciembre de 2026",
+      "estado": "completada",
+      "resumen": "Primer borrador del visor 3D (fase F0) y evolución a la fase F1 con cámara, anaglifo, render desde Blender y federación con fuentes externas; primera publicación del portal con el Observatorio Chandra en estéreo.",
+      "hitos": [
+        "Primer borrador del visor 3D (F0),6 de diciembre de 2026.",
+        "Fase F1: módulos de cámara y anaglifo, render y composición desde Blender.",
+        "Federación con fuentes externas.",
+        "Primera publicación del portal."
+      ]
+    },
+    {
+      "numero": 4,
+      "titulo": "Galería de Visores y soportes y taller/editor 3D publicado",
+      "periodo": "7 – 11 de diciembre de 2026",
+      "estado": "completada",
+      "resumen": "Galería de Visores y soportes, taller de poesía visual 3D, parser de referencia y arreglos del render del editor; el editor 3D pasa su modo inicial a cruzado y queda publicado.",
+      "hitos": [
+        "Galería de Visores y soportes con su cronología de 25 familias de soportes.",
+        "Taller de poesía visual 3D y parser de referencia.",
+        "Arreglos del render del editor y modo inicial en cruzado (13 de diciembre de 2026).",
+        "Editor 3D publicado."
+      ]
+    },
+    {
+      "numero": 5,
+      "titulo": "Lugares y Fórmulas en 3D con ejes y zoom",
+      "periodo": "12 – 14 de diciembre de 2026",
+      "estado": "completada",
+      "resumen": "Desarrollo de Lugares (con relieve real) y Fórmulas (superficies en 3D), con ejes y zoom, más sus revisiones.",
+      "hitos": [
+        "Cambios de Lugares y Fórmulas con ejes y zoom.",
+        "Revisiones de los cambios y de la historia de Lugares contra las fuentes."
+      ]
+    },
+    {
+      "numero": 6,
+      "titulo": "Revisión de la historia en primera persona, TDC Stereo Colorist II, bibliografía en 3 partes y declaración de IA",
+      "periodo": "16 – 18 de diciembre de 2026",
+      "estado": "en curso",
+      "resumen": "Reescritura de la historia del sitio en primera persona del singular, uso unificado del nombre TDC Stereo Colorist II para la cámara, bibliografía organizada en tres partes y declaración de uso de inteligencia artificial enlazada desde el pie de todas las páginas, con asistencia del equipo de bots de Grok Bot en la investigación y la redacción.",
+      "hitos": [
+        "Historia del sitio y «Cómo se hizo» en primera persona del singular.",
+        "Cámara nombrada solo como TDC Stereo Colorist II.",
+        "Bibliografía en tres partes: obras citadas; herramientas y bibliotecas; datos y modelos de terceros.",
+        "Declaración de uso de IA enlazada desde el pie de todas las páginas.",
+        "Licencias: contenidos publicados en CC BY 4.0 y textos propios nuevos en CC BY-SA 4.0."
+      ]
+    }
+  ],
+  "publicado": [
+    {
+      "nombre": "Visor 3D",
+      "detalle": "15 objetos de catálogos abiertos, en los cuatro modos de visión.",
+      "estado": "publicado"
+    },
+    {
+      "nombre": "Editor 3D de poemas-objeto",
+      "detalle": "Editor tridimensional de texto estereoscópico (taller CONSTELACIÓN), en anaglifo, paralelo y cruzado.",
+      "estado": "publicado"
+    }
+  ],
+  "enDesarrollo": [
+    {
+      "nombre": "Articulación con realidad virtual",
+      "detalle": "Articular el editor y el visor con dispositivos de realidad virtual, desde un Google Cardboard hasta los navegadores WebXR más usados de Windows, Linux y Apple.",
+      "estado": "en desarrollo"
+    }
+  ]
+}

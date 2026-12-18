@@ -12,11 +12,13 @@ Hay una cantidad enorme de objetos tridimensionales digitalizados y publicados c
 
 Es una iniciativa personal de Gabriel Alejandro Chapunov. Empezó en su trabajo como coordinador del Grupo de Estudios Espaciales y Nucleares (GEEyN) del Instituto de Relaciones Internacionales (IRI-UNLP), buscando una herramienta para enseñar tecnología espacial y astronomía con objetos reales. No es una publicación oficial del IRI-UNLP.
 
+Este sitio tiene un propósito pedagógico: ayudar a que las personas —y también la IA— entiendan mejor la visión estereoscópica; el uso de IA en su construcción está declarado en la bibliografía (`#/bibliografia#declaracion-ia`), y los commits nuevos siguen la pauta `Assisted-by: OpenCode:<modelo>` (o la herramienta equivalente que haya intervenido).
+
 ## Qué hay en el sitio
 
 - **Portal**: el Observatorio de rayos X Chandra (Smithsonian Open Access, CC0) en estéreo y el selector de modo, que vale para todo el sitio.
-- **Mi acercamiento a la estereoscopía**: la historia familiar detrás del proyecto, con Enrique Chapunov, Betty Kerlleñevich y la cámara Stereo COLORIST III, con sus fuentes.
-- **Visor 3D**: trece objetos de catálogos abiertos para girar y mirar en los cuatro modos, cada uno con su ficha de autor, licencia y fuente.
+- **Mi acercamiento a la estereoscopía**: la historia familiar detrás del proyecto, con Enrique Chapunov, Betty Kerlleñevich y la cámara TDC Stereo Colorist II, con sus fuentes.
+- **Visor 3D**: 15 objetos de catálogos abiertos para girar y mirar en los cuatro modos, cada uno con su ficha de autor, licencia y fuente.
 - **Visores y soportes**: una cronología de visores y 25 familias de soportes estereoscópicos, del daguerrotipo a las monturas de diapositivas.
 - **Editor**: poemas-objeto en estéreo, letra por letra (taller CONSTELACIÓN).
 - **Cómo se hizo** y **Por qué**: la crónica técnica del visor y la razón del proyecto.
@@ -47,8 +49,8 @@ Con `file://` no anda: los módulos ES y `fetch` piden un servidor.
 ## Licencias
 
 - Código: MIT ([LICENSE](LICENSE)). three.js: MIT ([vendor/three/LICENSE](vendor/three/LICENSE)).
-- Textos de Gabriel Alejandro Chapunov: CC BY 4.0 ([LICENSE-CONTENT](LICENSE-CONTENT)).
-- Foto de la cámara Stereo COLORIST III: Gabriel Chapunov, CC BY 4.0.
+- Textos de Gabriel Alejandro Chapunov: los contenidos ya publicados, CC BY 4.0; los textos propios nuevos, CC BY-SA 4.0 ([LICENSE-CONTENT](LICENSE-CONTENT)).
+- Foto de la cámara TDC Stereo Colorist II: Gabriel Chapunov, CC BY 4.0.
 - Fotos de la galería de «Visores y soportes» (`img/visores/`): cada una conserva su propia licencia y su autor, acreditados en su ficha y listados en `datos/visores-galeria.json` (por ejemplo, la ficha 18 es CC BY-SA 4.0 y GFDL). Los esquemas de `img/visores/esquemas/` son dibujos propios del proyecto.
 - Objetos 3D de terceros: conservan su licencia, indicada en su ficha. El Observatorio Chandra es CC0 1.0 (Smithsonian Open Access); el CC0 no autoriza a usar logos ni marcas, y ni la NASA ni el Smithsonian respaldan este sitio.
 - Tipografías (Source Serif 4, Inter, JetBrains Mono): SIL Open Font License 1.1.

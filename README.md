@@ -12,11 +12,13 @@ A huge number of three-dimensional objects have been digitized and released unde
 
 It is a personal project by Gabriel Alejandro Chapunov. It began in his work as coordinator of the Space and Nuclear Studies Group (GEEyN) of the Institute of International Relations (IRI-UNLP), as a tool for teaching space technology and astronomy with real objects. It is not an official publication of IRI-UNLP.
 
+This site has a pedagogical purpose — to help people, and AI, understand stereoscopic vision better; the use of AI in building it is spelled out in the declaration at [`#/bibliografia#declaracion-ia`](https://futuromante.github.io/estereoscop-ia/#/bibliografia#declaracion-ia), and new commits follow the `Assisted-by: OpenCode:<model>` convention (or the equivalent from whichever tool assisted).
+
 ## What is on the site
 
 - **Portal**: the Chandra X-ray Observatory (Smithsonian Open Access, CC0) in stereo, and the viewing-mode selector that applies to the whole site.
-- **Mi acercamiento a la estereoscopía** (My path to stereoscopy): the family story behind the project, with Enrique Chapunov, Betty Kerlleñevich and the Stereo COLORIST III camera, with sources.
-- **Visor 3D** (3D viewer): thirteen objects from open catalogs to rotate and view in all four modes, each with its author, license and source.
+- **Mi acercamiento a la estereoscopía** (My path to stereoscopy): the family story behind the project, with Enrique Chapunov, Betty Kerlleñevich and the TDC Stereo Colorist II camera, with sources.
+- **Visor 3D** (3D viewer): 15 objects from open catalogs to rotate and view in all four modes, each with its author, license and source.
 - **Visores y soportes** (Viewers and media): a timeline of viewers and 25 families of stereoscopic media, from the daguerreotype to slide mounts.
 - **Editor**: object-poems in stereo, letter by letter (the CONSTELACIÓN workshop).
 - **Cómo se hizo** (How it was made) and **Por qué** (Why): the technical chronicle of the viewer and the reason for the project.
@@ -47,8 +49,8 @@ It does not work from `file://`: ES modules and `fetch` need a server.
 ## Licenses
 
 - Code: MIT ([LICENSE](LICENSE)). three.js: MIT ([vendor/three/LICENSE](vendor/three/LICENSE)).
-- Texts by Gabriel Alejandro Chapunov: CC BY 4.0 ([LICENSE-CONTENT](LICENSE-CONTENT)).
-- Photo of the Stereo COLORIST III camera: Gabriel Chapunov, CC BY 4.0.
+- Texts by Gabriel Alejandro Chapunov: already published contents under CC BY 4.0, new own texts under CC BY-SA 4.0 ([LICENSE-CONTENT](LICENSE-CONTENT)).
+- Photo of the TDC Stereo Colorist II camera: Gabriel Chapunov, CC BY 4.0.
 - Photos in the gallery of «Visores y soportes» (`img/visores/`): each keeps its own license and author, credited in its ficha and listed in `datos/visores-galeria.json` (for example, ficha 18 is CC BY-SA 4.0 and GFDL). The diagrams in `img/visores/esquemas/` are drawings made for this project.
 - Third-party 3D objects keep their own license, shown on their card. The Chandra Observatory is CC0 1.0 (Smithsonian Open Access); CC0 does not grant use of logos or trademarks, and neither NASA nor the Smithsonian endorses this site.
 - Fonts (Source Serif 4, Inter, JetBrains Mono): SIL Open Font License 1.1.

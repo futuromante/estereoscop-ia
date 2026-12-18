@@ -1,0 +1,67 @@
+name: Aviso de hitos
+
+# Aviso NO bloqueante: recuerda revisar datos/hitos.json cuando cambian
+# visor/ o datos/ sin que cambien los hitos. Nunca falla (exit 0 siempre).
+on:
+  push:
+  pull_request:
+
+jobs:
+  aviso-hitos:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Revisar si cambiaron visor/ o datos/ sin datos/hitos.json
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set +e
+
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            BASE="$BASE_SHA"
+          else
+            BASE="$BEFORE_SHA"
+          fi
+
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE" 2>/dev/null; then
+            BASE="$(git rev-parse HEAD~1 2>/dev/null)"
+          fi
+
+          CHANGED=""
+          if [ -n "$BASE" ]; then
+            CHANGED="$(git diff --name-only "$BASE" HEAD 2>/dev/null)"
+          fi
+
+          if [ -z "$CHANGED" ]; then
+            echo "Sin diff comparable; no hay nada que avisar."
+            exit 0
+          fi
+
+          RELEVANT="$(printf '%s\n' "$CHANGED" | grep -E '^(visor/|datos/)' | grep -v '^datos/hitos\.json$')"
+          HITOS_CHANGED="$(printf '%s\n' "$CHANGED" | grep -c '^datos/hitos\.json$')"
+
+          if [ -n "$RELEVANT" ] && [ "$HITOS_CHANGED" -eq 0 ]; then
+            MSG="avisos-de-hitos: cambiaron archivos en visor/ o datos/ (sin datos/hitos.json). Revisá si corresponde actualizar datos/hitos.json (línea de tiempo del proyecto). Archivos: $(printf '%s' "$RELEVANT" | tr '\n' ' ')"
+            echo "::notice::$MSG"
+            echo "::warning::Revisá si corresponde actualizar datos/hitos.json"
+            {
+              echo "## Aviso de hitos"
+              echo ""
+              echo "Cambiaron archivos bajo \`visor/\` o \`datos/\` **sin** modificar \`datos/hitos.json\`."
+              echo ""
+              echo "Revisá si corresponde actualizar la línea de tiempo (\`datos/hitos.json\`)."
+              echo ""
+              echo "Archivos afectados:"
+              printf '%s\n' "$RELEVANT" | sed 's/^/- /'
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Sin cambios relevantes pendientes de hitos."
+          fi
+
+          exit 0

@@ -1,24 +1,35 @@
 Textos de «estereoscopIA» / Texts of "estereoscopIA"
 Copyright (c) 2026 Gabriel Alejandro Chapunov (futuromante)
 
-ES — Los textos de este sitio se publican bajo la licencia Creative Commons
-Atribución 4.0 Internacional (CC BY 4.0):
-https://creativecommons.org/licenses/by/4.0/deed.es
-Podés copiarlos, adaptarlos y redistribuirlos con cualquier fin, también comercial,
-siempre que menciones la autoría («estereoscopIA», Gabriel Alejandro Chapunov),
-enlaces la licencia e indiques si hiciste cambios.
-
-EN — The texts of this site are licensed under the Creative Commons Attribution 4.0
-International License (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
-You may copy, adapt and redistribute them for any purpose, including commercially,
-as long as you give credit ("estereoscopIA", Gabriel Alejandro Chapunov), link to the
-license and indicate whether changes were made.
+Resumen de licencias / License summary:
+  - Contenidos ya publicados (textos, datos y demás contenidos del sitio,
+    incluida la foto de la cámara) / Already published contents (texts, data
+    and the rest of the site's contents, including the camera photo):
+    CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+    Podés copiarlos, adaptarlos y redistribuirlos con cualquier fin, también
+    comercial, siempre que menciones la autoría («estereoscopIA», Gabriel
+    Alejandro Chapunov), enlaces la licencia e indiques si hiciste cambios.
+    You may copy, adapt and redistribute them for any purpose, including
+    commercially, as long as you give credit ("estereoscopIA", Gabriel
+    Alejandro Chapunov), link to the license and indicate whether changes
+    were made.
+  - Textos propios nuevos / New own texts: CC BY-SA 4.0 —
+    https://creativecommons.org/licenses/by-sa/4.0/
+    Misma atribución que arriba, con la condición adicional de compartir las
+    obras derivadas con la misma licencia (igualdad de distribución).
+    Same attribution as above, plus the share-alike condition: derivative
+    works must be shared under the same license.
+  - Código fuente / Source code: MIT (ver LICENSE / see LICENSE).
 
 Qué cubre / What it covers:
   - contenido/ (textos en Markdown / Markdown texts)
   - datos/portal.json y datos/visor-estado.json (textos / texts)
   - docs/ (salvo las citas de terceros / except third-party quotations)
   - las capturas de pantalla propias / our own screenshots
+  - Los contenidos ya publicados, bajo CC BY 4.0; los textos propios nuevos
+    que se agreguen a partir de esta revisión, bajo CC BY-SA 4.0.
+    Already published contents stay under CC BY 4.0; new own texts added
+    from this revision on are licensed under CC BY-SA 4.0.
 
 No cubre / Does not cover:
   - el código fuente (ver LICENSE, MIT) / source code (see LICENSE, MIT);
@@ -32,15 +43,17 @@ No cubre / Does not cover:
   - las fotografías de terceros que se muestren con su propia licencia.
 
 Fotografías / Photographs:
-  - img/camara/tdc-stereo-colorist-iii.jpg (la cámara Stereo COLORIST III de Enrique
-    Chapunov / Enrique Chapunov's Stereo COLORIST III camera):
+  - img/camara/tdc-stereo-colorist-ii.jpg (la cámara TDC Stereo Colorist II de
+    Enrique Chapunov / Enrique Chapunov's TDC Stereo Colorist II camera):
     Foto: Gabriel Chapunov, CC BY 4.0. / Photo: Gabriel Chapunov, CC BY 4.0.
   - Las fotos de la familia Chapunov no están en este repositorio; su licencia la
     decide Gabriel. / Chapunov family photos are not in this repository; their
     license is pending Gabriel's decision.
 
-Texto legal completo / Full legal code:
+Texto legal completo de CC BY 4.0 / Full legal code of CC BY 4.0:
 https://creativecommons.org/licenses/by/4.0/legalcode
+Texto legal completo de CC BY-SA 4.0 / Full legal code of CC BY-SA 4.0:
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
 
 =======================================================================
 
