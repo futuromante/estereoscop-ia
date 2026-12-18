@@ -337,7 +337,7 @@ prueba('textos revisados en es y en', () => {
   assert.equal(t('formulas.catalogo.enlace.nuevaPestana'), '(se abre en otra pestaña)');
   assert.ok(t('formulas.catalogo.intro').includes('las fórmulas del índice de Wikidata'));
   assert.ok(!t('formulas.catalogo.intro').includes('canónicas'));
-  assert.ok(t('pie').includes('14/12/2026'));
+  assert.ok(t('pie').includes('CC BY 4.0') && t('pie').includes('CC BY-SA 4.0'));
   idiomaDePrueba = 'en';
   assert.equal(t('formulas.catalogo.veredicto.libre'), 'free');
   assert.equal(t('formulas.catalogo.fuentes.contador.uno'), '1 can be shown · 1 link only · 1 excluded');
@@ -346,7 +346,7 @@ prueba('textos revisados en es y en', () => {
   assert.equal(t('formulas.catalogo.vivo.estado.uno'), '1 live result');
   assert.equal(t('formulas.catalogo.enlace.nuevaPestana'), '(opens in a new tab)');
   assert.ok(!t('formulas.catalogo.intro').includes('canonical'));
-  assert.ok(t('pie').includes('before 2026-12-14'));
+  assert.ok(t('pie').includes('CC BY 4.0') && t('pie').includes('CC BY-SA 4.0'));
   idiomaDePrueba = 'es';
 });
 
