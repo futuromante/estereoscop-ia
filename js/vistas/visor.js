@@ -15,9 +15,67 @@ function mdEnLinea(texto) {
   return m && !m[1].includes('</p>') ? m[1] : html;
 }
 
-// Convierte las llamadas [1]–[4] en enlaces clickeables a las notas al pie.
-function conRefs(html) {
-  return html.replace(/\[(\d+)\]/g, '<sup class="visor-ref"><a href="#/visor#nota-visor-$1" data-nota="nota-visor-$1">$1</a></sup>');
+// Convierte las llamadas [1]–[N] en enlaces clickeables a las notas al pie,
+// recorriendo solo nodos de texto y salteando los que están dentro de <a> o <code>.
+function conRefs(contenedor, totalNotas) {
+  if (!(totalNotas > 0)) return contenedor;
+  const walker = document.createTreeWalker(contenedor, NodeFilter.SHOW_TEXT);
+  const nodos = [];
+  let nodo;
+  while ((nodo = walker.nextNode())) {
+    const padre = nodo.parentElement;
+    if (padre && padre.closest('a, code')) continue;
+    if (/\[\d+\]/.test(nodo.nodeValue)) nodos.push(nodo);
+  }
+
+  for (const nodoTexto of nodos) {
+    const texto = nodoTexto.nodeValue;
+    const re = /\[(\d+)\]/g;
+    let fragmento = null;
+    let ultimo = 0;
+    let m;
+    while ((m = re.exec(texto))) {
+      const n = Number(m[1]);
+      if (!Number.isInteger(n) || n < 1 || n > totalNotas) continue;
+      if (!fragmento) fragmento = document.createDocumentFragment();
+      if (m.index > ultimo) fragmento.append(texto.slice(ultimo, m.index));
+      const sup = document.createElement('sup');
+      sup.className = 'visor-ref';
+      const enlace = document.createElement('a');
+      enlace.href = '#/visor#nota-visor-' + n;
+      enlace.dataset.nota = 'nota-visor-' + n;
+      enlace.textContent = String(n);
+      sup.append(enlace);
+      fragmento.append(sup);
+      ultimo = m.index + m[0].length;
+    }
+    if (fragmento) {
+      if (ultimo < texto.length) fragmento.append(texto.slice(ultimo));
+      nodoTexto.replaceWith(fragmento);
+    }
+  }
+  return contenedor;
+}
+
+// Renderiza Markdown en un elemento y luego reemplaza las referencias [n] sobre sus nodos de texto.
+function renderConRefs(elemento, texto, totalNotas) {
+  elemento.innerHTML = mdEnLinea(texto);
+  conRefs(elemento, totalNotas);
+  return elemento;
+}
+
+// Solo acepta una ruta relativa segura o una URL http(s); cualquier otra cosa cae al visor por defecto.
+function rutaSeguraVisor(valor) {
+  const porDefecto = 'visor/index.html';
+  const ruta = String(valor == null ? '' : valor).trim();
+  if (!ruta) return porDefecto;
+  if (/^https?:\/\//i.test(ruta)) {
+    return /[\s<>"'`]/.test(ruta) ? porDefecto : ruta;
+  }
+  if (ruta.startsWith('/') || ruta.startsWith('\\') || ruta.includes('\\')) return porDefecto;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(ruta)) return porDefecto;
+  if (/[\s<>"'`]/.test(ruta)) return porDefecto;
+  return ruta;
 }
 
 export async function montar(el, ctx) {
@@ -36,6 +94,8 @@ export async function montar(el, ctx) {
 
   el.replaceChildren();
 
+  const totalNotas = Array.isArray(datos.notas) ? datos.notas.length : 0;
+
   const section = document.createElement('section');
   section.className = 'visor-estado';
 
@@ -51,7 +111,7 @@ export async function montar(el, ctx) {
     resumen.className = 'visor-resumen';
     for (const texto of intro) {
       const parrafo = document.createElement('p');
-      parrafo.innerHTML = conRefs(mdEnLinea(texto));
+      renderConRefs(parrafo, texto, totalNotas);
       resumen.append(parrafo);
     }
     section.append(resumen);
@@ -60,7 +120,7 @@ export async function montar(el, ctx) {
   // Botón grande para abrir el visor
   const enlaceVisor = document.createElement('a');
   enlaceVisor.className = 'boton boton--grande';
-  enlaceVisor.href = datos.abrir || 'visor/index.html';
+  enlaceVisor.href = rutaSeguraVisor(datos.abrir);
   enlaceVisor.textContent = ctx.t('visor.abrir');
   section.append(enlaceVisor);
 
@@ -85,7 +145,7 @@ export async function montar(el, ctx) {
     const ul = document.createElement('ul');
     for (const item of datos.hecho) {
       const li = document.createElement('li');
-      li.innerHTML = conRefs(mdEnLinea(item));
+      renderConRefs(li, item, totalNotas);
       ul.append(li);
     }
     hechoDiv.append(ul);
@@ -101,7 +161,7 @@ export async function montar(el, ctx) {
     const ul = document.createElement('ul');
     for (const item of datos.falta) {
       const li = document.createElement('li');
-      li.innerHTML = conRefs(mdEnLinea(item));
+      renderConRefs(li, item, totalNotas);
       ul.append(li);
     }
     faltaDiv.append(ul);
@@ -186,6 +246,27 @@ export async function montar(el, ctx) {
   section.addEventListener('click', irANota);
 
   el.append(section);
+
+  // Navegación directa por fragmento (#/visor#nota-visor-N): scrollea y enfoca la nota pedida.
+  const hash = location.hash || '';
+  const corte = hash.indexOf('#', 1);
+  if (corte !== -1) {
+    let fragmento = hash.slice(corte + 1);
+    try {
+      fragmento = decodeURIComponent(fragmento);
+    } catch (_) {
+      // Si no es un fragmento válido, se usa tal cual.
+    }
+    if (/^nota-visor-\d+$/.test(fragmento)) {
+      const destino = section.querySelector('[id="' + fragmento + '"]');
+      if (destino) {
+        requestAnimationFrame(() => {
+          destino.scrollIntoView({ behavior: 'auto', block: 'center' });
+          if (typeof destino.focus === 'function') destino.focus();
+        });
+      }
+    }
+  }
 
   return { desmontar: () => section.removeEventListener('click', irANota) };
 }
