@@ -32,7 +32,7 @@ Este sitio tiene un propósito pedagógico: ayudar a que las personas —y tambi
 | `js/estereo/` | El componente `<estereo-vista>` y la lógica estéreo (cámaras paralelas off-axis, anaglifo de Dubois). |
 | `contenido/es/` | Los textos largos en Markdown. |
 | `datos/` | Datos del portal, del visor y la bibliografía (JSON). |
-| `visor/` | El visor 3D en un solo archivo. |
+| `visor/` | El visor 3D liviano (activos separados y los 15 modelos sueltos en `visor/catalogo/modelos/`). |
 | `editor/` | El editor CONSTELACIÓN en un solo archivo. |
 | `modelos/`, `img/` | El modelo del Chandra, logos e imágenes del sitio. |
 | `vendor/three/`, `fuentes/` | three.js y las tipografías, con sus licencias. |

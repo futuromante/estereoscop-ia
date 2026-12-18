@@ -32,7 +32,7 @@ This site has a pedagogical purpose — to help people, and AI, understand stere
 | `js/estereo/` | The `<estereo-vista>` web component and the stereo logic (parallel off-axis cameras, Dubois anaglyph). |
 | `contenido/es/` | Long texts in Markdown (Spanish). |
 | `datos/` | Portal, viewer and bibliography data (JSON). |
-| `visor/` | The 3D viewer as a single file. |
+| `visor/` | The lightweight 3D viewer (separated assets and the 15 standalone models in `visor/catalogo/modelos/`). |
 | `editor/` | The CONSTELACIÓN editor as a single file. |
 | `modelos/`, `img/` | The Chandra model, logos and site images. |
 | `vendor/three/`, `fuentes/` | three.js and the fonts, with their licenses. |
