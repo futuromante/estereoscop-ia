@@ -12,9 +12,10 @@ export function decodificarTerrarium(imageData) {
   return alturas;
 }
 
-export async function cargarImagen(url) {
+export async function cargarImagen(url, conCabeceras = false) {
   const resp = await fetch(url);
   if (!resp.ok) throw new Error('HTTP ' + resp.status + ' al cargar ' + url);
+  const cabeceras = conCabeceras ? resp.headers : null;
   const blob = await resp.blob();
   const bitmap = await createImageBitmap(blob);
   const ancho = bitmap.width;
@@ -25,7 +26,8 @@ export async function cargarImagen(url) {
   const ctx = lienzo.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(bitmap, 0, 0);
   if (typeof bitmap.close === 'function') bitmap.close();
-  return ctx.getImageData(0, 0, ancho, alto);
+  const imagen = ctx.getImageData(0, 0, ancho, alto);
+  return conCabeceras ? { imagen, cabeceras } : imagen;
 }
 
 function xMercator(lon, z) {
@@ -73,12 +75,23 @@ async function cargarTeselas(ficha) {
   const columnas = Math.floor(xE) - x0 + 1;
   const filas = Math.floor(yS) - y0 + 1;
 
+  const nombreCabecera = ficha.datos.cabecera_fuentes || 'x-amz-meta-x-imagery-sources';
+  const fuentesTeselas = new Set();
   const tareas = [];
   for (let y = y0; y < y0 + filas; y++) {
     for (let x = x0; x < x0 + columnas; x++) {
       const url = ficha.datos.url
         .replace('{z}', z).replace('{x}', x).replace('{y}', y);
-      tareas.push(cargarImagen(url).then(decodificarTerrarium));
+      tareas.push(cargarImagen(url, true).then(({ imagen, cabeceras }) => {
+        const bruto = cabeceras && cabeceras.get(nombreCabecera);
+        if (bruto) {
+          for (const parte of String(bruto).split(',')) {
+            const valor = parte.trim();
+            if (valor) fuentesTeselas.add(valor);
+          }
+        }
+        return decodificarTerrarium(imagen);
+      }));
     }
   }
   const teselas = await Promise.all(tareas);
@@ -124,6 +137,7 @@ async function cargarTeselas(ficha) {
     alturas, ancho, alto,
     celdaX: mPorPx * anchoRecorte / ancho,
     celdaY: mPorPx * altoRecorte / alto,
+    fuentesTeselas: [...fuentesTeselas],
     ...extremos(alturas)
   };
 }
@@ -154,6 +168,12 @@ const RAMPAS = {
     [0, 0x5a2e1c], [0.33, 0xa0522d], [0.66, 0xc98a5a], [1, 0xe8c9a0]
   ]
 };
+
+/** Paradas [[t, 0xRRGGBB], ...] de una rampa, para la barra de alturas. */
+export function coloresRampa(nombre) {
+  const tonos = RAMPAS[nombre] || RAMPAS.hipsometrica;
+  return tonos.map(([t, color]) => [t, color]);
+}
 
 function mostrarColor(tonos, f, color) {
   let j = 1;

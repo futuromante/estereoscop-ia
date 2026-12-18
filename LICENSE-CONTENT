@@ -51,6 +51,23 @@ Fotografías / Photographs:
     decide Gabriel. / Chapunov family photos are not in this repository; their
     license is pending Gabriel's decision.
 
+Datos y servicios de terceros / Third-party data and services:
+  - datos/lugares/indice-geonames.json: derivado de GeoNames (cities15000 y
+    admin1CodesASCII), CC BY 4.0, https://www.geonames.org/ / derived from GeoNames,
+    CC BY 4.0.
+  - Búsqueda de lugares / Place search: Nominatim y Photon (komoot) consultan datos de
+    OpenStreetMap, © colaboradores de OpenStreetMap, ODbL 1.0,
+    https://www.openstreetmap.org/copyright. Los resultados no se guardan en este
+    repositorio. / Search results are not stored in this repository.
+  - Relieve / Elevation: Terrain Tiles (Terrarium, Tilezen) en AWS Open Data, con la
+    atribución de cada proveedor de datos:
+    https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+  - Asteroides / Asteroids: modelos de NASA 3D Resources («free and without
+    copyright», según su README), descargados de GitHub al pedirlos; no se copian
+    aquí. La NASA no respalda este sitio. / NASA does not endorse this site.
+  - Sketchfab: solo se enlazan modelos, cada uno con su licencia indicada en su ficha.
+    / Models are only linked, each with its license stated on its card.
+
 Texto legal completo de CC BY 4.0 / Full legal code of CC BY 4.0:
 https://creativecommons.org/licenses/by/4.0/legalcode
 Texto legal completo de CC BY-SA 4.0 / Full legal code of CC BY-SA 4.0:

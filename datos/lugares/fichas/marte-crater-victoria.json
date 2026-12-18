@@ -1,5 +1,5 @@
 {
-  "esquema": "lugar3d/1",
+  "esquema": "lugar3d/2",
   "id": "marte-crater-victoria",
   "familia": "otros-cuerpos",
   "cuerpo": "Marte",
@@ -18,7 +18,10 @@
     -2.054
   ],
   "crs": {
-    "origen": "Mars 2015 esfera, proyección equirectangular del producto",
+    "origen": {
+      "es": "Mars 2015 esfera, proyección equirectangular del producto",
+      "en": "Mars 2015 sphere, product's equirectangular projection"
+    },
     "visor": "plano métrico local",
     "radio_m": 3396190
   },
@@ -59,5 +62,14 @@
     "ficha": "CC BY 4.0",
     "codigo": "MIT"
   },
-  "rampa": "marte"
+  "rampa": "marte",
+  "fuente_dem": {
+    "id": "usgs-stac-hirise-dtm"
+  },
+  "referencia": {
+    "coordenadas": "Esfera Mars 2015, según el producto"
+  },
+  "atribucion_ids": [
+    "usgs-stac-hirise-dtm"
+  ]
 }

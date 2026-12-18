@@ -1,4 +1,4 @@
-// Vista Portal: hero con título estéreo, frase, objeto 3D diferido, 6 puertas y "¿Cómo veo esto?".
+// Vista Portal: hero con título estéreo, frase, objeto 3D diferido, puertas de entrada y «¿Cómo veo esto?».
 
 function esc(valor) {
   return String(valor == null ? '' : valor).replace(/[&<>"']/g, (c) => ({
@@ -92,7 +92,7 @@ export async function montar(el, ctx) {
       a.href = datos.objeto.licencia_url;
       a.rel = 'noopener';
       a.textContent = datos.objeto.licencia;
-      p.append('Licencia: ', a);
+      p.append(ctx.t('portal.licencia'), a);
       partes.push(p);
     }
     if (datos.objeto.fuente_url) {
@@ -120,7 +120,7 @@ export async function montar(el, ctx) {
   // ----- Puertas (6 enlaces) -----
   const navPuertas = document.createElement('nav');
   navPuertas.className = 'puertas';
-  navPuertas.setAttribute('aria-label', 'Puertas');
+  navPuertas.setAttribute('aria-label', ctx.t('portal.puertas'));
 
   if (Array.isArray(datos.puertas)) {
     for (const puerta of datos.puertas) {

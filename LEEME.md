@@ -51,6 +51,7 @@ Con `file://` no anda: los módulos ES y `fetch` piden un servidor.
 - Código: MIT ([LICENSE](LICENSE)). three.js: MIT ([vendor/three/LICENSE](vendor/three/LICENSE)).
 - Textos de Gabriel Alejandro Chapunov: los contenidos ya publicados, CC BY 4.0; los textos propios nuevos, CC BY-SA 4.0 ([LICENSE-CONTENT](LICENSE-CONTENT)).
 - Foto de la cámara TDC Stereo Colorist II: Gabriel Chapunov, CC BY 4.0.
+- Lugares: el índice local de búsqueda deriva de GeoNames (CC BY 4.0); la búsqueda en línea usa Nominatim y, como respaldo, Photon de komoot, ambos con datos © colaboradores de OpenStreetMap (ODbL 1.0); el relieve viene de Terrain Tiles (Terrarium) con la atribución de cada proveedor. Los modelos de asteroides son de NASA 3D Resources (sin copyright, según su README) y se descargan al pedirlos; los modelos de Sketchfab solo se enlazan, cada uno con su licencia.
 - Fotos de la galería de «Visores y soportes» (`img/visores/`): cada una conserva su propia licencia y su autor, acreditados en su ficha y listados en `datos/visores-galeria.json` (por ejemplo, la ficha 18 es CC BY-SA 4.0 y GFDL). Los esquemas de `img/visores/esquemas/` son dibujos propios del proyecto.
 - Objetos 3D de terceros: conservan su licencia, indicada en su ficha. El Observatorio Chandra es CC0 1.0 (Smithsonian Open Access); el CC0 no autoriza a usar logos ni marcas, y ni la NASA ni el Smithsonian respaldan este sitio.
 - Tipografías (Source Serif 4, Inter, JetBrains Mono): SIL Open Font License 1.1.

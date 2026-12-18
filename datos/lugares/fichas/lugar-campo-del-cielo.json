@@ -1,0 +1,84 @@
+{
+  "esquema": "lugar3d/2",
+  "id": "lugar-campo-del-cielo",
+  "familia": "tierra",
+  "cuerpo": "Tierra",
+  "kind": "heightfield",
+  "titulo": {
+    "es": "Campo del Cielo (Chaco)",
+    "en": "Campo del Cielo (Chaco)"
+  },
+  "resumen": {
+    "es": "La llanura del sudoeste del Chaco donde cayeron los meteoritos de hierro de Campo del Cielo, alrededor de la Reserva Natural Piguem N’Onaxa (Parque de los Meteoritos), en Gancedo. Los cráteres son chicos: el mayor, Laguna Negra, mide unos 115 m de diámetro. Con la resolución de estos datos de elevación no se distinguen; lo que se ve es la llanura, con una exageración vertical fuerte. La masa Otumpa, uno de esos meteoritos, se puede ver en 3D en el enlace de abajo.",
+    "en": "The plain in south-western Chaco where the Campo del Cielo iron meteorites fell, around the Piguem N’Onaxa Nature Reserve (Meteorites Park), in Gancedo. The craters are small: the largest, Laguna Negra, is about 115 m across. They cannot be told apart at the resolution of this elevation data; what you see is the plain, with strong vertical exaggeration. The Otumpa mass, one of those meteorites, can be seen in 3D through the link below."
+  },
+  "bbox": [
+    -61.73,
+    -27.65,
+    -61.61,
+    -27.57
+  ],
+  "centro_lonlat": [
+    -61.6848,
+    -27.6087
+  ],
+  "fuente_dem": {
+    "id": "terrarium"
+  },
+  "referencia": {
+    "coordenadas": "WGS 84 (EPSG:4326)",
+    "teselas": "EPSG:3857"
+  },
+  "crs": {
+    "origen": "EPSG:3857 (teselas web)",
+    "visor": "plano métrico local"
+  },
+  "datos": {
+    "tipo": "terrarium-teselas",
+    "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+    "z": 13,
+    "grilla_max": 512
+  },
+  "exageracion": {
+    "inicial": 20,
+    "min": 1,
+    "max": 40,
+    "paso": 1
+  },
+  "enlaces": [
+    {
+      "catalogo": "otumpa",
+      "texto": {
+        "es": "Masa Otumpa en 3D (Thomas Flynn, Sketchfab, CC BY 4.0)",
+        "en": "Otumpa mass in 3D (Thomas Flynn, Sketchfab, CC BY 4.0)"
+      },
+      "url": "https://sketchfab.com/3d-models/otumpa-mass-meteoric-iron-e3ea53e6fdf24dd6b886f45e3669cb27"
+    }
+  ],
+  "atribucion_ids": [
+    "terrarium"
+  ],
+  "atribucion": [
+    {
+      "texto": "Elevación: USGS (SRTM), vía Terrain Tiles (Tilezen) en AWS",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
+    },
+    {
+      "texto": "Ubicación de la reserva: © colaboradores de OpenStreetMap (ODbL)",
+      "url": "https://www.openstreetmap.org/copyright"
+    },
+    {
+      "texto": "Rocca (2006), catálogo de grandes ejemplares de Campo del Cielo, 69th Annual Meteoritical Society Meeting, 5001",
+      "url": "https://www.lpi.usra.edu/meetings/metsoc2006/pdf/5001.pdf"
+    },
+    {
+      "texto": "Cassidy y otros (1965), «Meteorites and Craters of Campo del Cielo, Argentina», Science 149",
+      "url": "https://doi.org/10.1126/science.149.3688.1055"
+    }
+  ],
+  "licencia": {
+    "ficha": "CC BY-SA 4.0",
+    "codigo": "MIT"
+  },
+  "rampa": "hipsometrica"
+}

@@ -1,5 +1,5 @@
 {
-  "esquema": "lugar3d/1",
+  "esquema": "lugar3d/2",
   "id": "lugar-aconcagua-horcones",
   "familia": "tierra",
   "cuerpo": "Tierra",
@@ -52,5 +52,15 @@
     "ficha": "CC BY 4.0",
     "codigo": "MIT"
   },
-  "rampa": "hipsometrica"
+  "rampa": "hipsometrica",
+  "fuente_dem": {
+    "id": "terrarium"
+  },
+  "referencia": {
+    "coordenadas": "WGS 84 (EPSG:4326)",
+    "teselas": "EPSG:3857"
+  },
+  "atribucion_ids": [
+    "terrarium"
+  ]
 }
