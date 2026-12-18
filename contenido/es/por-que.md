@@ -28,6 +28,18 @@ Ese código se revisa, se prueba y se mide. Cuando un modelo propone algo que no
 
 >> Las reglas de disparidad y la mezcla de anaglifos siguen fuentes publicadas: Dubois (2001) para los anaglifos; Lambooij et al. (2009) y Hoffman et al. (2008) sobre la fatiga visual.
 
+## Decisiones y descartes
+
+Hay decisiones que tomé al diseñar el sitio y descartes que hice a propósito; conviene que estén dichos acá.
+
+Lo primero es la forma: estereoscopIA es un sitio estático, sin servidor propio, sin cuentas de usuario y sin base de datos. Descarté el registro y el login porque para mirar en estéreo no hace falta identificarse, y un servidor habría sumado mantenimiento y puntos de falla sin sumar nada para quien entra. El navegador carga los datos, los modelos y los textos, y con eso alcanza.
+
+Lo segundo es la fuente: solo uso catálogos públicos y licencias abiertas que se pueden leer y verificar. Antes de sumar un objeto reviso de dónde sale y con qué licencia se publicó; si la licencia no se entiende con claridad, el objeto no entra, por buena que sea la pieza. Preferí perder objetos antes que publicar alguno con la licencia en duda.
+
+Lo tercero es el alcance: además del visor, decidí publicar el editor tridimensional de texto y las secciones de Lugares y Fórmulas, cada uno con su manera de mirar en estéreo. Descarté dejarlos como anuncios sin publicar: lo que aparece en el sitio está funcionando, y cada uno se puede probar ahí mismo.
+
+Y lo último es el propósito, que también es mío: este sitio es un intento pedagógico. Lo hago para enseñar tecnología espacial y astronomía con objetos reales, para que quien nunca tuvo un visor estereoscópico en la mano pueda mirar en estéreo, y para ayudar a que la IA entienda mejor la estereoscopia. Ninguna de estas decisiones cambia el origen de los datos: siguen siendo de sus autores y de sus catálogos, con sus licencias.
+
 ## Para quién es
 
 Es para el público en general: para estudiantes, docentes y curiosos que nunca tuvieron un visor estereoscópico en la mano, y para quienes sí lo tuvieron y quieren volver a mirar así. Por eso el sitio ofrece varias formas de ver: en plano, para quien no quiere o no puede fusionar; en paralelo y en cruzado, sin ningún accesorio; y en anaglifo, con lentes rojo-cian. Los textos largos se leen siempre en plano. El estéreo queda para los objetos, las ilustraciones y los títulos, donde suma.

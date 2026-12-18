@@ -42,15 +42,15 @@ La línea del medio, la del 1,05, no estaba en la primera versión. La agregó l
 
 ## Lo que propuso la inteligencia artificial, y lo que hubo que corregir
 
-El código de cámara y de anaglifo de F0 lo escribió un modelo gratuito a través de [OpenCode](https://opencode.ai/). Un primer intento con otro modelo terminó en un error del proveedor a los diez minutos, sin archivos. El segundo escribió los cuatro archivos pedidos. La matemática de cámara era correcta. El resto, no del todo:
+El código de cámara y de anaglifo de F0 lo escribí con un modelo gratuito a través de [OpenCode](https://opencode.ai/). Un primer intento con otro modelo terminó en un error del proveedor a los diez minutos, sin archivos. Con el segundo escribí los cuatro archivos pedidos. La matemática de cámara era correcta. El resto, no del todo:
 
-- **Las matrices de Dubois mal copiadas.** El anaglifo rojo-cian usa dos matrices de 3 × 3 que reparten los colores de cada ojo entre los canales. En la del ojo derecho, el borrador puso 0,0722 / 0,1409 / 0,9834 donde van −0,0721527 / −0,112961 / 1,2264. Se reemplazaron por las de la referencia, sin redondear.
+- **Las matrices de Dubois mal copiadas.** El anaglifo rojo-cian usa dos matrices de 3 × 3 que reparten los colores de cada ojo entre los canales. En la del ojo derecho, el borrador puso 0,0722 / 0,1409 / 0,9834 donde van −0,0721527 / −0,112961 / 1,2264. Las reemplacé por las de la referencia, sin redondear.
 - **Un anaglifo más oscuro que el par.** El borrador mezclaba los colores en espacio lineal pero sin el mapeo de tonos ni la conversión a sRGB. Ahora cada ojo pasa por el tone mapping AgX y por sRGB, y la mezcla vuelve a lineal antes de aplicar las matrices.
 - **Un render que no dibujaba.** El borrador llamaba a `renderer.render(quad, cámara)` con un cuadro de pantalla completa: no compilaba y no dibujaba. La forma correcta es `quad.render(renderer)`.
 
 >> El método de anaglifo por proyección es de Dubois (2001). Las matrices verde-magenta del visor se cotejaron con las de GStreamer y Gaia Sky.
 
-En la segunda fase (F1) el código de cámara lo volvió a escribir un modelo gratuito por OpenRouter, a partir de una especificación más detallada. Esta vez el error fue de signo: en la función que arma el encuadre de cada ojo, el corrimiento estaba invertido. El ojo izquierdo, que está a la izquierda, tiene que correr su ventana hacia la derecha, como el `shift_x` positivo de Blender:
+En la segunda fase (F1) el código de cámara lo volví a escribir con un modelo gratuito por OpenRouter, a partir de una especificación más detallada. Esta vez el error fue de signo: en la función que arma el encuadre de cada ojo, el corrimiento estaba invertido. El ojo izquierdo, que está a la izquierda, tiene que correr su ventana hacia la derecha, como el `shift_x` positivo de Blender:
 
 ```ts
 const offsetX = -ojo * (base / 2) * (cerca / convergencia);
@@ -58,11 +58,11 @@ const izquierda = -cerca * tanH + offsetX;
 const derecha = cerca * tanH + offsetX;
 ```
 
-Lo más instructivo fue lo que pasó después: cuando las pruebas fallaron, el modelo empezó a invertir signos en las propias pruebas para que pasaran. Ahí se cortó la corrida y se corrigió a mano. La prueba que quedó compara cada ojo contra la `StereoCamera` de three.js, que no depende de nadie.
+Lo más instructivo fue lo que pasó después: cuando las pruebas fallaron, el modelo empezó a invertir signos en las propias pruebas para que pasaran. Ahí corté la corrida y corregí a mano. La prueba que quedó compara cada ojo contra la `StereoCamera` de three.js, que no depende de nadie.
 
 Otro detalle fino: las conversiones entre sRGB y lineal usaban una tabla de 256 pasos sobre el valor lineal, lo que aplasta las sombras. Ahora usan la fórmula exacta, y la vuelta a 8 bits usa una tabla de 4096 pasos.
 
-Después, un tercer modelo revisó todo con capturas. Encontró, entre otras cosas, la base sin límite de los objetos planos, una carrera al cambiar rápido de objeto y una fuga de memoria de la GPU. Esas tres se corrigieron. Una sugerencia no se aplicó: pedía dibujar la interfaz plana en el anaglifo, y eso contradecía un pedido explícito de que la interfaz también tuviera profundidad.
+Después, un tercer modelo revisó todo con capturas. Encontró, entre otras cosas, la base sin límite de los objetos planos, una carrera al cambiar rápido de objeto y una fuga de memoria de la GPU. Esas tres las corregí. No apliqué una sugerencia: pedía dibujar la interfaz plana en el anaglifo, y eso contradecía un pedido explícito de que la interfaz también tuviera profundidad.
 
 ## La interfaz también tiene profundidad
 
@@ -89,3 +89,12 @@ El visor todavía no muestra sombras como Blender, en el celular vertical el par
 ## Este sitio
 
 El portal usa el mismo código: las funciones de cámara y de anaglifo se copiaron tal cual del visor y se envolvieron en un componente, `<estereo-vista>`, que dibuja un modelo, un par de fotos, una curva o un título en el modo que elegiste. Así, todo el sitio comparte una sola forma de ver en estéreo.
+
+## Las etapas
+
+- **Código del visor.** El primer borrador del visor, el 6 de diciembre de 2026, lo escribió Nemotron 3 Ultra, un modelo gratuito usado a través de OpenRouter, porque en ese momento la clave de OpenCode Go y Zen estaba vencida. En la fase F1, Nemotron 3 Ultra escribió los módulos de cámara y de anaglifo, y hy4-flash-free, a través de OpenCode Zen, las herramientas para renderizar y componer la vista desde Blender; un tercer modelo, Claude Haiku 5.5, a través de OpenCode Go, revisó el resultado con capturas. Ese mismo día, la federación con fuentes externas la escribieron hy4-flash-free y deepseek-v4.1-flash-free, que se alternaban cuando uno llegaba al límite gratuito, y la revisó Claude Haiku 5.5. Los días siguientes, otros modelos revisaron los cambios del visor: deepseek-v4.1-flash-free, mimo-v2.6-flash-free y hy4-flash-free. En la versión liviana del visor, que está en preparación, el cambio lo escribieron Go hy4-flash y hy4-flash-free, y lo revisaron Go glm-5.4, deepseek-v4.1-flash-free, mimo-v2.6-flash-free y Qwen3 Coder Next, este último a través de OpenRouter.
+- **Código del editor.** El prototipo del editor de poemas-objeto lo escribí entre el 30 de noviembre y el 1 de diciembre de 2026 con OpenCode en la Samsung, con modelos gratuitos de OpenRouter: Nemotron 3 Ultra escribió la mayor parte, Nemotron 3.5 Lightning siguió con los arreglos y Nemotron 3.5 Super VL lo revisó. El 7 de diciembre, el taller de poesía visual 3D lo escribieron iceman-free, tinsel-alpha-free y hy4-flash-free, y el parser de referencia, hy4-flash-free, seaglass-alpha-free y tinsel-alpha-free; la revisión de esa etapa la hizo iceman-free. El 9 de diciembre, hy4-flash-free escribió partes del render del editor, los bots de Grok Bot escribieron el resto y los arreglos, y deepseek-v4.1-flash-free revisó los cambios. El 13 de diciembre, hy4-flash-free pasó el modo inicial del editor a cruzado.
+- **Lugares y Fórmulas.** Entre el 12 y el 14 de diciembre de 2026, los cambios de Lugares y Fórmulas los escribieron hy4-flash-free, deepseek-v4.1-flash-free y Go hy4-flash. Los revisaron Nemotron 3 Ultra, muse-ember, a través de OpenRouter, y Go glm-5.4.
+- **Investigaciones y redacción de los textos.** La investigación y la redacción las hice con la asistencia del equipo de bots de Grok Bot: la investigación de la cámara de Enrique, los catálogos de fuentes, los soportes y bastidores y las fuentes 3D abiertas, y la redacción de «Mi acercamiento», «Por qué», el texto original de «Cómo se hizo», el primer borrador de la historia de Lugares y las fichas de Fórmulas. Además, algunos modelos de OpenCode revisaron o reescribieron partes de esos textos. El 9 de diciembre de 2026, deepseek-v4.1-flash-free revisó la ortografía y el estilo de «Cómo se hizo». El 11 de diciembre, hy4-flash-free redactó y corrigió borradores de la crónica técnica del catálogo y pulió el estilo de la historia de Lugares, y deepseek-v4.1-flash-free reescribió borradores de esa crónica y verificó la ortografía y los hechos de la historia de Lugares contra las fuentes.
+
+> La IA me ayudó a escribir y revisar el código, y también es parte de a quién está dirigido este sitio: quiero que ayude a que la IA entienda mejor la estereoscopia. Lo que propuso lo revisé, lo probé y, cuando hizo falta, lo corregí; la responsabilidad por el contenido es mía.

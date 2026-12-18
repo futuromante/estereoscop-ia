@@ -29,6 +29,10 @@ export async function montar(el, ctx) {
     return;
   }
 
+  // La declaración de uso de IA no es una entrada bibliográfica: se separa antes de agrupar.
+  const posDeclaracion = items.findIndex((it) => it && (it.id === 'declaracion-ia' || it.type === 'declaracion'));
+  const declaracion = posDeclaracion >= 0 ? items.splice(posDeclaracion, 1)[0] : null;
+
   // Agrupar por `grupo` en orden de primera aparición
   const grupos = [];
   const itemsPorGrupo = new Map();
@@ -68,6 +72,19 @@ export async function montar(el, ctx) {
     section.append(ol);
   }
 
+  // Declaración de uso de IA: sección propia, después de los grupos y antes de la nota.
+  if (declaracion) {
+    const bloque = document.createElement('section');
+    bloque.id = 'declaracion-ia';
+    bloque.className = 'declaracion-ia';
+    const h2 = document.createElement('h2');
+    h2.textContent = declaracion.title || '';
+    const p = document.createElement('p');
+    p.textContent = declaracion.text || '';
+    bloque.append(h2, p);
+    section.append(bloque);
+  }
+
   // Nota al pie sobre el formato
   const nota = document.createElement('p');
   nota.className = 'biblio-formato';
@@ -75,6 +92,16 @@ export async function montar(el, ctx) {
   section.append(nota);
 
   el.append(section);
+
+  // Enlace directo (#/bibliografia#declaracion-ia): esperar al repintado antes de desplazar.
+  if (declaracion && location.hash.indexOf('#declaracion-ia') !== -1) {
+    const destino = document.getElementById('declaracion-ia');
+    if (destino) {
+      const mover = () => destino.scrollIntoView();
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(mover);
+      else mover();
+    }
+  }
 
   return { desmontar: () => {} };
 }

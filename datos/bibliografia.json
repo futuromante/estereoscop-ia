@@ -1,7 +1,7 @@
 [
  {
   "id": "wheatstone1838",
-  "grupo": "Visión binocular y estereoscopía",
+  "grupo": "Obras citadas",
   "type": "article-journal",
   "author": [
    {
@@ -24,7 +24,7 @@
  },
  {
   "id": "julesz1960",
-  "grupo": "Visión binocular y estereoscopía",
+  "grupo": "Obras citadas",
   "type": "article-journal",
   "author": [
    {
@@ -48,7 +48,7 @@
  },
  {
   "id": "howard2012",
-  "grupo": "Visión binocular y estereoscopía",
+  "grupo": "Obras citadas",
   "type": "book",
   "author": [
    {
@@ -73,7 +73,7 @@
  },
  {
   "id": "hoffman2008",
-  "grupo": "Visión binocular y estereoscopía",
+  "grupo": "Obras citadas",
   "type": "article-journal",
   "author": [
    {
@@ -109,7 +109,7 @@
  },
  {
   "id": "lambooij2009",
-  "grupo": "Visión binocular y estereoscopía",
+  "grupo": "Obras citadas",
   "type": "article-journal",
   "author": [
    {
@@ -145,7 +145,7 @@
  },
  {
   "id": "woods1993",
-  "grupo": "Visión binocular y estereoscopía",
+  "grupo": "Obras citadas",
   "type": "paper-conference",
   "author": [
    {
@@ -175,31 +175,8 @@
   "container-title": "Stereoscopic Displays and Applications IV (Proceedings of SPIE, Vol. 1915)"
  },
  {
-  "id": "waack",
-  "grupo": "Visión binocular y estereoscopía",
-  "type": "webpage",
-  "author": [
-   {
-    "family": "Waack",
-    "given": "F. G."
-   }
-  ],
-  "title": "Stereo photography: Exposure criteria for stereo photographs",
-  "URL": "https://www.stereoscopy.com/library/waack-ch-4.html",
-  "accessed": {
-   "date-parts": [
-    [
-     2026,
-     12,
-     7
-    ]
-   ]
-  },
-  "container-title": "Stereoscopy.com"
- },
- {
   "id": "dubois2001",
-  "grupo": "Técnica del visor",
+  "grupo": "Obras citadas",
   "type": "paper-conference",
   "author": [
    {
@@ -222,78 +199,17 @@
   "container-title": "2001 IEEE International Conference on Acoustics, Speech, and Signal Processing. Proceedings"
  },
  {
-  "id": "threejs",
-  "grupo": "Técnica del visor",
-  "type": "software",
-  "author": [
-   {
-    "literal": "three.js authors"
-   }
-  ],
-  "issued": {
-   "date-parts": [
-    [
-     2026
-    ]
-   ]
-  },
-  "title": "three.js (Versión 0.187.0) [Software]",
-  "URL": "https://github.com/mrdoob/three.js"
- },
- {
-  "id": "meshopt",
-  "grupo": "Técnica del visor",
-  "type": "software",
-  "author": [
-   {
-    "family": "Kapoulkine",
-    "given": "Arseny"
-   }
-  ],
-  "title": "meshoptimizer [Software]",
-  "URL": "https://github.com/zeux/meshoptimizer",
-  "accessed": {
-   "date-parts": [
-    [
-     2026,
-     12,
-     7
-    ]
-   ]
-  }
- },
- {
-  "id": "gltf",
-  "grupo": "Técnica del visor",
-  "type": "software",
-  "author": [
-   {
-    "literal": "Khronos Group"
-   }
-  ],
-  "title": "glTF: Runtime 3D asset delivery [Especificación]",
-  "URL": "https://github.com/KhronosGroup/glTF",
-  "accessed": {
-   "date-parts": [
-    [
-     2026,
-     12,
-     7
-    ]
-   ]
-  }
- },
- {
-  "id": "blender-estereo",
-  "grupo": "Técnica del visor",
+  "id": "waack",
+  "grupo": "Obras citadas",
   "type": "webpage",
   "author": [
    {
-    "literal": "Blender Online Community"
+    "family": "Waack",
+    "given": "F. G."
    }
   ],
-  "title": "Stereoscopy",
-  "URL": "https://docs.blender.org/manual/en/latest/render/output/properties/stereoscopy/index.html",
+  "title": "Stereo photography: Exposure criteria for stereo photographs",
+  "URL": "https://www.stereoscopy.com/library/waack-ch-4.html",
   "accessed": {
    "date-parts": [
     [
@@ -303,204 +219,11 @@
     ]
    ]
   },
-  "container-title": "Blender Manual"
- },
- {
-  "id": "vite",
-  "grupo": "Técnica del visor",
-  "type": "software",
-  "author": [
-   {
-    "literal": "Vite"
-   }
-  ],
-  "title": "Vite [Software]",
-  "URL": "https://vite.dev/",
-  "accessed": {
-   "date-parts": [
-    [
-     2026,
-     12,
-     7
-    ]
-   ]
-  }
- },
- {
-  "id": "playwright",
-  "grupo": "Técnica del visor",
-  "type": "software",
-  "author": [
-   {
-    "literal": "Microsoft"
-   }
-  ],
-  "title": "Playwright [Software]",
-  "URL": "https://github.com/microsoft/playwright",
-  "accessed": {
-   "date-parts": [
-    [
-     2026,
-     12,
-     7
-    ]
-   ]
-  }
- },
- {
-  "id": "opencode",
-  "grupo": "Técnica del visor",
-  "type": "software",
-  "author": [
-   {
-    "literal": "OpenCode"
-   }
-  ],
-  "title": "OpenCode [Software]",
-  "URL": "https://opencode.ai/",
-  "accessed": {
-   "date-parts": [
-    [
-     2026,
-     12,
-     7
-    ]
-   ]
-  }
- },
- {
-  "id": "suto-spm",
-  "grupo": "Técnica del visor",
-  "type": "software",
-  "author": [
-   {
-    "family": "Suto",
-    "given": "Masuji"
-   }
-  ],
-  "title": "StereoPhoto Maker [Software]",
-  "URL": "https://stereo.jpn.org/eng/stphmkr/",
-  "accessed": {
-   "date-parts": [
-    [
-     2026,
-     12,
-     7
-    ]
-   ]
-  }
- },
- {
-  "id": "si-chandra",
-  "grupo": "Catálogos abiertos",
-  "type": "dataset",
-  "author": [
-   {
-    "literal": "Smithsonian Astrophysical Observatory"
-   }
-  ],
-  "title": "Chandra X-ray Observatory [Modelo 3D]",
-  "publisher": "Smithsonian Open Access",
-  "URL": "https://3d-api.si.edu/voyager/3d_package:571330ee-71f5-4f81-b09e-ebb1ff0236d0",
-  "accessed": {
-   "date-parts": [
-    [
-     2026,
-     12,
-     7
-    ]
-   ]
-  }
- },
- {
-  "id": "nasa3d",
-  "grupo": "Catálogos abiertos",
-  "type": "webpage",
-  "author": [
-   {
-    "literal": "NASA"
-   }
-  ],
-  "title": "3D resources",
-  "URL": "https://science.nasa.gov/3d-resources/",
-  "accessed": {
-   "date-parts": [
-    [
-     2026,
-     12,
-     7
-    ]
-   ]
-  },
-  "container-title": "NASA Science"
- },
- {
-  "id": "nasa3d-github",
-  "grupo": "Catálogos abiertos",
-  "type": "dataset",
-  "author": [
-   {
-    "literal": "NASA"
-   }
-  ],
-  "title": "NASA-3D-Resources [Repositorio]",
-  "publisher": "GitHub",
-  "URL": "https://github.com/nasa/NASA-3D-Resources",
-  "accessed": {
-   "date-parts": [
-    [
-     2026,
-     12,
-     7
-    ]
-   ]
-  }
- },
- {
-  "id": "ldraw",
-  "grupo": "Catálogos abiertos",
-  "type": "webpage",
-  "author": [
-   {
-    "literal": "LDraw.org"
-   }
-  ],
-  "title": "LDraw.org",
-  "URL": "https://www.ldraw.org/",
-  "accessed": {
-   "date-parts": [
-    [
-     2026,
-     12,
-     7
-    ]
-   ]
-  }
- },
- {
-  "id": "cc0",
-  "grupo": "Catálogos abiertos",
-  "type": "webpage",
-  "author": [
-   {
-    "literal": "Creative Commons"
-   }
-  ],
-  "title": "CC0 1.0 Universal: Public domain dedication",
-  "URL": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "accessed": {
-   "date-parts": [
-    [
-     2026,
-     12,
-     7
-    ]
-   ]
-  }
+  "container-title": "Stereoscopy.com"
  },
  {
   "id": "stereoscopy-colorist",
-  "grupo": "La cámara de la familia y la fotografía estéreo",
+  "grupo": "Obras citadas",
   "type": "webpage",
   "author": [
    {
@@ -521,7 +244,7 @@
  },
  {
   "id": "tdc-manual",
-  "grupo": "La cámara de la familia y la fotografía estéreo",
+  "grupo": "Obras citadas",
   "type": "manuscript",
   "author": [
    {
@@ -543,7 +266,7 @@
  },
  {
   "id": "mutter2018",
-  "grupo": "La cámara de la familia y la fotografía estéreo",
+  "grupo": "Obras citadas",
   "type": "report",
   "author": [
    {
@@ -565,5 +288,398 @@
   "title": "Digitization of historic stereophotographs",
   "publisher": "Photoarchive3D",
   "URL": "https://photoarchive3d.org/Downloads/Digitization%20of%20Historic%20Stereophotographs_ScreenRez.pdf"
+ },
+ {
+  "id": "threejs",
+  "grupo": "Herramientas y bibliotecas",
+  "type": "software",
+  "author": [
+   {
+    "literal": "three.js authors"
+   }
+  ],
+  "issued": {
+   "date-parts": [
+    [
+     2026
+    ]
+   ]
+  },
+  "title": "three.js (Versión 0.187.0, licencia MIT) [Software]",
+  "URL": "https://github.com/mrdoob/three.js"
+ },
+ {
+  "id": "katex",
+  "grupo": "Herramientas y bibliotecas",
+  "type": "software",
+  "author": [
+   {
+    "literal": "KaTeX contributors"
+   }
+  ],
+  "title": "KaTeX (Versión 0.19.1, licencia MIT) [Software]",
+  "URL": "https://github.com/KaTeX/KaTeX",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     18
+    ]
+   ]
+  }
+ },
+ {
+  "id": "mathjs",
+  "grupo": "Herramientas y bibliotecas",
+  "type": "software",
+  "author": [
+   {
+    "literal": "Jos de Jong"
+   }
+  ],
+  "title": "math.js (Versión 15.3.0, licencia Apache-2.0) [Software]",
+  "URL": "https://github.com/josdejong/mathjs",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     18
+    ]
+   ]
+  }
+ },
+ {
+  "id": "meshopt",
+  "grupo": "Herramientas y bibliotecas",
+  "type": "software",
+  "author": [
+   {
+    "family": "Kapoulkine",
+    "given": "Arseny"
+   }
+  ],
+  "title": "meshoptimizer [Software]",
+  "URL": "https://github.com/zeux/meshoptimizer",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "gltf",
+  "grupo": "Herramientas y bibliotecas",
+  "type": "software",
+  "author": [
+   {
+    "literal": "Khronos Group"
+   }
+  ],
+  "title": "glTF: Runtime 3D asset delivery [Especificación]",
+  "URL": "https://github.com/KhronosGroup/glTF",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "blender-estereo",
+  "grupo": "Herramientas y bibliotecas",
+  "type": "webpage",
+  "author": [
+   {
+    "literal": "Blender Online Community"
+   }
+  ],
+  "title": "Stereoscopy",
+  "URL": "https://docs.blender.org/manual/en/latest/render/output/properties/stereoscopy/index.html",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  },
+  "container-title": "Blender Manual"
+ },
+ {
+  "id": "vite",
+  "grupo": "Herramientas y bibliotecas",
+  "type": "software",
+  "author": [
+   {
+    "literal": "Vite"
+   }
+  ],
+  "title": "Vite [Software]",
+  "URL": "https://vite.dev/",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "playwright",
+  "grupo": "Herramientas y bibliotecas",
+  "type": "software",
+  "author": [
+   {
+    "literal": "Microsoft"
+   }
+  ],
+  "title": "Playwright [Software]",
+  "URL": "https://github.com/microsoft/playwright",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "opencode",
+  "grupo": "Herramientas y bibliotecas",
+  "type": "software",
+  "author": [
+   {
+    "literal": "OpenCode"
+   }
+  ],
+  "title": "OpenCode [Software]",
+  "URL": "https://opencode.ai/",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "codex",
+  "grupo": "Herramientas y bibliotecas",
+  "type": "software",
+  "author": [
+   {
+    "literal": "OpenAI"
+   }
+  ],
+  "title": "Codex [Software]",
+  "note": "Herramienta usada para la revisión cruzada del trabajo realizado con inteligencia artificial.",
+  "URL": "https://github.com/openai/codex",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     18
+    ]
+   ]
+  }
+ },
+ {
+  "id": "suto-spm",
+  "grupo": "Herramientas y bibliotecas",
+  "type": "software",
+  "author": [
+   {
+    "family": "Suto",
+    "given": "Masuji"
+   }
+  ],
+  "title": "StereoPhoto Maker [Software]",
+  "URL": "https://stereo.jpn.org/eng/stphmkr/",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "si-chandra",
+  "grupo": "Datos y modelos de terceros",
+  "type": "dataset",
+  "author": [
+   {
+    "literal": "Smithsonian Astrophysical Observatory"
+   }
+  ],
+  "title": "Chandra X-ray Observatory [Modelo 3D]",
+  "note": "El visor 3D del sitio reúne 15 modelos de catálogos abiertos como este, normalizados y comprimidos con meshoptimizer en formato GLB.",
+  "publisher": "Smithsonian Open Access",
+  "URL": "https://3d-api.si.edu/voyager/3d_package:571330ee-71f5-4f81-b09e-ebb1ff0236d0",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "nasa3d",
+  "grupo": "Datos y modelos de terceros",
+  "type": "webpage",
+  "author": [
+   {
+    "literal": "NASA"
+   }
+  ],
+  "title": "3D resources",
+  "note": "El visor 3D del sitio reúne 15 modelos de catálogos abiertos como este, normalizados y comprimidos con meshoptimizer en formato GLB.",
+  "URL": "https://science.nasa.gov/3d-resources/",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  },
+  "container-title": "NASA Science"
+ },
+ {
+  "id": "nasa3d-github",
+  "grupo": "Datos y modelos de terceros",
+  "type": "dataset",
+  "author": [
+   {
+    "literal": "NASA"
+   }
+  ],
+  "title": "NASA-3D-Resources [Repositorio]",
+  "note": "El visor 3D del sitio reúne 15 modelos de catálogos abiertos como este, normalizados y comprimidos con meshoptimizer en formato GLB.",
+  "publisher": "GitHub",
+  "URL": "https://github.com/nasa/NASA-3D-Resources",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "ldraw",
+  "grupo": "Datos y modelos de terceros",
+  "type": "webpage",
+  "author": [
+   {
+    "literal": "LDraw.org"
+   }
+  ],
+  "title": "LDraw.org",
+  "note": "El visor 3D del sitio reúne 15 modelos de catálogos abiertos como este, normalizados y comprimidos con meshoptimizer en formato GLB.",
+  "URL": "https://www.ldraw.org/",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "cc0",
+  "grupo": "Datos y modelos de terceros",
+  "type": "webpage",
+  "author": [
+   {
+    "literal": "Creative Commons"
+   }
+  ],
+  "title": "CC0 1.0 Universal: Public domain dedication",
+  "note": "El visor 3D del sitio reúne 15 modelos de catálogos abiertos, normalizados y comprimidos con meshoptimizer en formato GLB; las licencias libres como CC0 cubren su reutilización.",
+  "URL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     7
+    ]
+   ]
+  }
+ },
+ {
+  "id": "foto-tdc-stereo-colorist-ii",
+  "grupo": "Datos y modelos de terceros",
+  "type": "graphic",
+  "author": [
+   {
+    "literal": "Gabriel Chapunov"
+   }
+  ],
+  "issued": {
+   "date-parts": [
+    [
+     2026
+    ]
+   ]
+  },
+  "title": "La TDC Stereo Colorist II de Enrique Chapunov, de frente: dos lentes Rodenstock, la placa TDC y la funda de cuero marrón",
+  "note": "Foto propia de Gabriel Chapunov (img/camara/tdc-stereo-colorist-ii.jpg), publicada bajo licencia CC BY 4.0."
+ },
+ {
+  "id": "galeria-visores-soportes",
+  "grupo": "Datos y modelos de terceros",
+  "type": "webpage",
+  "author": [
+   {
+    "literal": "Gabriel Chapunov"
+   }
+  ],
+  "title": "Visores y soportes [Galería]",
+  "note": "Galería propia del sitio estereoscopIA con la historia de los soportes y visores usados para mirar en estéreo.",
+  "accessed": {
+   "date-parts": [
+    [
+     2026,
+     12,
+     18
+    ]
+   ]
+  }
+ },
+ {
+  "id": "declaracion-ia",
+  "grupo": "Obras citadas",
+  "type": "declaracion",
+  "title": "Declaración de uso de inteligencia artificial",
+  "text": "Durante la preparación de este sitio usé herramientas de inteligencia artificial para escribir y revisar código, investigar fuentes y redactar y revisar textos: modelos de lenguaje a través de OpenCode: hy4-flash-free, Go hy4-flash, deepseek-v4.1-flash-free, mimo-v2.6-flash-free, iceman-free, tinsel-alpha-free y seaglass-alpha-free; a través de OpenCode Go, además, Claude Haiku 5.5; y a través de OpenRouter, Nemotron 3 Ultra, Nemotron 3.5 Lightning, Nemotron 3.5 Super VL, muse-ember y Qwen3 Coder Next; y Codex para la revisión cruzada. Para la investigación de fuentes y la redacción y revisión de los textos conté además con la asistencia del equipo de bots de Grok Bot. Después de usarlas, revisé, probé y corregí el contenido, y asumo la responsabilidad por el sitio."
  }
 ]

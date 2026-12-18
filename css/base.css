@@ -172,6 +172,14 @@ details.como-veo ol { padding-left: 1.2rem; color: var(--suave); }
 ol.biblio { list-style: none; padding: 0; max-width: 48rem; }
 ol.biblio li { padding-left: 2rem; text-indent: -2rem; margin-bottom: var(--esp-2); font: 400 1rem/1.55 var(--serif); overflow-wrap: anywhere; }
 
+/* Declaración de uso de IA: bloque propio al final de la bibliografía. */
+.declaracion-ia { max-width: 48rem; margin: var(--esp-4) 0 0; padding-top: var(--esp-3); border-top: 1px solid var(--linea); }
+.declaracion-ia h2 { margin-top: 0; }
+.declaracion-ia p { margin: 0; font: 400 1rem/1.6 var(--serif); }
+
+/* Enlace del pie a la declaración. */
+.pie-declaracion { margin: var(--esp-1) 0 0; }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 
 /* ── Figuras en los textos ── */

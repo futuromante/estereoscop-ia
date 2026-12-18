@@ -51,7 +51,8 @@ window.__vistaLista = false;
 const REDIRIGIR = { historia: 'mi-acercamiento' };
 
 function rutaDelHash() {
-  let crudo = location.hash.replace(/^#\/?/, '').split('?')[0].replace(/\/+$/, '');
+  // Corta también por '#': '#/bibliografia#declaracion-ia' enruta a 'bibliografia'.
+  let crudo = location.hash.replace(/^#\/?/, '').split(/[?#]/)[0].replace(/\/+$/, '');
   // El primer segmento decide la pestaña; el resto lo lee cada vista del hash.
   let ruta = crudo.split('/')[0];
   if (Object.prototype.hasOwnProperty.call(REDIRIGIR, ruta)) {
@@ -132,6 +133,14 @@ function pintarPie() {
   enlace.textContent = '@futuromante';
   contacto.append(enlace);
   pieEl.append(contacto);
+
+  const declaracion = document.createElement('p');
+  declaracion.className = 'pie-declaracion';
+  const enlaceDeclaracion = document.createElement('a');
+  enlaceDeclaracion.href = '#/bibliografia#declaracion-ia';
+  enlaceDeclaracion.textContent = t('pie.declaracionIa');
+  declaracion.append(enlaceDeclaracion);
+  pieEl.append(declaracion);
 }
 
 function aplicarRotulos() {
