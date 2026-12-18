@@ -1,4 +1,4 @@
-// Vista del Visor 3D: muestra el estado desde datos/visor-estado.json y enlaza al visor pesado.
+// Vista del Visor 3D: puerta de entrada desde datos/visor-estado.json y enlace al visor.
 
 import { md } from '../md.js';
 
@@ -6,6 +6,18 @@ function esc(valor) {
   return String(valor == null ? '' : valor).replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[c]);
+}
+
+// Markdown de un solo párrafo sin envoltorio <p>, para meterlo dentro de un <li> o un <p>.
+function mdEnLinea(texto) {
+  const html = md(String(texto == null ? '' : texto));
+  const m = /^<p>([\s\S]*)<\/p>$/.exec(html);
+  return m && !m[1].includes('</p>') ? m[1] : html;
+}
+
+// Convierte las llamadas [1]–[4] en enlaces clickeables a las notas al pie.
+function conRefs(html) {
+  return html.replace(/\[(\d+)\]/g, '<sup class="visor-ref"><a href="#/visor#nota-visor-$1" data-nota="nota-visor-$1">$1</a></sup>');
 }
 
 export async function montar(el, ctx) {
@@ -27,16 +39,21 @@ export async function montar(el, ctx) {
   const section = document.createElement('section');
   section.className = 'visor-estado';
 
-  // Título con versión
+  // Título (sin versión visible)
   const titulo = document.createElement('h1');
-  titulo.textContent = ctx.t('visor.titulo') + ' (' + (datos.version || '') + ')';
+  titulo.textContent = ctx.t('visor.titulo');
   section.append(titulo);
 
-  // Resumen
-  if (datos.resumen) {
-    const resumen = document.createElement('p');
+  // Introducción en dos párrafos
+  const intro = Array.isArray(datos.intro) ? datos.intro : (datos.resumen ? [datos.resumen] : []);
+  if (intro.length) {
+    const resumen = document.createElement('div');
     resumen.className = 'visor-resumen';
-    resumen.textContent = datos.resumen;
+    for (const texto of intro) {
+      const parrafo = document.createElement('p');
+      parrafo.innerHTML = conRefs(mdEnLinea(texto));
+      resumen.append(parrafo);
+    }
     section.append(resumen);
   }
 
@@ -55,11 +72,10 @@ export async function montar(el, ctx) {
     section.append(nota);
   }
 
-  // Dos columnas: Hecho / Falta
+  // Dos columnas: Qué podés hacer acá / En qué sigo trabajando
   const columnas = document.createElement('div');
   columnas.className = 'visor-columnas';
 
-  // Hecho
   const hechoDiv = document.createElement('div');
   hechoDiv.className = 'visor-columna';
   const h2Hecho = document.createElement('h2');
@@ -69,14 +85,13 @@ export async function montar(el, ctx) {
     const ul = document.createElement('ul');
     for (const item of datos.hecho) {
       const li = document.createElement('li');
-      li.textContent = item;
+      li.innerHTML = conRefs(mdEnLinea(item));
       ul.append(li);
     }
     hechoDiv.append(ul);
   }
   columnas.append(hechoDiv);
 
-  // Falta
   const faltaDiv = document.createElement('div');
   faltaDiv.className = 'visor-columna';
   const h2Falta = document.createElement('h2');
@@ -86,7 +101,7 @@ export async function montar(el, ctx) {
     const ul = document.createElement('ul');
     for (const item of datos.falta) {
       const li = document.createElement('li');
-      li.textContent = item;
+      li.innerHTML = conRefs(mdEnLinea(item));
       ul.append(li);
     }
     faltaDiv.append(ul);
@@ -95,7 +110,41 @@ export async function montar(el, ctx) {
 
   section.append(columnas);
 
-  // Tabla de mediciones
+  // Notas al pie numeradas [1]–[4]
+  if (Array.isArray(datos.notas) && datos.notas.length) {
+    const bloqueNotas = document.createElement('section');
+    bloqueNotas.className = 'visor-notas-bloque';
+    const h2Notas = document.createElement('h2');
+    h2Notas.className = 'visor-notas-titulo';
+    h2Notas.textContent = ctx.t('visor.notas');
+    bloqueNotas.append(h2Notas);
+    const ol = document.createElement('ol');
+    ol.className = 'visor-notas';
+    datos.notas.forEach((nota, i) => {
+      const li = document.createElement('li');
+      li.id = 'nota-visor-' + (i + 1);
+      li.tabIndex = -1;
+      li.innerHTML = mdEnLinea(nota);
+      ol.append(li);
+    });
+    bloqueNotas.append(ol);
+    section.append(bloqueNotas);
+  }
+
+  // Bloque técnico desplegable, cerrado por defecto
+  const detalles = document.createElement('details');
+  detalles.className = 'visor-tecnico';
+  const summary = document.createElement('summary');
+  summary.textContent = ctx.t('visor.tecnico');
+  detalles.append(summary);
+
+  if (datos.contextoTecnico) {
+    const contextoTecnico = document.createElement('p');
+    contextoTecnico.className = 'visor-tecnico-intro';
+    contextoTecnico.innerHTML = mdEnLinea(datos.contextoTecnico);
+    detalles.append(contextoTecnico);
+  }
+
   if (Array.isArray(datos.mediciones) && datos.mediciones.length) {
     const tablaWrap = document.createElement('div');
     tablaWrap.className = 'visor-tabla-wrap';
@@ -112,19 +161,31 @@ export async function montar(el, ctx) {
     }
     tabla.append(tbody);
     tablaWrap.append(tabla);
-    section.append(tablaWrap);
+    detalles.append(tablaWrap);
   }
 
-  // Línea de fuente
   if (datos.fuente) {
     const fuente = document.createElement('p');
     fuente.className = 'visor-fuente';
-    // El campo fuente puede tener [BORRADOR] o markdown simple; lo pasamos por md() en línea
-    fuente.innerHTML = md(String(datos.fuente));
-    section.append(fuente);
+    fuente.innerHTML = mdEnLinea(datos.fuente);
+    detalles.append(fuente);
   }
+
+  section.append(detalles);
+
+  // Click en las llamadas [N]: saltar a la nota sin disparar hashchange del router.
+  function irANota(ev) {
+    const enlace = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('a[data-nota]') : null;
+    if (!enlace || !section.contains(enlace)) return;
+    const destino = document.getElementById(enlace.dataset.nota);
+    if (!destino) return;
+    ev.preventDefault();
+    destino.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    destino.focus();
+  }
+  section.addEventListener('click', irANota);
 
   el.append(section);
 
-  return { desmontar: () => {} };
+  return { desmontar: () => section.removeEventListener('click', irANota) };
 }

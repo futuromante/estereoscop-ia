@@ -163,9 +163,38 @@ details.como-veo h3 { margin: var(--esp-2) 0 var(--esp-1); font-size: 1.05rem; }
 details.como-veo ol { padding-left: 1.2rem; color: var(--suave); }
 
 /* ── Visor (estado) y editor ── */
+.visor-resumen { max-width: var(--medida); margin: 0 0 var(--esp-3); font: 400 1.1rem/1.7 var(--serif); }
+.visor-resumen p { margin: 0 0 var(--esp-2); }
+.visor-resumen p:last-child { margin-bottom: 0; }
+.visor-ref { font-size: .72em; line-height: 0; vertical-align: super; margin-left: .08em; }
+.visor-ref + .visor-ref { margin-left: .14em; }
+.visor-ref a { color: var(--acento-texto); text-decoration: none; padding: 0 .12em; }
+.visor-ref a:hover, .visor-ref a:focus-visible { text-decoration: underline; }
+.visor-notas-bloque { max-width: var(--medida); margin: var(--esp-4) 0 0; padding-top: var(--esp-2); border-top: 1px solid var(--linea); }
+.visor-notas-titulo { margin: 0 0 var(--esp-2); font-size: 1.15rem; }
+.visor-notas { padding-left: 1.4rem; margin: 0; font: 400 .92rem/1.6 var(--sans); color: var(--suave); }
+.visor-notas li { margin-bottom: var(--esp-2); scroll-margin-top: var(--esp-3); }
+.visor-notas li:last-child { margin-bottom: 0; }
+.visor-notas li:focus { outline: 2px solid var(--acento); outline-offset: 3px; border-radius: var(--radio); }
+.visor-notas strong { color: var(--texto); font-weight: 600; }
+.visor-notas code { overflow-wrap: anywhere; }
+.visor-tecnico { max-width: var(--medida); margin: var(--esp-4) 0 0; padding: 0 var(--esp-2); border: 1px solid var(--linea); border-radius: var(--radio); background: var(--fondo); }
+.visor-tecnico > summary { cursor: pointer; padding: var(--esp-2) 0; font: 600 1rem/1.35 var(--serif); color: var(--texto); }
+.visor-tecnico > summary:hover { color: var(--acento-texto); }
+.visor-tecnico[open] > summary { margin-bottom: var(--esp-2); border-bottom: 1px solid var(--linea); }
+.visor-tecnico-intro { margin: 0 0 var(--esp-2); font: 400 .92rem/1.6 var(--sans); color: var(--suave); }
+.visor-tabla-wrap { overflow-x: auto; margin: 0 0 var(--esp-2); }
+.visor-tabla { min-width: 32rem; font-size: .82rem; }
+.visor-tabla th, .visor-tabla td { padding: .4rem .45rem; }
+.visor-fuente { margin: 0 0 var(--esp-2); font-size: .8rem; color: var(--suave); }
 .visor-columnas { display: grid; gap: var(--esp-3); grid-template-columns: 1fr; }
 @media (min-width: 50rem) { .visor-columnas { grid-template-columns: 1fr 1fr; } }
 .visor-columnas ul { padding-left: 1.1rem; }
+.visor-columnas li { margin-bottom: var(--esp-1); }
+@media (max-width: 30rem) {
+  .visor-tecnico { padding: 0 var(--esp-1); }
+  .visor-notas { padding-left: 1.2rem; font-size: .88rem; }
+}
 .aviso-obra { max-width: var(--medida); margin: var(--esp-5) auto; padding: var(--esp-3); border: 1px dashed var(--linea); border-radius: var(--radio); }
 
 /* ── Bibliografía ── */

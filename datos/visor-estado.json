@@ -1,23 +1,32 @@
 {
   "version": "F1",
-  "fecha": "6/12/2026",
-  "resumen": "Visor web (Vite + TypeScript + three.js 0.187) que arma su selector desde un catálogo de 15 objetos de ejemplo de fuentes abiertas y un buscador en catálogos abiertos externos, cada uno con su ficha de autor, licencia y fuente. Se gira y se hace zoom en vivo, y las reglas estéreo se recalculan en cada cambio de vista: disparidad máxima 2,4 % y convergencia 0,4 % por delante del punto más cercano.",
+  "fecha": "18/12/2026",
+  "intro": [
+    "En este visor podés girar, acercar y explorar en tres dimensiones objetos reales provenientes de catálogos abiertos —telescopios, fósiles, moléculas, esculturas— y mirarlos con los dos ojos, como en las viejas tarjetas estereoscópicas. Trae 15 piezas de ejemplo listas para recorrer y un buscador integrado en catálogos externos para traer otros modelos 3D y verlos en estéreo sin salir del navegador.",
+    "Cada vez que movés la cámara, el visor recalcula el encuadre estereoscópico en vivo para que el volumen se perciba con claridad sin forzar la vista [1]. Podés alternar entre vista plana, par cruzado, par paralelo y anaglifos para lentes de dos colores, con colores calibrados para reducir imágenes fantasma [2]."
+  ],
   "abrir": "visor/index.html",
   "hecho": [
-    "Modos mono, cruzado, paralelo, rojo/cian y verde/magenta; los anaglifos usan matrices de Dubois en RGB lineal, después de tone mapping AgX y sRGB.",
-    "Ficha de cada objeto con OBJETO, AUTOR, LICENCIA (con enlace), VISTA, ESTÉREO, LUZ y FUENTE («bajar original»).",
-    "Interfaz dibujada en estéreo en tres niveles de profundidad: título −0,71 %, valores −0,36 % y etiquetas en el plano de la pantalla.",
-    "Impresión por mosaicos (pantalla 1920 × 1200 o A4 a 300 dpi), con placa en estéreo; no imprime si falta el autor o la licencia.",
-    "Exportar la vista a JSON para renderizarla en Blender con Cycles y componer el par cruzado y el anaglifo.",
-    "Pruebas: Vitest 10 de 10; Playwright con 17 capturas en escritorio, celular vertical y celular horizontal.",
-    "Versión web liviana (HTML y activos separados) con los 15 modelos sueltos del catálogo libre (CC0, dominio público, CC BY y CC BY-SA), carga bajo demanda, precarga en segundo plano y buscador en catálogos externos."
+    "**Cinco modos de visualización:** vista plana (mono), par cruzado, par paralelo y anaglifos rojo/cian y verde/magenta, con ajuste automático de la profundidad en cada giro o zoom [1][2].",
+    "**15 modelos de ejemplo y buscador externo:** recorré la selección curada del catálogo abierto o buscá y cargá modelos 3D de fuentes externas directo en el visor.",
+    "**Ficha transparente de cada pieza:** cada objeto muestra su título, autor, licencia con enlace, parámetros de vista, estéreo e iluminación, y el acceso para descargar el archivo original.",
+    "**Láminas listas para imprimir:** generá pares estéreo en alta resolución (pantalla 1920 × 1200 o lámina A4 a 300 dpi) con su placa de datos en profundidad [3]. El visor bloquea la impresión si falta el autor o la licencia.",
+    "**Exportación a Blender:** guardá la vista exacta en JSON para renderizarla en Blender con Cycles y obtener el par cruzado o el anaglifo con iluminación de estudio.",
+    "**Publicado y liviano:** corre directo en la web con modelos sueltos a demanda, respaldado por una batería automática de pruebas [4]."
   ],
   "falta": [
-    "Sombra en Blender: desde vistas muy distintas a la original se ven los bordes del piso de sombra, que es finito.",
-    "Luz: la del visor es una aproximación WebGL de la de Cycles, sin sombras proyectadas.",
-    "Celular vertical en cruzado o paralelo: cada ojo mide unos 195 px y el objeto queda chico; el visor sugiere girar el teléfono.",
-    "Rendimiento de impresión (render targets por tamaño de mosaico) y una capa accesible con botones reales."
+    "**Celular en vertical:** en visión cruzada o paralela la pantalla vertical deja poco ancho para cada ojo (alrededor de 195 px) y el objeto se ve chico; por ahora conviene girar el teléfono en horizontal.",
+    "**Luz y sombras en tiempo real:** la iluminación del navegador es una aproximación liviana en WebGL sin sombras proyectadas, distinta del render en Blender Cycles (donde, además, desde ángulos muy bajos pueden verse los bordes del piso de sombra).",
+    "**Impresión y accesibilidad:** optimizar el uso de memoria al imprimir láminas grandes y sumar una capa accesible con controles nativos.",
+    "**Realidad virtual:** articular el visor con dispositivos de realidad virtual, desde Google Cardboard hasta las capacidades nativas de los navegadores de Windows, Linux y Apple (WebXR)."
   ],
+  "notas": [
+    "**Reglas estéreo en vivo:** el visor mantiene la disparidad máxima en **2,4 %** del ancho y ubica el plano de convergencia **0,4 %** por delante del punto más cercano del modelo, para sostener una profundidad cómoda en cada cambio de vista.",
+    "**Color en anaglifos:** los filtros rojo/cian y verde/magenta aplican matrices de Dubois en espacio RGB lineal, después del *tone mapping* AgX y antes de la conversión a sRGB.",
+    "**Profundidad de la interfaz:** en los modos estéreo la placa y los rótulos se dibujan en tres planos de profundidad: título en **−0,71 %**, valores en **−0,36 %** y etiquetas en el plano de la pantalla (**0 %**).",
+    "**Arquitectura y pruebas:** publicado en GitHub Pages (`visor/index.html` de ~1,1 KB + modelos sueltos en `visor/catalogo/modelos/` en lugar del archivo monolítico inicial), construido con Vite, TypeScript y three.js 0.187, y verificado con **194 pruebas en Vitest** y capturas automáticas de Playwright en escritorio y celular."
+  ],
+  "contextoTecnico": "Estas mediciones, tomadas sobre el modelo del Observatorio Chandra en la calibración de la fase F1 (6/12/2026), verifican tres cosas: que la interfaz respeta sus tres planos de profundidad, que el desvío vertical entre ojo izquierdo y derecho es casi nulo (mediana de 0,02 píxeles) y que el volumen del visor web coincide con el que produce Blender al exportar la vista.",
   "mediciones": [
     { "que": "Interfaz, título (escritorio / celular vertical / celular horizontal)", "medido": "−0,705 / −0,725 / −0,710 %", "esperado": "−0,71 %" },
     { "que": "Interfaz, valores", "medido": "−0,371 / −0,345 / −0,357 %", "esperado": "−0,36 %" },
