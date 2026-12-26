@@ -1,0 +1,11 @@
+# Artefactos locales del fuente TypeScript del visor. Nada de lo publicado en visor/ se ignora.
+# El patrón de node_modules va sin barra final para que también cubra un enlace simbólico.
+visor-src/node_modules
+visor-src/dist
+visor-src/dist-unarchivo
+visor-src/dist-unarchivo-libre
+visor-src/CREDITOS.md
+coverage
+*.tsbuildinfo
+*.log
+__pycache__/

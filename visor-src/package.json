@@ -1,0 +1,31 @@
+{
+  "name": "estereoscop-ia-visor",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:unarchivo": "vite build --mode unarchivo",
+    "build:unarchivo-libre": "vite build --mode unarchivo-libre",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "@types/three": "^0.187.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "draco3dgltf": "^1.5.9",
+    "meshoptimizer": "^1.3.0",
+    "playwright": "^1.65.2",
+    "sharp": "^0.35.6",
+    "three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

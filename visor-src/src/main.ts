@@ -1,0 +1,1014 @@
+// Visor estéreo interactivo (F1): catálogo, órbita y zoom en vivo, modos estéreo con interfaz en estéreo, impresión y exportación.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { cargarCatalogo, cargarModelo, completarCamara, urlLicencia, pieImpresion, combinarCatalogos, guardarMostrarNC, leerMostrarNC, etiquetaUso, type Catalogo, type Objeto } from './catalogo';
+import { Visor3D, type Ojos } from './escena';
+import { parametrosEstereo, rangoProfundidad, rangoVisible, fovVerticalGrados, tanHAjustado, fovVerticalDesdeTanH, distanciaVistaInicial, distanciaMinimaLibre, distanciaSuperficie } from './camara';
+import { DUBOIS_ROJO_CIAN, DUBOIS_VERDE_MAGENTA } from './anaglifo';
+import { armarDisposicion, dibujar, tocar, sobreInterfaz, corrimiento, FUENTE, type Disposicion, type EstadoHud, type FilaFicha, type Ojo } from './hud';
+import { puedeAcoplarCostado, esHojaInferior, acotarAlto, acotarAncho, leerFicha, guardarFicha, ALTO_LINEA, ojoDeCopia, desplazamientoTexteo, type EstadoFicha } from './ficha';
+import { imprimir, TAMANOS, type Modo, type Tamano, type ResultadoImpresion } from './imprimir';
+import { albedoMedio, cargarModelo3D, normalizar } from './fuentes/cargadores';
+import { admitido, evaluarLicencia, type Veredicto } from './fuentes/compuerta';
+import { camaraAutomatica, esPlano, esTerreno } from './fuentes/encuadre';
+import { nivelar, recortarBase } from './fuentes/base-terreno';
+import { resultadoAObjeto } from './fuentes/externo';
+import { buscarEnWikidata } from './fuentes/wikidata';
+import { crearFederacion, enlaceDirecto, idCanonico, leerEnlace } from './fuentes/federacion';
+import { aGris, cortarTarjeta, pareceAnaglifo, separarAnaglifo } from './fuentes/par-estereo';
+import { montarBuscador } from './fuentes/buscador';
+import type { Adaptador } from './fuentes/adaptador';
+import type { Parte, ResultadoNormalizado } from './fuentes/resultado';
+import './estilo.css';
+
+const MODOS: { id: Modo; nombre: string; corto: string }[] = [
+  { id: 'mono', nombre: 'Mono', corto: 'Mono' },
+  { id: 'cruzado', nombre: 'Cruzado', corto: 'Cruz.' },
+  { id: 'paralelo', nombre: 'Paralelo', corto: 'Paral.' },
+  { id: 'rojo-cian', nombre: 'Rojo/cian', corto: 'R/C' },
+  { id: 'verde-magenta', nombre: 'Verde/magenta', corto: 'V/M' },
+];
+const SUGERENCIA: Record<Modo, string> = {
+  mono: 'Arrastrá para girar · rueda o pellizco para acercar · E: ejes',
+  cruzado: 'Cruzá la mirada: el ojo derecho mira la mitad izquierda. · E: ejes',
+  paralelo: 'Mirada paralela: cada ojo mira su mitad (o usá un visor). · E: ejes',
+  'rojo-cian': 'Anteojos rojo/cian: rojo en el ojo izquierdo. · E: ejes',
+  'verde-magenta': 'Anteojos verde/magenta: verde en el ojo izquierdo. · E: ejes',
+};
+const fmt = (n: number, d = 1): string => n.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+const q = new URLSearchParams(location.search);
+const canvas = document.querySelector<HTMLCanvasElement>('#lienzo')!;
+const v = new Visor3D(canvas);
+v.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+/** MSAA del destino HDR en anaglifo. 4 es el valor histórico (igual que el par lateral). Se puede bajar porque cada ojo del anaglifo se renderiza a resolución completa. */
+let muestrasAnaglifo = 0;
+const camara = v.camara;
+
+let catalogo: Catalogo; let indice = 0; let obj: Objeto;
+/** Catálogos crudos y estado del interruptor de piezas no comerciales (por defecto se muestran). */
+let crudos: { libre: Catalogo; nc: Catalogo | null } = { libre: { version: '', objetos: [] }, nc: null };
+let hayNC = 0; let mostrarNC = true;
+const SOLO_LIBRE = import.meta.env.VITE_SOLO_LIBRE === '1';
+let modo: Modo = (MODOS.find((m) => m.id === q.get('modo'))?.id) ?? 'cruzado';
+const paneles = { objetos: false, ficha: true, imprimir: false };
+const fichaEst: EstadoFicha = leerFicha(window.innerHeight || 800, window.innerWidth || 1200);
+let paginaLista = 0, aviso = '', avisoHasta = 0;
+const impresion: { modo: Modo; tamano: Tamano; ocupado: boolean } = { modo, tamano: 'pantalla', ocupado: false };
+let ojos: Ojos = { base: 0, convergencia: 1, tanH: 18 / 85, aspecto: 1.4, cerca: 0.1, lejos: 100 };
+let rango = { zCercano: 1, zLejano: 2 };
+let rangoCompleto = { zCercano: 1, zLejano: 2 };
+let colocando = false;
+let sucio = true, hudSucio = true, ultimoHud = 0, cargando = true, girando = false, secuencia = 0;
+/** Solo versión web: lo instala el módulo de precarga. En unarchivo se elimina con el define de Vite. */
+type ManejadorModelo = (o: Objeto, visor: Visor3D) => Promise<ArrayBuffer>;
+let manejarCache: ManejadorModelo | null = null;
+/** Solo versión web: pedidos hechos antes de instalar la precarga, para no repetirlos en la cola. */
+let yaDescargados: Set<string> | undefined;
+
+/** Tope de descarga para abrir una fuente ajena en línea, según el dispositivo: 25 MB en teléfonos o con ≤ 4 GB de memoria, 60 MB en el resto. */
+const TOPE_EXTERNO_BYTES = ((): number => {
+  const memoria = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  const movil = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  return (movil || (memoria !== undefined && memoria <= 4) ? 25 : 60) * 1024 * 1024;
+})();
+const TEXTO_TOPE = `Demasiado grande para la vista en línea en este dispositivo (tope ${Math.round(TOPE_EXTERNO_BYTES / 1048576)} MB).`;
+/** Factores de las unidades que informan algunas fuentes a metros (escala del modelo). */
+const FACTORES_UNIDAD: Record<string, number> = { mm: 0.001, cm: 0.01, m: 1, in: 0.0254, ft: 0.3048 };
+/** Todas las fuentes salen del módulo único de federación. */
+const adaptadoresFuentes: Adaptador[] = crearFederacion(fetch.bind(window));
+
+export interface MedidaApertura {
+  ms: number;
+  bytes: number;
+  triangulos: number;
+  caja: { min: number[]; max: number[] };
+  dentroDeVista: boolean;
+  albedo: number;
+  exageracion: number | null;
+  baseRecortada: boolean;
+}
+
+// Lienzos de la interfaz por ojo (−1, 0, 1)
+const huds = new Map<Ojo, { c: HTMLCanvasElement; t: THREE.CanvasTexture }>();
+for (const ojo of [-1, 0, 1] as Ojo[]) {
+  const c = document.createElement('canvas');
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.premultiplyAlpha = false;
+  huds.set(ojo, { c, t });
+}
+const medidor = document.createElement('canvas').getContext('2d')!;
+const medir = (t: string, tam: number, negrita = false): number => { medidor.font = `${negrita ? '600 ' : ''}${tam}px ${FUENTE}`; return medidor.measureText(t).width; };
+let disp: Disposicion;
+
+const controles = new OrbitControls(camara, canvas);
+controles.enableDamping = q.get('prueba') !== '1'; controles.dampingFactor = 0.12; controles.screenSpacePanning = true;
+controles.addEventListener('change', () => { if (!colocando) noEntrarEnElObjeto(); sucio = true; });
+controles.addEventListener('start', () => { girando = true; });
+controles.addEventListener('end', () => { girando = false; sucio = true; hudSucio = true; });
+
+function ventana(): { W: number; H: number } {
+  const vv = window.visualViewport;
+  return { W: Math.max(1, Math.round(vv?.width ?? window.innerWidth)), H: Math.max(1, Math.round(vv?.height ?? window.innerHeight)) };
+}
+
+function medidaEscena(): { W: number; H: number } {
+  const caja = document.getElementById('escena')!.getBoundingClientRect();
+  return { W: Math.max(1, Math.round(caja.width)), H: Math.max(1, Math.round(caja.height)) };
+}
+
+function ajustarLienzo(): void {
+  const { W, H } = medidaEscena();
+  canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
+  v.renderer.setSize(W, H, false);
+}
+
+function tam(): { W: number; H: number; doble: boolean; ew: number } {
+  const { W, H } = medidaEscena(); const doble = modo === 'cruzado' || modo === 'paralelo';
+  return { W, H, doble, ew: doble ? Math.floor(W / 2) : W };
+}
+
+function colocarEnEjeBlender(distancia: number, posicionExacta?: [number, number, number] | number[]): void {
+  const cb = obj.camara_blender, c = cb.centro;
+  camara.up.set(0, 1, 0);
+  const adelante = new THREE.Vector3().fromArray(c.adelante);
+  const objetivo = new THREE.Vector3().fromArray(c.posicion).addScaledVector(adelante, cb.distancia);
+  if (posicionExacta) camara.position.fromArray(posicionExacta);
+  else camara.position.copy(objetivo).addScaledVector(adelante, -distancia);
+  controles.target.copy(objetivo); camara.lookAt(objetivo);
+  colocando = true; // las colocaciones programáticas (vista Blender, inicial) no pasan por el freno de superficie
+  controles.minDistance = distanciaMinimaLibre(v.diagonal);
+  controles.maxDistance = Math.max(cb.distancia * 6, distancia * 2);
+  controles.update(); colocando = false; sucio = true; hudSucio = true;
+}
+
+/** Encuadre del render de Blender (botón «Vista Blender», impresión y exportación no cambian). */
+function vistaBlender(): void {
+  colocarEnEjeBlender(obj.camara_blender.distancia, obj.camara_blender.centro.posicion);
+}
+
+/** Primera vista: el objeto se ve a un tercio del tamaño del encuadre de Blender (cámara 3× más lejos). */
+function vistaInicial(): void {
+  colocarEnEjeBlender(distanciaVistaInicial(obj.camara_blender.distancia));
+}
+
+function tanHCatalogo(): number {
+  const cb = obj.camara_blender;
+  return cb.sensor_mm / 2 / cb.lente_mm;
+}
+
+/** Ojos con el tanH fijo del catálogo (impresión y exportación a Blender: no cambian con la ventana). */
+function ojosCatalogo(): Ojos {
+  const { H, ew } = tam(); const cb = obj.camara_blender;
+  const tanH = tanHCatalogo(), aspecto = ew / H;
+  const p = parametrosEstereo(rangoCompleto.zCercano, rangoCompleto.zLejano, tanH, { disparidadMax: cb.disparidad_max_fraccion_ancho, margenVentana: cb.margen_ventana });
+  return { base: p.base, convergencia: p.convergencia, tanH, aspecto, cerca: Math.min(v.diagonal * 0.02, rangoCompleto.zCercano * 0.5), lejos: rangoCompleto.zLejano + v.diagonal * 4 };
+}
+
+function actualizarEstereo(): void {
+  const { H, ew } = tam(); const cb = obj.camara_blender;
+  const aspecto = ew / H;
+  const [rw, rh] = cb.resolucion_por_vista_px;
+  const tanH = tanHAjustado(tanHCatalogo(), rw / rh, aspecto);
+  camara.updateMatrixWorld();
+  const adelante = new THREE.Vector3(); camara.getWorldDirection(adelante);
+  const derecha = new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 0).normalize();
+  const arriba = new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 1).normalize();
+  // Impresión y exportación siguen con el rango completo, como antes del zoom libre.
+  rangoCompleto = rangoProfundidad(girando ? v.muestra : v.puntos, camara.position.toArray() as [number, number, number], adelante.toArray() as [number, number, number], v.diagonal * 1e-3);
+  // Solo cuentan los puntos que se ven: con el zoom libre la cámara puede quedar con parte del objeto al costado.
+  rango = rangoVisible(girando ? v.muestra : v.puntos, camara.position.toArray() as [number, number, number], adelante.toArray() as [number, number, number],
+    derecha.toArray() as [number, number, number], arriba.toArray() as [number, number, number], tanH, tanH / aspecto, v.diagonal * 1e-3);
+  const p = parametrosEstereo(rango.zCercano, rango.zLejano, tanH, { disparidadMax: cb.disparidad_max_fraccion_ancho, margenVentana: cb.margen_ventana });
+  ojos = { base: p.base, convergencia: p.convergencia, tanH, aspecto, cerca: Math.min(v.diagonal * 0.02, rango.zCercano * 0.5), lejos: rango.zLejano + v.diagonal * 4 };
+  // Fotos estéreo reales: la disparidad ya está en las fotos; las cámaras no se separan y no se gira.
+  controles.enableRotate = !obj.externo?.foto;
+  if (obj.externo?.foto) { ojos.base = 0; ojos.convergencia = camara.position.distanceTo(controles.target); }
+  // La base ya sale del rango de profundidad (disparidad ≤ tope): al acercarse se achica sola. Acá solo se mide cuánto.
+  const dist = camara.position.distanceTo(controles.target);
+  if (dist < cb.distancia * 0.98 && !obj.externo?.foto) {
+    const ref = controles.target.clone().addScaledVector(adelante, -cb.distancia);
+    const rRef = rangoVisible(girando ? v.muestra : v.puntos, ref.toArray() as [number, number, number], adelante.toArray() as [number, number, number],
+      derecha.toArray() as [number, number, number], arriba.toArray() as [number, number, number], tanH, tanH / aspecto, v.diagonal * 1e-3);
+    const pRef = parametrosEstereo(rRef.zCercano, rRef.zLejano, tanH, { disparidadMax: cb.disparidad_max_fraccion_ancho, margenVentana: cb.margen_ventana });
+    // Relativa a la distancia: acercarse «achicando al observador» en proporción da 100 %; lo que baja de ahí es reducción extra.
+    escalaObservador = pRef.base > 0 && dist > 0 ? Math.min(1, (p.base / dist) / (pRef.base / cb.distancia)) : 1;
+  } else escalaObservador = 1;
+  camara.aspect = aspecto; camara.fov = fovVerticalDesdeTanH(tanH, aspecto); camara.near = ojos.cerca; camara.far = ojos.lejos; camara.updateProjectionMatrix();
+}
+
+/** Al acercarse, la cámara se frena antes de la superficie (cilindro de puntos sobre el eje de mirada), con un margen chico. */
+function noEntrarEnElObjeto(): void {
+  if (!v.modelo) return;
+  const d = camara.position.clone().sub(controles.target); const dist = d.length(); if (!(dist > 0)) return;
+  d.divideScalar(dist);
+  const puntos = v.muestra.length ? v.muestra : v.puntos;
+  const s = distanciaSuperficie(puntos, controles.target.toArray() as [number, number, number], d.toArray() as [number, number, number], v.diagonal * 0.03);
+  const limite = Math.max(distanciaMinimaLibre(v.diagonal), s + v.diagonal * 0.02);
+  if (dist < limite) camara.position.copy(controles.target).addScaledVector(d, limite);
+}
+
+/** Escala del observador: base/distancia actual respecto de la que tendría a la distancia de Blender en la misma dirección (1 = sin reducir). */
+let escalaObservador = 1;
+
+function vistaActual(): { az: number; el: number; dist: number; esBlender: boolean } {
+  const d = camara.position.clone().sub(controles.target); const dist = d.length();
+  const az = THREE.MathUtils.radToDeg(Math.atan2(d.x, d.z)), el = THREE.MathUtils.radToDeg(Math.asin(d.y / dist));
+  const pb = new THREE.Vector3().fromArray(obj.camara_blender.centro.posicion);
+  return { az, el, dist, esBlender: pb.distanceTo(camara.position) < obj.camara_blender.distancia * 1e-3 };
+}
+
+function filasFicha(): FilaFicha[] {
+  const va = vistaActual(), cb = obj.camara_blender;
+  const luces = obj.luz?.luces?.map((l) => l.nombre).join(' + ') || 'sin datos';
+  const uso = etiquetaUso(obj);
+  const externo = obj.externo;
+  const filas: FilaFicha[] = [
+    ...(uso ? [{ etiqueta: 'USO', valor: uso, nivelValor: 'titulo' as const }] : []),
+    ...(obj.puntero ? [{ etiqueta: 'ORIGEN', valor: 'En vivo desde la fuente (' + obj.puntero.adaptador + '); este visor no guarda copia', enlace: obj.puntero.url_origen, nivelValor: 'etiqueta' as const, envolver: true }] : []),
+    { etiqueta: 'OBJETO', valor: obj.objeto ?? obj.titulo },
+    { etiqueta: 'AUTOR', valor: obj.autor },
+    ...(externo?.institucion ? [{ etiqueta: 'INSTITUCIÓN', valor: externo.institucion }] : []),
+    ...(externo?.fecha ? [{ etiqueta: 'FECHA', valor: externo.fecha }] : []),
+    ...(externo?.wikidata ? [{ etiqueta: 'WIKIDATA', valor: `${externo.wikidata.etiqueta}: ${externo.wikidata.descripcion} (${externo.wikidata.id})`, enlace: externo.wikidata.url, nivelValor: 'etiqueta' as const, envolver: true }] : []),
+    ...(externo?.animaciones ? [{ etiqueta: 'ANIMACIÓN', valor: `Trae ${externo.animaciones} clip${externo.animaciones === 1 ? '' : 's'} de animación (el visor no los reproduce).`, nivelValor: 'etiqueta' as const, envolver: true }] : []),
+    ...(externo?.descripcion ? [{ etiqueta: 'DESCRIPCIÓN', valor: externo.descripcion, nivelValor: 'etiqueta' as const, envolver: true }] : []),
+    { etiqueta: 'LICENCIA', valor: obj.licencia.nombre, enlace: obj.licencia.urls?.[0] },
+    { etiqueta: 'CRÉDITO', valor: obj.atribucion.texto, nivelValor: 'etiqueta', envolver: true },
+  ];
+  if (obj.atribucion.nota) filas.push({ etiqueta: 'NOTA', valor: obj.atribucion.nota, nivelValor: 'etiqueta', envolver: true });
+  for (const a of obj.atribucion.avisos_marca ?? []) filas.push({ etiqueta: 'AVISO', valor: a, nivelValor: 'etiqueta', envolver: true });
+  filas.push(
+    { etiqueta: 'VISTA', valor: `Azim. ${fmt(Math.round(va.az) + 0, 0)}° · elev. ${fmt(Math.round(va.el) + 0, 0)}° · ${cb.lente_mm} mm${va.esBlender ? ' (vista Blender)' : ''}` },
+    externo?.foto ? { etiqueta: 'ESTÉREO', valor: 'Foto estéreo real: la profundidad viene de las dos tomas originales (el visor no separa cámaras).' } : { etiqueta: 'ESTÉREO', valor: `base ${fmt((100 * ojos.base) / va.dist, 2)} % de la dist. · disparidad 0 a ${fmt(cb.disparidad_max_fraccion_ancho * 100, 1)} %${textoEscala() ? ' · ' + textoEscala() : ''}` },
+    { etiqueta: 'LUZ', valor: obj.luz?.visor?.descripcion ?? `${luces} (aproximación WebGL del render)` },
+    externo
+      ? { etiqueta: 'FUENTE', valor: `${obj.fuente.proveedor} · ver en la fuente`, enlace: obj.fuente.pagina ?? obj.fuente.url_original }
+      : { etiqueta: 'FUENTE', valor: `${obj.fuente.proveedor} · bajar original`, enlace: obj.fuente.url_original },
+  );
+  return filas;
+}
+
+function textoEscala(): string {
+  const pct = escalaObservador * 100;
+  if (pct >= 95) return '';
+  const texto = pct < 1 ? fmt(Math.max(0.1, Math.floor(pct * 10) / 10), 1) : String(Math.floor(pct));
+  return `separación de ojos al ${texto} % (escala del observador reducida)`;
+}
+
+function estadoHud(ancho: number, alto: number): EstadoHud {
+  const { doble, ew } = tam();
+  let sug = SUGERENCIA[modo];
+  if (obj.externo?.foto) sug = sug.replace(/Arrastrá para girar · /, '');
+  if (doble && ew < 330) sug = 'Girá el teléfono: el par pide horizontal.';
+  else if (textoEscala()) sug = `${sug} · ${textoEscala()}`;
+  return {
+    ancho, alto, modo, modos: MODOS, titulo: obj.tarjeta?.titulo ?? obj.titulo, filas: filasFicha(), indice,
+    etiquetaObjeto: obj.externo ? 'Fuente ajena' : undefined,
+    objetos: catalogo.objetos.map((o) => ({ id: o.id, titulo: o.titulo })), paneles, fichaExpandida: fichaEst.expandida, paginaLista,
+    impresion: { modo: impresion.modo, tamano: impresion.tamano, tamanos: (Object.keys(TAMANOS) as Tamano[]).map((k) => ({ id: k, nombre: TAMANOS[k].nombre })), ocupado: impresion.ocupado },
+    aviso: Date.now() < avisoHasta ? aviso : '', sugerencia: cargando ? 'Cargando el modelo…' : sug,
+    ejes: v.ejesVisibles,
+    credito: { texto: obj.atribucion.texto, avisos: obj.atribucion.avisos_marca ?? [], nota: obj.atribucion.nota, etiqueta: etiquetaUso(obj) },
+    nc: { hay: hayNC, mostrar: mostrarNC },
+  };
+}
+
+function redibujarHud(): void {
+  const { H, ew } = tam(); const dpr = v.renderer.getPixelRatio();
+  disp = armarDisposicion(estadoHud(ew, H), medir);
+  const ojosHud: Ojo[] = modo === 'mono' ? [0] : [-1, 1];
+  for (const ojo of ojosHud) {
+    const h = huds.get(ojo)!; const w = Math.round(ew * dpr), hh = Math.round(H * dpr);
+    if (h.c.width !== w || h.c.height !== hh) { h.c.width = w; h.c.height = hh; h.t.dispose(); }
+    dibujar(h.c.getContext('2d')!, disp, ojo, dpr); h.t.needsUpdate = true;
+  }
+  hudSucio = false; ultimoHud = performance.now(); sucio = true;
+}
+
+function render(): void {
+  const { W, H, doble, ew } = tam(); const dpr = v.renderer.getPixelRatio();
+  const r = v.renderer; r.setRenderTarget(null); r.setViewport(0, 0, W, H); r.setClearColor(0xfbf7ec, 1); r.clear();
+  if (!v.modelo) return;
+  if (modo === 'mono') {
+    v.renderOjo(v.camaraOjo(0, ojos), null, Math.round(W * dpr), Math.round(H * dpr), huds.get(0)!.t, [0, 0, W, H]);
+  } else if (doble) {
+    const orden: Ojo[] = modo === 'cruzado' ? [1, -1] : [-1, 1];
+    orden.forEach((ojo, i) => v.renderOjo(v.camaraOjo(ojo, ojos), null, Math.round(ew * dpr), Math.round(H * dpr), huds.get(ojo)!.t, [i * ew, 0, ew, H]));
+  } else {
+    const w = Math.round(W * dpr), h = Math.round(H * dpr);
+    const a = v.rt('ojoIzq', w, h, false), b = v.rt('ojoDer', w, h, false);
+    v.renderOjo(v.camaraOjo(-1, ojos), a, w, h, huds.get(-1)!.t, undefined, muestrasAnaglifo, 'escena-anaglifo');
+    v.renderOjo(v.camaraOjo(1, ojos), b, w, h, huds.get(1)!.t, undefined, muestrasAnaglifo, 'escena-anaglifo');
+    const m = modo === 'rojo-cian' ? DUBOIS_ROJO_CIAN : DUBOIS_VERDE_MAGENTA;
+    v.mezclar(a.texture, b.texture, m.izquierda as number[][], m.derecha as number[][], null, [0, 0, W, H]);
+  }
+}
+
+let medico: { hasta: number; tiempos: number[]; girar: boolean } | null = null;
+
+function bucle(): void {
+  requestAnimationFrame(bucle);
+  if (medico && performance.now() < medico.hasta) {
+    if (medico.girar) {
+      const off = camara.position.clone().sub(controles.target);
+      const s = new THREE.Spherical().setFromVector3(off);
+      s.theta += THREE.MathUtils.degToRad(0.4);
+      camara.position.copy(controles.target).add(new THREE.Vector3().setFromSpherical(s));
+      camara.lookAt(controles.target);
+    }
+    sucio = true;
+  }
+  if (controles.update()) sucio = true;
+  if (!obj || !v.modelo) return;
+  if (sucio) actualizarEstereo();
+  if (aviso && Date.now() > avisoHasta) { aviso = ''; hudSucio = true; }
+  if (hudSucio || (sucio && performance.now() - ultimoHud > 250)) redibujarHud();
+  if (sucio) {
+    const t0 = performance.now();
+    render();
+    if (medico) {
+      const gl = v.renderer.getContext();
+      gl.finish();
+      medico.tiempos.push(performance.now() - t0);
+    }
+    sucio = false;
+  }
+}
+
+function avisar(t: string, ms = 4000): void { aviso = t; avisoHasta = Date.now() + ms; hudSucio = true; }
+
+async function elegir(i: number): Promise<void> {
+  const n = catalogo.objetos.length; const nuevo = catalogo.objetos[(i + n) % n];
+  const sec = ++secuencia; cargando = true; hudSucio = true;
+  try {
+    if (import.meta.env.VITE_UN_ARCHIVO !== '1' && !manejarCache) (yaDescargados ??= new Set()).add(nuevo.id);
+    const buf = await (import.meta.env.VITE_UN_ARCHIVO !== '1' && manejarCache ? manejarCache(nuevo, v) : cargarModelo(nuevo));
+    if (sec !== secuencia) return; // llegó otro pedido mientras se bajaba este
+    await v.cargar(buf, nuevo.luz?.visor);
+    if (sec !== secuencia) return;
+    if (nuevo.puntero) completarCamara(nuevo, v.puntos); // pieza en vivo: sin render de Blender, la cámara sale de su geometría
+    indice = (i + n) % n; obj = nuevo;
+  } catch (e) { cargando = false; avisar('No se pudo cargar el modelo: ' + String((e as Error).message ?? e), 6000); return; }
+  cargando = false; vistaInicial(); actualizarEstereo(); actualizarInterfaz(); redibujarHud();
+  const u = new URL(location.href); u.searchParams.set('objeto', obj.id); u.searchParams.set('modo', modo); u.hash = ''; history.replaceState(null, '', u);
+}
+
+/** Completa un resultado de búsqueda con su contraparte resuelta (archivos y licencia confirmados). */
+async function resolverSiEsBusqueda(r: ResultadoNormalizado): Promise<ResultadoNormalizado> {
+  if (r.nivel !== 'busqueda') return r;
+  const adaptador = adaptadoresFuentes.find((a) => a.id === r.fuente);
+  if (!adaptador) throw new Error(`Fuente desconocida: ${r.fuente}`);
+  return adaptador.resolver(r.id);
+}
+
+/** Agrega a la ficha la descripción en castellano de Wikidata cuando el título coincide exactamente (sin IA). */
+function completarConWikidata(r: ResultadoNormalizado): void {
+  const pieza = obj;
+  buscarEnWikidata(fetch.bind(window), r.titulo).then((d) => {
+    if (!d || obj !== pieza || !obj.externo) return;
+    obj.externo.wikidata = d; hudSucio = true; sucio = true;
+  }).catch(() => undefined);
+}
+
+/** Lienzo con un recorte de una imagen (o una imagen RGBA ya armada). */
+function lienzoDe(fuente: CanvasImageSource | ImageData, rect?: { x: number; y: number; w: number; h: number }): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  if (fuente instanceof ImageData) { c.width = fuente.width; c.height = fuente.height; c.getContext('2d')!.putImageData(fuente, 0, 0); return c; }
+  c.width = rect!.w; c.height = rect!.h;
+  c.getContext('2d')!.drawImage(fuente, rect!.x, rect!.y, rect!.w, rect!.h, 0, 0, rect!.w, rect!.h);
+  return c;
+}
+
+/** Foto estéreo real: baja la imagen, arma las dos vistas (anaglifo separado o tarjeta cortada) y las pone una por ojo. */
+async function abrirFoto(r: ResultadoNormalizado, veredicto: Veredicto, t0: number): Promise<MedidaApertura> {
+  if (!r.url_archivo) throw new Error('La fuente no informó la imagen.');
+  if ((r.tamano_bytes ?? 0) > TOPE_EXTERNO_BYTES) { avisar(TEXTO_TOPE, 7000); throw new Error(TEXTO_TOPE); }
+  const sec = ++secuencia; cargando = true; hudSucio = true;
+  try {
+    const resp = await fetch(r.url_archivo);
+    if (!resp.ok) throw new Error(`No pude bajar la imagen de la fuente (${resp.status}).`);
+    const blob = await resp.blob();
+    if (blob.size > TOPE_EXTERNO_BYTES) throw new Error(TEXTO_TOPE);
+    const bmp = await createImageBitmap(blob);
+    let W: number, H: number, base: HTMLCanvasElement, ctx: CanvasRenderingContext2D;
+    try {
+      if (sec !== secuencia) throw new Error('Pedido descartado por otro más reciente.');
+      const escala = Math.min(1, 2400 / bmp.width);
+      W = Math.max(2, Math.round(bmp.width * escala)); H = Math.max(2, Math.round(bmp.height * escala));
+      base = document.createElement('canvas'); base.width = W; base.height = H;
+      ctx = base.getContext('2d', { willReadFrequently: true })!; ctx.drawImage(bmp, 0, 0, W, H);
+    } finally { bmp.close(); }
+    const datos = ctx.getImageData(0, 0, W, H).data;
+    const pista = r.foto?.forma;
+    let izq: HTMLCanvasElement, der: HTMLCanvasElement, forma: 'anaglifo_rojo_cian' | 'tarjeta', confianza: number | null = null;
+    // Primero se prueba el corte en dos fotos (salvo que la fuente diga anaglifo); si no hay par lado a lado, se mira si es un anaglifo.
+    const corte = pista === 'anaglifo_rojo_cian' ? null : cortarTarjeta(aGris(datos, W, H), W, H);
+    if (corte && corte.confianza >= 0.35) {
+      izq = lienzoDe(base, corte.izq); der = lienzoDe(base, corte.der); forma = 'tarjeta'; confianza = corte.confianza;
+    } else if (!corte || pareceAnaglifo(datos, W, H, 0.97)) {
+      const s = separarAnaglifo(datos, W, H);
+      izq = lienzoDe(new ImageData(s.izq as Uint8ClampedArray<ArrayBuffer>, W, H)); der = lienzoDe(new ImageData(s.der as Uint8ClampedArray<ArrayBuffer>, W, H)); forma = 'anaglifo_rojo_cian';
+    } else {
+      throw new Error(`No parece un par estéreo (corte en dos fotos con coincidencia ${fmt(Math.max(0, corte.confianza) * 100, 0)} % y sin colores de anaglifo): no se abre.`);
+    }
+    const aspecto = izq.width / izq.height;
+    const grupo = new THREE.Group();
+    for (const [lienzo, capa] of [[izq, 1], [der, 2]] as [HTMLCanvasElement, number][]) {
+      const tex = new THREE.CanvasTexture(lienzo); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const plano = new THREE.Mesh(new THREE.PlaneGeometry(aspecto, 1), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+      plano.layers.set(capa); grupo.add(plano);
+    }
+    const tamano: [number, number, number] = [aspecto, 1, 0.001];
+    obj = resultadoAObjeto(r, veredicto, tamano, { foto: { forma, confianza } });
+    obj.camara_blender = camaraAutomatica(tamano, { azimutGrados: 0, elevacionGrados: 0, margen: 1.02 });
+    v.ponerModelo(grupo, obj.luz?.visor);
+    vistaBlender(); actualizarEstereo(); actualizarInterfaz(); redibujarHud();
+    await new Promise<void>((listo) => requestAnimationFrame(() => requestAnimationFrame(() => listo())));
+    if (sec !== secuencia) throw new Error('Pedido descartado por otro más reciente.');
+    cargando = false; hudSucio = true;
+    history.replaceState(null, '', enlaceDirecto(location.href, r)); completarConWikidata(r);
+    return { ms: performance.now() - t0, bytes: blob.size, triangulos: 4, caja: { min: [-aspecto / 2, -0.5, 0], max: [aspecto / 2, 0.5, 0] }, dentroDeVista: true, albedo: 1, exageracion: null, baseRecortada: false };
+  } catch (e) {
+    if (sec === secuencia) { cargando = false; avisar(String((e as Error).message ?? e), 7000); }
+    throw e;
+  }
+}
+
+/** Abre una pieza de fuente ajena: resolución, compuerta, descarga de partes, normalización, escena y medición. */
+async function abrirExterno(r: ResultadoNormalizado): Promise<MedidaApertura> {
+  const t0 = performance.now();
+  r = await resolverSiEsBusqueda(r);
+  const veredicto = evaluarLicencia(r.licencia, { ficcion_comercial: r.ficcion_comercial });
+  if (!admitido(veredicto)) {
+    const msg = `No se puede mostrar: ${veredicto.motivo}.`;
+    avisar(msg, 7000);
+    throw new Error(msg);
+  }
+  if (r.tipo === 'foto_estereo') return abrirFoto(r, veredicto, t0);
+
+  const partes: Parte[] = r.partes?.length
+    ? r.partes
+    : (r.url_archivo && r.formato ? [{ url: r.url_archivo, formato: r.formato, bytes: r.tamano_bytes }] : []);
+  if (partes.length === 0) {
+    const msg = 'La fuente no informó un archivo para este modelo.';
+    avisar(msg, 7000);
+    throw new Error(msg);
+  }
+  const conocidos = partes.reduce((a, p) => a + (p.bytes ?? 0), 0);
+  if (conocidos > TOPE_EXTERNO_BYTES) {
+    const msg = TEXTO_TOPE;
+    avisar(msg, 7000);
+    throw new Error(msg);
+  }
+
+  const sec = ++secuencia; cargando = true; hudSucio = true;
+  try {
+    const crudo = new THREE.Group();
+    let bytes = 0, animaciones = 0;
+    for (const parte of partes) {
+      const resp = await fetch(parte.url);
+      if (!resp.ok) throw new Error(`No pude bajar el archivo de la fuente (${resp.status}).`);
+      const buf = await resp.arrayBuffer();
+      bytes += buf.byteLength;
+      if (bytes > TOPE_EXTERNO_BYTES) throw new Error(TEXTO_TOPE);
+      if (sec !== secuencia) throw new Error('Pedido descartado por otro más reciente.');
+      const modelo = await cargarModelo3D(buf, parte.formato);
+      animaciones += Number(modelo.userData.animaciones ?? 0);
+      const factor = parte.unidades ? (FACTORES_UNIDAD[parte.unidades] ?? 1) : 1;
+      if (factor !== 1) modelo.scale.multiplyScalar(factor);
+      if (parte.traslacion) modelo.position.fromArray(parte.traslacion.map((n) => n * factor));
+      if (parte.rotacion) modelo.quaternion.fromArray(parte.rotacion);
+      crudo.add(modelo);
+      if (sec !== secuencia) throw new Error('Pedido descartado por otro más reciente.');
+    }
+
+    // Terrenos para imprimir (STL): fuera la base maciza, así el relieve no se ve como un bloque.
+    let baseRecortada = false;
+    let pendienteQuitada: number | undefined;
+    if (esTerreno(r.titulo) && partes.length > 0 && partes.every((p) => p.formato === 'stl')) {
+      crudo.traverse((o) => {
+        const m = o as THREE.Mesh; if (!m.isMesh || !m.geometry) return;
+        const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
+        const pos = g.getAttribute('position'); if (!pos) return;
+        const rec = recortarBase(pos.array as Float32Array);
+        if (g !== m.geometry) g.dispose();
+        if (!rec) return;
+        const niv = nivelar(rec.posiciones, rec.eje);
+        if (niv) pendienteQuitada = Math.max(pendienteQuitada ?? 0, niv.pendienteGrados);
+        const nueva = new THREE.BufferGeometry();
+        nueva.setAttribute('position', new THREE.BufferAttribute(rec.posiciones, 3));
+        nueva.computeVertexNormals();
+        m.geometry.dispose(); m.geometry = nueva; baseRecortada = true;
+      });
+    }
+    const cajaCruda = new THREE.Box3().setFromObject(crudo);
+    const tamanoCrudo = cajaCruda.getSize(new THREE.Vector3());
+    const medidas: [number, number, number] = [tamanoCrudo.x, tamanoCrudo.y, tamanoCrudo.z];
+    const plano = esPlano(medidas);
+    let exageracion: number | undefined;
+    if (plano && esTerreno(r.titulo)) {
+      const mayor = Math.max(...medidas);
+      const menor = Math.min(...medidas);
+      if (menor > 0 && mayor > 0) {
+        // Sin la base, los relieves muy chatos (Valles Marineris B) piden más: tope ×10 en vez de ×4.
+        exageracion = Math.min(baseRecortada ? 10 : 4, 0.15 / (menor / mayor));
+        if (exageracion > 1) {
+          if (medidas[0] <= medidas[1] && medidas[0] <= medidas[2]) crudo.scale.x *= exageracion;
+          else if (medidas[1] <= medidas[2]) crudo.scale.y *= exageracion;
+          else crudo.scale.z *= exageracion;
+        } else {
+          exageracion = undefined;
+        }
+      }
+    }
+    const albedo = albedoMedio(crudo);
+    const { grupo, tamano } = normalizar(crudo, r.orientacion);
+    if (sec !== secuencia) throw new Error('Pedido descartado por otro más reciente.');
+    obj = resultadoAObjeto(r, veredicto, tamano, { albedo, exageracion, baseRecortada, pendienteQuitada, animaciones });
+    r.animaciones = animaciones;
+    history.replaceState(null, '', enlaceDirecto(location.href, r)); completarConWikidata(r);
+    if (plano) obj.camara_blender = camaraAutomatica(tamano, { elevacionGrados: 40 });
+    v.ponerModelo(grupo, obj.luz?.visor);
+    vistaInicial(); actualizarEstereo(); actualizarInterfaz(); redibujarHud();
+    // Dos cuadros: el pedido no se da por abierto hasta que hay algo dibujado.
+    await new Promise<void>((listo) => requestAnimationFrame(() => requestAnimationFrame(() => listo())));
+    if (sec !== secuencia) throw new Error('Pedido descartado por otro más reciente.');
+    cargando = false;
+    hudSucio = true; // el último redibujo ocurrió con «Cargando el modelo…» todavía vigente
+
+    const caja = new THREE.Box3().setFromObject(v.modelo!);
+    let triangulos = 0;
+    v.modelo?.traverse((o) => {
+      const m = o as THREE.Mesh; if (!m.isMesh || !m.geometry) return;
+      const g = m.geometry;
+      triangulos += Math.floor((g.index ? g.index.count : (g.getAttribute('position')?.count ?? 0)) / 3);
+    });
+
+    const cam = v.camaraOjo(0, ojos);
+    let dentroDeVista = true;
+    for (const x of [caja.min.x, caja.max.x]) for (const y of [caja.min.y, caja.max.y]) for (const z of [caja.min.z, caja.max.z]) {
+      const q = new THREE.Vector3(x, y, z).project(cam);
+      if (q.x < -1 || q.x > 1 || q.y < -1 || q.y > 1) dentroDeVista = false;
+    }
+
+    return {
+      ms: performance.now() - t0,
+      bytes,
+      triangulos,
+      caja: { min: caja.min.toArray(), max: caja.max.toArray() },
+      dentroDeVista,
+      albedo,
+      exageracion: exageracion ?? null,
+      baseRecortada,
+    };
+  } catch (e) {
+    if (sec === secuencia) {
+      cargando = false;
+      avisar(String((e as Error).message ?? e), 6000);
+    }
+    throw e;
+  }
+}
+
+function bajar(nombre: string, blob: Blob): void {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+
+function exportarVista(): Record<string, unknown> {
+  actualizarEstereo(); const cb = obj.camara_blender; const ad = new THREE.Vector3(); camara.getWorldDirection(ad);
+  const o = ojosCatalogo();
+  const aspecto = Math.min(Math.max(o.aspecto, 0.5), 2.5);
+  return {
+    formato: 'estereoscop-ia/vista@1', objeto: obj.id, modo, generado: new Date().toISOString(),
+    marco: 'glTF (Y arriba), mismas unidades que el GLB del catálogo; Blender (x, y, z) = glTF (x, −z, y)',
+    posicion: camara.position.toArray(), objetivo: controles.target.toArray(), arriba: [0, 1, 0], adelante: ad.toArray(),
+    lente_mm: cb.lente_mm, sensor_mm: cb.sensor_mm, ajuste_sensor: 'HORIZONTAL', aspecto,
+    fov_horizontal_grados: THREE.MathUtils.radToDeg(2 * Math.atan(o.tanH)), fov_vertical_grados: fovVerticalGrados(cb.lente_mm, cb.sensor_mm, aspecto),
+    eyeSep: o.base, focus: o.convergencia, z_cercano: rango.zCercano, z_lejano: rango.zLejano,
+    disparidad_max: cb.disparidad_max_fraccion_ancho, margen_ventana: cb.margen_ventana,
+    resolucion_por_vista: [1400, Math.round(1400 / aspecto)], autor: obj.autor, licencia: obj.licencia.nombre,
+  };
+}
+
+async function generar(modoI: Modo = impresion.modo, tamano: Tamano = impresion.tamano): Promise<ResultadoImpresion> {
+  impresion.ocupado = true; redibujarHud(); render();
+  try {
+    actualizarEstereo();
+    const va = vistaActual();
+    const placa = {
+      titulo: obj.tarjeta?.titulo ?? obj.titulo,
+      filas: filasFicha().filter((f) => !['FUENTE', 'CRÉDITO', 'NOTA', 'AVISO'].includes(f.etiqueta)).map((f) => ({ ...f, enlace: undefined })),
+      pie: pieImpresion(obj, va.esBlender ? '' : 'Vista elegida en el visor.'),
+    };
+    const res = await imprimir(v, obj, modoI, tamano, ojosCatalogo(), placa, obj.camara_blender.disparidad_max_fraccion_ancho);
+    return res;
+  } finally { impresion.ocupado = false; sucio = true; hudSucio = true; }
+}
+
+async function accion(a: string): Promise<void> {
+  const [k, val] = a.split(/:(.*)/s);
+  if (k === 'modo') { modo = val as Modo; impresion.modo = modo; const u = new URL(location.href); u.searchParams.set('modo', modo); history.replaceState(null, '', u); }
+  else if (k === 'anterior') await elegir(indice - 1);
+  else if (k === 'siguiente') await elegir(indice + 1);
+  else if (k === 'objeto') { paneles.objetos = false; paneles.ficha = true; const i = catalogo.objetos.findIndex((o) => o.id === val); if (i < 0) avisar('Objeto no encontrado.'); else await elegir(i); }
+  else if (k === 'panel') {
+    const p = val as keyof typeof paneles | 'expandir';
+    if (p === 'ficha') {
+      const mostrar = !paneles.ficha;
+      paneles.objetos = false; paneles.imprimir = false; paneles.ficha = mostrar;
+      if (mostrar) fichaEst.expandida = false;
+    } else if (p === 'expandir') {
+      if (!paneles.ficha) { paneles.objetos = false; paneles.imprimir = false; paneles.ficha = true; fichaEst.expandida = true; }
+      else fichaEst.expandida = !fichaEst.expandida;
+      if (fichaEst.expandida) { paneles.objetos = false; paneles.imprimir = false; paneles.ficha = true; }
+    } else {
+      const nuevo = !paneles[p];
+      paneles.objetos = false; paneles.imprimir = false; paneles.ficha = false; paneles[p] = nuevo;
+      if (!nuevo) paneles.ficha = true;
+    }
+  } else if (k === 'acoplar') {
+    const { W, H } = ventana();
+    if (!puedeAcoplarCostado(W, H)) { fichaEst.lugar = 'abajo'; }
+    else if (fichaEst.lugar === 'costado') fichaEst.lugar = 'abajo';
+    else { fichaEst.lugar = 'costado'; fichaEst.expandida = true; paneles.objetos = false; paneles.imprimir = false; paneles.ficha = true; }
+    guardarFicha(fichaEst);
+  }
+  else if (k === 'nc') {
+    if (val === 'alternar') {
+      mostrarNC = !mostrarNC; guardarMostrarNC(mostrarNC);
+      const antes = obj?.id;
+      const c = combinarCatalogos(crudos.libre, crudos.nc, mostrarNC, SOLO_LIBRE); catalogo = c.catalogo;
+      paginaLista = 0;
+      const i = catalogo.objetos.findIndex((o) => o.id === antes);
+      if (i >= 0) indice = i; else if (catalogo.objetos.length) await elegir(0);
+      avisar(mostrarNC ? 'Se muestran las piezas no comerciales.' : 'Piezas no comerciales ocultas.');
+    }
+  }
+  else if (k === 'pagina') paginaLista = Math.max(0, paginaLista + Number(val));
+  else if (k === 'reiniciar') { vistaBlender(); avisar('Volviste a la vista del render de Blender.'); }
+  else if (k === 'ejes') { const visibles = v.setEjes(!v.ejesVisibles); avisar(visibles ? 'Ejes visibles' : 'Ejes ocultos', 1800); }
+  else if (k === 'exportar') { const j = exportarVista(); bajar(`vista_${obj.id}.json`, new Blob([JSON.stringify(j, null, 1)], { type: 'application/json' })); avisar(`Vista exportada: vista_${obj.id}.json`); }
+  else if (k === 'imodo') impresion.modo = val as Modo;
+  else if (k === 'itam') impresion.tamano = val as Tamano;
+  else if (k === 'generar') {
+    try { const r = await generar(); r.canvas.toBlob((b) => b && bajar(`estereo_${obj.id}_${r.disposicion.modo}_${impresion.tamano}.png`, b), 'image/png'); avisar('PNG listo: se descargó.'); }
+    catch (e) { avisar(String((e as Error).message ?? e), 6000); }
+  } else if (k === 'abrir') window.open(val, '_blank', 'noopener');
+  hudSucio = true; sucio = true;
+}
+
+// Toques: se busca a qué mitad y a qué ojo corresponde, y se compensa el corrimiento del nivel de cada elemento.
+function ubicar(ev: PointerEvent): { x: number; y: number; ojo: Ojo } {
+  const r = canvas.getBoundingClientRect(); const { doble, ew } = tam();
+  let x = ev.clientX - r.left; const y = ev.clientY - r.top; let ojo: Ojo = 0;
+  if (doble) { const der = x >= ew; if (der) x -= ew; ojo = modo === 'cruzado' ? (der ? -1 : 1) : (der ? 1 : -1); }
+  else if (modo !== 'mono') ojo = 0; // anaglifo: el punto medio entre los dos ojos
+  return { x, y, ojo };
+}
+canvas.addEventListener('pointerdown', (ev) => {
+  if (!disp) return; const p = ubicar(ev); const it = tocar(disp, p.x, p.y, p.ojo);
+  if (it?.accion) { ev.stopImmediatePropagation(); ev.preventDefault(); void accion(it.accion); return; }
+  if (sobreInterfaz(disp, p.x, p.y, p.ojo)) { ev.stopImmediatePropagation(); ev.preventDefault(); }
+}, { capture: true });
+canvas.addEventListener('pointermove', (ev) => { if (!disp) return; const p = ubicar(ev); canvas.style.cursor = tocar(disp, p.x, p.y, p.ojo) ? 'pointer' : 'grab'; });
+window.addEventListener('keydown', (ev) => {
+  const t = ev.target as HTMLElement | null;
+  if (t?.isContentEditable || t?.closest('#ficha, #barra, button, a, input, textarea, select, [contenteditable]')) return;
+  if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.key === 'ArrowRight') void accion('siguiente');
+  if (ev.key === 'ArrowLeft') void accion('anterior');
+  if (ev.key === 'e' || ev.key === 'E') void accion('ejes');
+});
+function alCambiarTamano(): void { aplicarFicha(); sucio = true; hudSucio = true; }
+window.addEventListener('resize', alCambiarTamano);
+window.visualViewport?.addEventListener('resize', alCambiarTamano);
+window.visualViewport?.addEventListener('scroll', alCambiarTamano);
+
+// Ganchos para pruebas automáticas (Playwright)
+declare global { interface Window { __visor?: unknown } }
+window.__visor = {
+  listo: false,
+  modo: (m: Modo) => accion('modo:' + m),
+  ejes: (valor?: boolean): boolean => { if (valor !== undefined) { v.setEjes(valor); hudSucio = true; sucio = true; } return v.ejesVisibles; },
+  accion,
+  elegir: async (id: string) => { const i = catalogo.objetos.findIndex((o) => o.id === id); if (i < 0) throw new Error('Objeto no encontrado: ' + id); await elegir(i); },
+  estereo: () => ({ ...ojos, ...rango, escalaObservador, vista: vistaActual(), distanciaBlender: obj.camara_blender.distancia, minDistance: controles.minDistance, maxDistance: controles.maxDistance }),
+  hud: () => ({ disp, niveles: Object.fromEntries(['etiqueta', 'valor', 'titulo'].map((n) => [n, corrimiento(n as 'valor', 1, disp?.ancho ?? 0) * 2])) }),
+  exportar: () => exportarVista(),
+  imprimir: async (m: Modo, t: Tamano) => { const r = await generar(m, t); return { png: r.canvas.toDataURL('image/png'), disposicion: r.disposicion }; },
+  orbitar: (dAz: number, dEl: number, factor = 1) => {
+    const off = camara.position.clone().sub(controles.target); const s = new THREE.Spherical().setFromVector3(off);
+    s.theta += THREE.MathUtils.degToRad(dAz); s.phi -= THREE.MathUtils.degToRad(dEl); s.radius *= factor;
+    camara.position.copy(controles.target).add(new THREE.Vector3().setFromSpherical(s)); camara.lookAt(controles.target); controles.update(); sucio = true; hudSucio = true;
+  },
+  fijarVista: (j: { posicion: number[]; objetivo: number[] }) => {
+    camara.position.fromArray(j.posicion); controles.target.fromArray(j.objetivo); camara.lookAt(controles.target); controles.update(); sucio = true; hudSucio = true;
+  },
+  renderizar: () => { actualizarEstereo(); actualizarInterfaz(); redibujarHud(); render(); },
+  catalogoNC: (mostrar?: boolean, extra?: unknown) => {
+    // Para pruebas: permite inyectar un catálogo no comercial de prueba y alternar el interruptor.
+    if (extra) { crudos = { libre: crudos.libre, nc: extra as Catalogo }; }
+    if (typeof mostrar === 'boolean') mostrarNC = mostrar;
+    const c = combinarCatalogos(crudos.libre, crudos.nc, mostrarNC, SOLO_LIBRE); catalogo = c.catalogo; hayNC = c.hayNC;
+    hudSucio = true; sucio = true;
+    return { n: catalogo.objetos.length, hayNC, mostrarNC, descartados: c.descartados, ids: catalogo.objetos.map((o) => o.id) };
+  },
+  muestrasAnaglifo: (n?: number) => {
+    if (n !== undefined) { muestrasAnaglifo = n; sucio = true; }
+    return muestrasAnaglifo;
+  },
+  ocultarFicha: () => { paneles.ficha = false; aplicarFicha(); },
+  medir: (ms = 3000, girar = true) => {
+    const gl = v.renderer.getContext() as WebGLRenderingContext;
+    const buf = new Uint8Array(4);
+    const girarUnPaso = (): void => {
+      const off = camara.position.clone().sub(controles.target);
+      const s = new THREE.Spherical().setFromVector3(off);
+      s.theta += THREE.MathUtils.degToRad(0.4);
+      camara.position.copy(controles.target).add(new THREE.Vector3().setFromSpherical(s));
+      camara.lookAt(controles.target);
+      controles.update();
+      actualizarEstereo();
+    };
+    const unFrame = (): void => {
+      if (girar) girarUnPaso();
+      render();
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    };
+    for (let i = 0; i < 8; i++) unFrame(); // calentamiento
+    const tiempos: number[] = [];
+    const t0 = performance.now();
+    while (performance.now() - t0 < ms) {
+      const a = performance.now();
+      unFrame();
+      tiempos.push(performance.now() - a);
+    }
+    const elapsed = performance.now() - t0;
+    const n = tiempos.length;
+    const orden = [...tiempos].sort((a, b) => a - b);
+    const pct = (p: number) => orden.length ? orden[Math.min(orden.length - 1, Math.floor((p / 100) * orden.length))] : 0;
+    const suma = tiempos.reduce((a, b) => a + b, 0);
+    sucio = true; hudSucio = true;
+    return {
+      modo, muestrasAnaglifo,
+      dpr: v.renderer.getPixelRatio(),
+      lienzo: { css: medidaEscena(), buf: [Math.round(medidaEscena().W * v.renderer.getPixelRatio()), Math.round(medidaEscena().H * v.renderer.getPixelRatio())] },
+      ms: Math.round(elapsed), n,
+      fps: n ? n / (elapsed / 1000) : 0,
+      frameMs: n ? { medio: suma / n, mediana: pct(50), p95: pct(95), min: orden[0], max: orden[orden.length - 1] } : null,
+      gl: { vendor: gl.getParameter(gl.VENDOR), renderer: gl.getParameter(gl.RENDERER) },
+      drawCalls: v.renderer.info.render.calls,
+      muestra: Array.from(buf),
+    };
+  },
+  ficha: (s?: Partial<EstadoFicha>) => {
+    if (s) {
+      if (s.expandida !== undefined) fichaEst.expandida = s.expandida;
+      if (s.lugar) fichaEst.lugar = s.lugar;
+      if (typeof s.alto === 'number') fichaEst.alto = s.alto;
+      if (typeof s.ancho === 'number') fichaEst.ancho = s.ancho;
+      paneles.objetos = false; paneles.imprimir = false; paneles.ficha = true;
+      actualizarInterfaz();
+    }
+    const vnt = ventana();
+    return { ...fichaEst, puedeCostado: puedeAcoplarCostado(vnt.W, vnt.H), hoja: esHojaInferior(vnt.W, vnt.H), escena: medidaEscena() };
+  },
+  f0: {
+    buscar: async (fuente: string, consulta: string): Promise<ResultadoNormalizado[]> => {
+      const id = fuente === 'nasa' ? 'nasa-3d-resources' : idCanonico(fuente);
+      const adaptador = adaptadoresFuentes.find((a) => a.id === id);
+      if (!adaptador) throw new Error(`Fuente desconocida: ${fuente}`);
+      return adaptador.buscar(consulta);
+    },
+    evaluar: (r: ResultadoNormalizado): Veredicto => evaluarLicencia(r.licencia, { ficcion_comercial: r.ficcion_comercial }),
+    resolver: (r: ResultadoNormalizado): Promise<ResultadoNormalizado> => resolverSiEsBusqueda(r),
+    abrir: (r: ResultadoNormalizado): Promise<MedidaApertura> => abrirExterno(r),
+    modo: (m: string): void => { void accion('modo:' + m); },
+  },
+};
+
+
+function el<T extends HTMLElement>(sel: string, raiz: ParentNode = document): T { return raiz.querySelector(sel) as T; }
+
+function plantillaCopia(): string {
+  return `<div class="ficha-cabecera">
+    <button type="button" class="manija" aria-label="Ajustar el tamaño de la ficha" aria-expanded="false">
+      <span class="manija-trazo" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="acoplar chip" hidden>Al costado</button>
+  </div>
+  <div class="tarjeta-ento">
+    <button type="button" class="ficha-resumen" aria-expanded="false">
+      <strong class="ficha-titulo niv-titulo"></strong>
+      <span class="ficha-licencia niv-valor"></span>
+    </button>
+    <div class="ficha-cuerpo" hidden></div>
+  </div>`;
+}
+
+function aplicarFicha(): void {
+  const { W, H } = ventana();
+  if (fichaEst.lugar === 'costado' && !puedeAcoplarCostado(W, H)) fichaEst.lugar = 'abajo';
+  const aside = el<HTMLElement>('#ficha');
+  const cuerpo = el('#cuerpo');
+  if (!paneles.ficha) {
+    aside.hidden = true;
+    cuerpo.className = 'abajo';
+    aside.classList.remove('par');
+    ajustarLienzo();
+    sucio = true; hudSucio = true;
+    return;
+  }
+  aside.hidden = false;
+  const lugar = fichaEst.expandida && fichaEst.lugar === 'costado' && puedeAcoplarCostado(W, H) ? 'costado' : 'abajo';
+  cuerpo.className = lugar;
+  aside.classList.toggle('colapsada', !fichaEst.expandida);
+  aside.classList.toggle('hoja', esHojaInferior(W, H));
+  const par = (modo === 'cruzado' || modo === 'paralelo') && lugar === 'abajo';
+  aside.classList.toggle('par', par);
+  aside.style.width = ''; aside.style.height = ''; aside.style.flexBasis = '';
+  if (lugar === 'costado') {
+    const w = acotarAncho(fichaEst.ancho, W);
+    aside.style.width = `${w}px`; aside.style.flexBasis = `${w}px`;
+  } else if (fichaEst.expandida) {
+    aside.style.height = `${acotarAlto(fichaEst.alto, H)}px`;
+  }
+  for (const copia of aside.querySelectorAll<HTMLElement>('.ficha-copia')) {
+    const esB = copia.dataset.copia === 'b';
+    copia.hidden = !!(esB && !par);
+    copia.querySelector('.manija')?.setAttribute('aria-expanded', String(fichaEst.expandida));
+    copia.querySelector('.ficha-resumen')?.setAttribute('aria-expanded', String(fichaEst.expandida));
+    const cuerpoF = copia.querySelector<HTMLElement>('.ficha-cuerpo');
+    if (cuerpoF) cuerpoF.hidden = !fichaEst.expandida;
+    const acoplar = copia.querySelector<HTMLButtonElement>('.acoplar');
+    if (acoplar) {
+      acoplar.hidden = !puedeAcoplarCostado(W, H);
+      acoplar.textContent = lugar === 'costado' ? 'Abajo' : 'Al costado';
+    }
+  }
+  ajustarLienzo();
+  aplicarTexteo();
+  sucio = true; hudSucio = true;
+}
+
+function marcarNivel(nodo: HTMLElement, nivel: 'titulo' | 'valor' | 'etiqueta', texto: string): void {
+  nodo.classList.add('niv-' + nivel);
+  nodo.setAttribute('data-texto', texto);
+}
+
+function renderFilas(caja: HTMLElement): void {
+  caja.replaceChildren();
+  const titulo = obj.tarjeta?.titulo ?? obj.titulo;
+  const h = document.createElement('h2'); h.textContent = titulo; marcarNivel(h, 'titulo', titulo); caja.append(h);
+  const apiladas = new Set(['CRÉDITO', 'NOTA', 'AVISO', 'DESCRIPCIÓN']);
+  for (const f of filasFicha()) {
+    const div = document.createElement('div');
+    div.className = 'fila-dato' + (apiladas.has(f.etiqueta) ? ' apilada' : '');
+    const et = document.createElement('p'); et.className = 'etq'; et.textContent = f.etiqueta; marcarNivel(et, 'etiqueta', f.etiqueta);
+    const textoVal = f.valor + (f.enlace ? ' ↗' : '');
+    const val = document.createElement(f.enlace ? 'a' : 'p') as HTMLAnchorElement;
+    val.className = 'val'; val.textContent = textoVal; marcarNivel(val, f.nivelValor ?? 'valor', textoVal);
+    if (f.enlace) { val.href = f.enlace; val.target = '_blank'; val.rel = 'noopener'; }
+    div.append(et, val); caja.append(div);
+  }
+}
+
+function rellenarCopia(copia: HTMLElement): void {
+  const titulo = obj.tarjeta?.titulo ?? obj.titulo;
+  const tit = copia.querySelector<HTMLElement>('.ficha-titulo');
+  const lic = copia.querySelector<HTMLElement>('.ficha-licencia');
+  if (tit) { tit.textContent = titulo; marcarNivel(tit, 'titulo', titulo); }
+  if (lic) { const txt = etiquetaUso(obj) || obj.licencia.nombre; lic.textContent = txt; marcarNivel(lic, 'valor', txt); }
+  const caja = copia.querySelector<HTMLElement>('.ficha-cuerpo');
+  if (caja) renderFilas(caja);
+}
+
+function aplicarTexteo(): void {
+  const aside = document.getElementById('ficha');
+  if (!aside) return;
+  const anaglifo = modo === 'rojo-cian' || modo === 'verde-magenta';
+  const { doble, ew } = tam();
+  aside.classList.toggle('texteo-mono', modo === 'mono');
+  aside.classList.toggle('texteo-par', doble);
+  aside.classList.toggle('texteo-anaglifo', anaglifo);
+  aside.classList.toggle('rojo-cian', modo === 'rojo-cian');
+  aside.classList.toggle('verde-magenta', modo === 'verde-magenta');
+  for (const copia of aside.querySelectorAll<HTMLElement>('.ficha-copia')) {
+    const ancho = doble ? Math.max(1, Math.round(copia.getBoundingClientRect().width) || ew) : ew;
+    if (anaglifo) {
+      copia.style.setProperty('--dx-titulo-izq', `${desplazamientoTexteo('titulo', -1, ancho)}px`);
+      copia.style.setProperty('--dx-titulo-der', `${desplazamientoTexteo('titulo', 1, ancho)}px`);
+      copia.style.setProperty('--dx-valor-izq', `${desplazamientoTexteo('valor', -1, ancho)}px`);
+      copia.style.setProperty('--dx-valor-der', `${desplazamientoTexteo('valor', 1, ancho)}px`);
+      copia.style.setProperty('--dx-etiqueta-izq', '0px');
+      copia.style.setProperty('--dx-etiqueta-der', '0px');
+    } else {
+      const ojo = ojoDeCopia(modo, (copia.dataset.copia === 'b' ? 'b' : 'a'));
+      copia.style.setProperty('--dx-titulo', `${desplazamientoTexteo('titulo', ojo, ancho)}px`);
+      copia.style.setProperty('--dx-valor', `${desplazamientoTexteo('valor', ojo, ancho)}px`);
+      copia.style.setProperty('--dx-etiqueta', `${desplazamientoTexteo('etiqueta', ojo, ancho)}px`);
+    }
+  }
+}
+
+function actualizarInterfaz(): void {
+  if (!obj) return;
+  for (const copia of document.querySelectorAll<HTMLElement>('.ficha-copia')) rellenarCopia(copia);
+  aplicarFicha();
+}
+
+function montarManija(manija: HTMLElement): void {
+  let arrastre = false, ini = 0, iniTam = 0, puntero = -1;
+  const lugarEfectivo = (): 'abajo' | 'costado' => el('#cuerpo').classList.contains('costado') ? 'costado' : 'abajo';
+  manija.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault(); manija.setPointerCapture(ev.pointerId);
+    arrastre = false; puntero = ev.pointerId;
+    const lugar = lugarEfectivo();
+    ini = lugar === 'costado' ? ev.clientX : ev.clientY;
+    iniTam = lugar === 'costado' ? (fichaEst.ancho || el('#ficha').getBoundingClientRect().width) : (fichaEst.expandida ? fichaEst.alto : ALTO_LINEA);
+  });
+  manija.addEventListener('pointermove', (ev) => {
+    if (puntero !== ev.pointerId) return;
+    const lugar = lugarEfectivo();
+    const delta = ini - (lugar === 'costado' ? ev.clientX : ev.clientY);
+    if (!arrastre && Math.abs(delta) < 5) return;
+    arrastre = true;
+    if (!fichaEst.expandida) fichaEst.expandida = true;
+    paneles.objetos = false; paneles.imprimir = false; paneles.ficha = true;
+    const vnt = ventana();
+    if (lugar === 'costado') fichaEst.ancho = acotarAncho(iniTam + delta, vnt.W);
+    else fichaEst.alto = acotarAlto(iniTam + delta, vnt.H);
+    aplicarFicha(); actualizarInterfaz();
+  });
+  const soltar = (ev: PointerEvent): void => {
+    if (puntero !== ev.pointerId) return;
+    puntero = -1;
+    if (!arrastre) void accion('panel:expandir');
+    else guardarFicha(fichaEst);
+  };
+  manija.addEventListener('pointerup', soltar);
+  manija.addEventListener('pointercancel', soltar);
+  manija.addEventListener('keydown', (ev) => {
+    const vnt = ventana();
+    const lugar = lugarEfectivo();
+    const paso = ev.shiftKey ? 48 : 16;
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); void accion('panel:expandir'); return; }
+    if (ev.key === 'Home') { ev.preventDefault(); if (lugar === 'costado') fichaEst.ancho = acotarAncho(0, vnt.W); else { fichaEst.expandida = true; fichaEst.alto = ALTO_LINEA; } guardarFicha(fichaEst); actualizarInterfaz(); return; }
+    if (ev.key === 'End') { ev.preventDefault(); fichaEst.expandida = true; if (lugar === 'costado') fichaEst.ancho = acotarAncho(1e9, vnt.W); else fichaEst.alto = acotarAlto(1e9, vnt.H); guardarFicha(fichaEst); actualizarInterfaz(); return; }
+    const teclas = lugar === 'costado' ? { mas: 'ArrowLeft', menos: 'ArrowRight' } : { mas: 'ArrowUp', menos: 'ArrowDown' };
+    if (ev.key === teclas.mas || ev.key === teclas.menos) {
+      ev.preventDefault(); fichaEst.expandida = true; paneles.ficha = true; paneles.objetos = false; paneles.imprimir = false;
+      const sig = ev.key === teclas.mas ? paso : -paso;
+      if (lugar === 'costado') fichaEst.ancho = acotarAncho(fichaEst.ancho + sig, vnt.W);
+      else fichaEst.alto = acotarAlto(fichaEst.alto + sig, vnt.H);
+      guardarFicha(fichaEst); actualizarInterfaz();
+    }
+  });
+}
+
+function montarInterfaz(): void {
+  for (const copia of document.querySelectorAll<HTMLElement>('.ficha-copia')) {
+    if (!copia.querySelector('.ficha-cabecera')) copia.innerHTML = plantillaCopia();
+    const manija = copia.querySelector<HTMLElement>('.manija');
+    if (manija) montarManija(manija);
+    copia.querySelector('.ficha-resumen')?.addEventListener('click', () => { void accion('panel:expandir'); });
+    copia.querySelector('.acoplar')?.addEventListener('click', () => { void accion('acoplar'); });
+  }
+  new ResizeObserver(() => { ajustarLienzo(); sucio = true; hudSucio = true; }).observe(el('#escena'));
+}
+
+async function iniciar(): Promise<void> {
+  montarInterfaz();
+  montarBuscador({ adaptadores: adaptadoresFuentes, abrir: abrirExterno, fetch: (u, i) => fetch(u, i) });
+  aplicarFicha();
+  const cc = await cargarCatalogo();
+  catalogo = cc.catalogo; crudos = { libre: cc.libre, nc: cc.nc }; hayNC = cc.hayNC; mostrarNC = !SOLO_LIBRE && leerMostrarNC();
+  if (!catalogo.objetos.length) throw new Error('El catálogo no tiene objetos con autor y licencia.');
+  const pedido = catalogo.objetos.findIndex((o) => o.id === q.get('objeto'));
+  obj = catalogo.objetos[Math.max(0, pedido)];
+  bucle();
+  const enlace = leerEnlace(location.hash);
+  await elegir(Math.max(0, pedido));
+  (window.__visor as { listo: boolean }).listo = true;
+  if (import.meta.env.VITE_UN_ARCHIVO !== '1') {
+    void import('./precarga').then((m) => m.conectar({
+      visor: v,
+      ponerManejador: (fn: ManejadorModelo | null) => { manejarCache = fn; },
+      catalogo: () => catalogo,
+      actual: () => obj?.id ?? '',
+      girando: () => girando,
+      yaDescargados: () => yaDescargados ?? null,
+    }));
+  }
+  // Enlace directo a un resultado de fuente ajena (#r=fuente~id): se resuelve y se abre con la misma compuerta.
+  if (enlace) {
+    const adaptador = adaptadoresFuentes.find((a) => a.id === enlace.fuente);
+    if (!adaptador) avisar(`El enlace pide una fuente desconocida (${enlace.fuente}).`, 7000);
+    else {
+      avisar('Abriendo el enlace directo…', 4000);
+      try { await abrirExterno(await adaptador.resolver(enlace.id)); } catch (e) { avisar('No se pudo abrir el enlace: ' + String((e as Error).message ?? e), 8000); }
+    }
+  }
+}
+iniciar().catch((e) => { const p = document.createElement('p'); p.className = 'error'; p.textContent = `No se pudo abrir el visor: ${String(e?.message ?? e)}`; document.body.append(p); console.error(e); });

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#fbf7ec" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Visor estéreo · estereoscop-ia</title>
+</head>
+<body>
+  <h1 class="sr">Visor estéreo de objetos 3D</h1>
+  <div id="app">
+    <div id="cuerpo" class="abajo">
+      <div id="escena">
+        <canvas id="lienzo" aria-label="Visor 3D: arrastrá para girar, rueda o pellizco para acercar"></canvas>
+      </div>
+      <aside id="ficha" class="colapsada" aria-label="Ficha del objeto">
+        <div id="ficha-pares">
+          <div class="ficha-copia" data-copia="a"></div>
+          <div class="ficha-copia" data-copia="b" hidden></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
