@@ -34,6 +34,80 @@ function buscar(texto, opciones) {
   return buscarEnIndice(indice, texto, opciones);
 }
 
+// --- Contrato del índice lugares-indice/2 ---
+comprobar('el índice usa el esquema lugares-indice/2', indice.esquema === 'lugares-indice/2');
+const camposEsperados = ['nombre', 'otros_nombres', 'pais', 'region', 'lat', 'lon', 'poblacion', 'geonameid'];
+comprobar('los campos son las 8 columnas con geonameid al final',
+  JSON.stringify(indice.campos) === JSON.stringify(camposEsperados));
+comprobar('el índice tiene 34.280 lugares', indice.lugares.length === 34280);
+comprobar('todas las filas tienen exactamente 8 columnas',
+  indice.lugares.every((f) => Array.isArray(f) && f.length === 8));
+const geonameids = indice.lugares.map((f) => f[7]);
+comprobar('todos los geonameid son enteros positivos',
+  geonameids.every((g) => Number.isInteger(g) && g > 0 && g <= Number.MAX_SAFE_INTEGER));
+comprobar('los geonameid son únicos', new Set(geonameids).size === geonameids.length);
+
+// Resultados de búsqueda con el geonameid de su fila.
+function geonameidDe(nombre, pais) {
+  const fila = indice.lugares.find((f) => f[0] === nombre && f[2] === pais);
+  return fila ? fila[7] : null;
+}
+function traeSuGeonameid(texto, nombre, pais) {
+  const resultados = buscar(texto);
+  const esperado = geonameidDe(nombre, pais);
+  const primero = resultados[0];
+  return Boolean(esperado && primero && primero.nombre === nombre &&
+    primero.pais === pais && primero.geonameid === esperado &&
+    resultados.every((r) => Number.isInteger(r.geonameid) && r.geonameid > 0));
+}
+comprobar('«buenos» trae el geonameid de la fila de Buenos Aires',
+  traeSuGeonameid('buenos', 'Buenos Aires', 'AR'));
+comprobar('«cordoba» trae el geonameid de la fila de Córdoba',
+  traeSuGeonameid('cordoba', 'Córdoba', 'AR'));
+comprobar('«Londres» trae el geonameid de la fila de London',
+  traeSuGeonameid('Londres', 'London', 'GB'));
+
+// --- Rechazo de identificadores inválidos o duplicados en /2 ---
+function copiaCon(mutaciones) {
+  const copia = JSON.parse(JSON.stringify(indice));
+  mutaciones(copia.lugares, copia);
+  return copia;
+}
+function rechaza(nombre, indiceRoto) {
+  let error = null;
+  try {
+    buscarEnIndice(indiceRoto, 'buenos', { limite: 1 });
+  } catch (e) {
+    error = e;
+  }
+  comprobar('rechaza ' + nombre, Boolean(error && /geonameid|columnas|nombre de búsqueda|esquema|campos/.test(error.message)));
+}
+rechaza('el esquema desconocido', { esquema: 'lugares-indice/3', campos: camposEsperados, lugares: [] });
+rechaza('el esquema heredado «constructor»', { esquema: 'constructor', lugares: [] });
+rechaza('campos que no coinciden con las columnas',
+  copiaCon((_, doc) => { doc.campos = camposEsperados.slice(0, 7); }));
+rechaza('una fila de 7 columnas', copiaCon((filas) => { filas[0].length = 7; }));
+rechaza('una fila de 9 columnas', copiaCon((filas) => { filas[0].push(0); }));
+rechaza('un geonameid negativo', copiaCon((filas) => { filas[0][7] = -1; }));
+rechaza('un geonameid no entero', copiaCon((filas) => { filas[0][7] = 123.5; }));
+rechaza('un geonameid como texto', copiaCon((filas) => { filas[0][7] = String(filas[0][7]); }));
+rechaza('un geonameid repetido', copiaCon((filas) => { filas[1][7] = filas[0][7]; }));
+rechaza('una fila sin nombre de búsqueda', copiaCon((filas) => { filas[0][0] = '   '; filas[0][1] = ''; }));
+
+// --- Compatibilidad hacia atrás: un índice lugares-indice/1 sigue leyéndose ---
+const indiceV1 = {
+  esquema: 'lugares-indice/1',
+  campos: ['nombre', 'otros_nombres', 'pais', 'region', 'lat', 'lon', 'poblacion'],
+  lugares: indice.lugares.slice(0, 200).map((f) => f.slice(0, 7))
+};
+const resultadosV1 = buscarEnIndice(indiceV1, 'buenos', { limite: 8 });
+comprobar('un índice /1 se lee sin geonameid y conserva las demás propiedades',
+  resultadosV1.length > 0 &&
+  resultadosV1.every((r) => !('geonameid' in r)) &&
+  resultadosV1[0].nombre === 'Buenos Aires' && resultadosV1[0].pais === 'AR');
+comprobar('un índice /1 acepta filas más largas que 7 (comportamiento previo)',
+  buscarEnIndice({ esquema: 'lugares-indice/1', lugares: [indice.lugares[0]] }, 'Shanghai', { limite: 1 }).length === 1);
+
 const buenos = buscar('buenos');
 comprobar('«buenos» encuentra Buenos Aires (AR) por su nombre',
   buenos.length > 0 && buenos[0].nombre === 'Buenos Aires' && buenos[0].pais === 'AR' &&

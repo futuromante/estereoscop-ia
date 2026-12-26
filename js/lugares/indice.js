@@ -1,8 +1,12 @@
 // Índice local de lugares: una sola carga y búsqueda rápida sobre claves normalizadas.
+// Acepta los esquemas lugares-indice/1 (7 columnas) y /2 (agrega geonameid).
 // Los datos ya vienen ordenados por población descendente; ese orden se conserva.
 
-const ESQUEMA = 'lugares-indice/1';
-const CAMPOS = ['nombre', 'otros_nombres', 'pais', 'region', 'lat', 'lon', 'poblacion'];
+// Esquemas soportados: /1 con 7 columnas y /2 que agrega geonameid como 8.ª columna.
+const ESQUEMAS = {
+  'lugares-indice/1': ['nombre', 'otros_nombres', 'pais', 'region', 'lat', 'lon', 'poblacion'],
+  'lugares-indice/2': ['nombre', 'otros_nombres', 'pais', 'region', 'lat', 'lon', 'poblacion', 'geonameid']
+};
 const cache = new Map();
 const preparados = new WeakMap();
 
@@ -17,12 +21,19 @@ function normalizar(texto) {
 
 // Prepara las claves una sola vez: 34.000 filas no se normalizan en cada pulsación.
 function preparar(datos) {
-  if (!datos || datos.esquema !== ESQUEMA || !Array.isArray(datos.lugares)) {
+  // Solo claves propias: 'constructor' u otras heredadas de Object no son esquemas.
+  const campos = datos && Object.hasOwn(ESQUEMAS, datos.esquema) ? ESQUEMAS[datos.esquema] : undefined;
+  if (!datos || !campos || !Array.isArray(datos.lugares)) {
     throw new Error('El índice local no tiene el esquema esperado.');
   }
-  if (Array.isArray(datos.campos) && datos.campos.join('|') !== CAMPOS.join('|')) {
+  if (Array.isArray(datos.campos) && datos.campos.join('|') !== campos.join('|')) {
     throw new Error('Los campos del índice local no son los esperados.');
   }
+
+  // En /2 el contrato es estricto: exactamente las columnas declaradas y un
+  // geonameid válido y único en cada fila. No se descartan filas en silencio.
+  const estricto = datos.esquema === 'lugares-indice/2';
+  const vistosGeonameid = new Set();
 
   const filas = [];
   const nombres = [];
@@ -30,25 +41,48 @@ function preparar(datos) {
   const prefijos = new Map();
 
   for (const fila of datos.lugares) {
-    if (!Array.isArray(fila) || fila.length < CAMPOS.length) continue;
+    if (!Array.isArray(fila) || fila.length < campos.length || (estricto && fila.length !== campos.length)) {
+      if (estricto) {
+        throw new Error('Una fila del índice no tiene las ' + campos.length + ' columnas del esquema ' + datos.esquema + '.');
+      }
+      continue;
+    }
     const [nombre, otros, pais, region, lat, lon, poblacion] = fila;
+    let geonameid;
+    if (estricto) {
+      geonameid = fila[7];
+      if (!Number.isInteger(geonameid) || geonameid <= 0 || geonameid > Number.MAX_SAFE_INTEGER) {
+        throw new Error('geonameid inválido en la fila ' + filas.length + ' del índice: ' + String(geonameid));
+      }
+      if (vistosGeonameid.has(geonameid)) {
+        throw new Error('geonameid duplicado en el índice: ' + geonameid);
+      }
+      vistosGeonameid.add(geonameid);
+    }
     const listaNombres = [String(nombre == null ? '' : nombre)];
     for (const otro of String(otros == null ? '' : otros).split('|')) {
       const alternativo = otro.trim();
       if (alternativo && alternativo !== listaNombres[0]) listaNombres.push(alternativo);
     }
     const listaClaves = listaNombres.map(normalizar).filter(Boolean);
-    if (!listaClaves.length) continue;
+    if (!listaClaves.length) {
+      if (estricto) {
+        throw new Error('Una fila del índice ' + datos.esquema + ' no tiene nombre de búsqueda (fila ' + filas.length + ').');
+      }
+      continue;
+    }
 
     const i = filas.length;
-    filas.push({
+    const registro = {
       nombre: listaNombres[0],
       region: String(region == null ? '' : region),
       pais: String(pais == null ? '' : pais),
       lat: Number(lat),
       lon: Number(lon),
       poblacion: Number(poblacion) || 0
-    });
+    };
+    if (estricto) registro.geonameid = geonameid;
+    filas.push(registro);
     nombres.push(listaNombres);
     claves.push(listaClaves);
 
@@ -68,7 +102,8 @@ function preparar(datos) {
   }
 
   return {
-    esquema: ESQUEMA,
+    esquema: datos.esquema,
+    conGeonameid: estricto,
     filas, nombres, claves, prefijos,
     todos: filas.map((_, i) => i)
   };
@@ -106,7 +141,9 @@ export function cargarIndice(url) {
 /**
  * Primero los nombres que empiezan con el texto; después los que lo traen
  * como palabra que empieza ahí. Dentro de cada grupo, por población.
- * @returns {Array<{nombre:string, region:string, pais:string, lat:number, lon:number, poblacion:number, coincidencia:string}>}
+ * Con un índice lugares-indice/2 cada resultado incluye además `geonameid`,
+ * el identificador de GeoNames de la fila; con /1 no está la propiedad.
+ * @returns {Array<{nombre:string, region:string, pais:string, lat:number, lon:number, poblacion:number, geonameid?:number, coincidencia:string}>}
  */
 export function buscarEnIndice(indice, texto, { limite = 8 } = {}) {
   const q = normalizar(texto);
@@ -158,9 +195,10 @@ export function buscarEnIndice(indice, texto, { limite = 8 } = {}) {
       pais: fila.pais,
       lat: fila.lat,
       lon: fila.lon,
-      poblacion: fila.poblacion,
-      coincidencia
+      poblacion: fila.poblacion
     };
+    if (preparado.conGeonameid) resultado.geonameid = fila.geonameid;
+    resultado.coincidencia = coincidencia;
     // No se corta antes: pueden aparecer más coincidencias iniciales más abajo
     // y desplazar a las que solo contienen el texto.
     (esInicio ? empiezan : contienen).push(resultado);
