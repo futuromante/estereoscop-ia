@@ -54,8 +54,13 @@ function comprobar(nombre, condicion, detalle = '') {
 // empezarla (incluido «\», inicio de escape Unicode, o un token que empieza con
 // «.») — pero no cuando la expresión continúa: después de un identificador, un
 // literal, ) o ], un salto antes de «(» o «[» sigue la llamada o el acceso y no
-// aplica ASI, así que no inserta centinela. Los saltos dentro de comentarios,
-// cadenas y literales de plantilla no separan tokens. Así, un «return» seguido
+// aplica ASI, así que no inserta centinela; tampoco antes de un «;» explícito,
+// porque el punto y coma termina la sentencia igual («return s\n;» ≡ «return
+// s;»), mientras que un «return» seguido de salto de línea antes del valor
+// sigue produciendo el centinela. Los saltos dentro de comentarios, cadenas y
+// literales de plantilla no separan tokens, y un comentario de bloque, una
+// cadena con comillas o una plantilla sin cerrar se reportan como error y hacen
+// fallar la comparación de forma controlada. Así, un «return» seguido
 // de salto de línea antes del valor (que JavaScript convierte en «return;») no
 // pasa inadvertido; tampoco se confunden «return .5;» y «return» + salto de
 // línea + «.5;», porque «.» seguido de dígitos que no continúa una expresión se
@@ -180,7 +185,12 @@ function finNumero(codigo, i) {
   return j;
 }
 
-function tokenizar(codigo) {
+// «errores» acumula descripciones de construcciones sin cerrar (comentario de
+// bloque, cadena con comillas simples o dobles, literal de plantilla) que hacen
+// inválido el módulo: la comparación debe fallar de forma controlada si las hay,
+// porque un «/*» sin «*/» o una comilla sin par tragan el resto del archivo y
+// podrían dejar token streams idénticos.
+function tokenizar(codigo, errores = []) {
   const crudos = [];
   let i = 0;
   let saltoAntes = false;
@@ -199,19 +209,34 @@ function tokenizar(codigo) {
     }
     if (c === '/' && codigo[i + 1] === '*') {
       i += 2;
-      while (i < codigo.length && !(codigo[i] === '*' && codigo[i + 1] === '/')) {
+      let cerrado = false;
+      while (i < codigo.length) {
+        if (codigo[i] === '*' && codigo[i + 1] === '/') {
+          i += 2;
+          cerrado = true;
+          break;
+        }
         if (esSalto(codigo[i])) saltoAntes = true;
         i++;
       }
-      i += 2;
+      if (!cerrado) errores.push('comentario de bloque sin cerrar');
       continue;
     }
     if (c === "'" || c === '"' || c === '`') {
       let j = i + 1;
+      let cerrada = false;
       while (j < codigo.length) {
         if (codigo[j] === '\\') { j += 2; continue; }
-        if (codigo[j] === c) { j++; break; }
+        // Una cadena con comillas no puede contener un salto sin escape: si
+        // llega al fin de la línea, quedó abierta. La plantilla (`` ` ``) sí
+        // admite saltos y solo queda sin cerrar al llegar al fin del archivo.
+        if (c !== '`' && esSalto(codigo[j])) break;
+        if (codigo[j] === c) { j++; cerrada = true; break; }
         j++;
+      }
+      if (!cerrada) {
+        errores.push('cadena sin cerrar (' +
+          (c === '`' ? 'plantilla' : 'comillas ' + (c === "'" ? 'simples' : 'dobles')) + ')');
       }
       crudos.push({ texto: codigo.slice(i, j), saltoAntes });
       saltoAntes = false;
@@ -318,7 +343,10 @@ function tokenizar(codigo) {
       tope !== undefined && tope.cierra === texto;
     const esCierreControl = texto === ')' && esCierre && tope.cabecera;
     if (esCierre) aperturas.pop();
-    if (huboSalto && anterior !== null && puedeEmpezar(texto) &&
+    // Un «;» explícito termina la sentencia igual: moverlo a la línea siguiente
+    // (ASI no inserta nada antes de un punto y coma) no cambia el AST, así que
+    // no se emite el centinela antes de él.
+    if (huboSalto && texto !== ';' && anterior !== null && puedeEmpezar(texto) &&
         (RESTRINGIDAS.has(anterior) || puedeTerminar(anterior, anteriorEsCierreControl)) &&
         !(CONTINUA_EXPRESION.has(texto) && sigueExpresion(anterior))) {
       tokens.push(FIN_DE_LINEA);
@@ -391,12 +419,17 @@ const TIPOS_SCHEMA = new Set(['object', 'array', 'string', 'number', 'integer', 
 // Claves cuyo valor es un objeto {nombre: subesquema}.
 const CLAVES_MAPA_SCHEMA = ['properties', 'patternProperties', 'dependentSchemas',
   '$defs', 'definitions'];
-// Claves cuyo valor es un subesquema (o, si es un arreglo, subesquemas).
-const CLAVES_SUBESQUEMA = ['items', 'prefixItems', 'additionalProperties',
+// Claves cuyo valor es un único subesquema (objeto o booleano). En JSON Schema
+// 2020-12 ninguna de ellas admite un arreglo (a diferencia de «items» en
+// draft-07): items, additionalProperties, unevaluatedProperties,
+// unevaluatedItems, contains, propertyNames, not, if, then, else y
+// contentSchema.
+const CLAVES_SUBESQUEMA = ['items', 'additionalProperties',
   'unevaluatedProperties', 'unevaluatedItems', 'contains', 'propertyNames',
   'not', 'if', 'then', 'else', 'contentSchema'];
-// Claves cuyo valor es un arreglo de subesquemas.
-const CLAVES_LISTA_SCHEMA = ['allOf', 'anyOf', 'oneOf'];
+// Claves cuyo valor es un arreglo no vacío de subesquemas (las únicas que lo
+// admiten en 2020-12).
+const CLAVES_LISTA_SCHEMA = ['prefixItems', 'allOf', 'anyOf', 'oneOf'];
 
 function esObjetoPlano(valor) {
   return valor !== null && typeof valor === 'object' && !Array.isArray(valor);
@@ -405,8 +438,11 @@ function esObjetoPlano(valor) {
 // Recorre el esquema en profundidad (la raíz y todos los subesquemas) sin lanzar
 // excepciones ante valores malformados: acumula descripciones de los problemas
 // encontrados. Los valores booleanos true y false son esquemas válidos (hojas).
-// Los mapas de subesquemas ($defs, definitions, patternProperties y
-// dependentSchemas, además de properties) deben ser objetos planos si existen:
+// Las claves de subesquema único (items, not, if, then, else, ...) deben ser un
+// objeto o un booleano; prefixItems, allOf, anyOf y oneOf deben ser arreglos no
+// vacíos de esquemas. Los mapas de subesquemas ($defs, definitions,
+// patternProperties y dependentSchemas, además de properties) deben ser objetos
+// planos si existen:
 // otro valor se marca como problema y no se ignora. No se confunden los datos
 // de const, enum, default ni examples con subesquemas (no se recurre en ellos),
 // y un nombre de propiedad llamado «type» es solo una clave de «properties»: la
@@ -472,16 +508,17 @@ function validarEsquemaRecursivo(esquema, ruta, problemas) {
     if (!Object.hasOwn(esquema, clave)) continue;
     const valor = esquema[clave];
     if (Array.isArray(valor)) {
-      valor.forEach((subesquema, i) =>
-        validarEsquemaRecursivo(subesquema, ruta + '.' + clave + '[' + i + ']', problemas));
-    } else {
-      validarEsquemaRecursivo(valor, ruta + '.' + clave, problemas);
+      problemas.push(ruta + '.' + clave +
+        ' es un arreglo: debe ser un único esquema (objeto o booleano) en JSON Schema 2020-12');
+      continue;
     }
+    validarEsquemaRecursivo(valor, ruta + '.' + clave, problemas);
   }
   for (const clave of CLAVES_LISTA_SCHEMA) {
     if (!Object.hasOwn(esquema, clave)) continue;
-    if (!Array.isArray(esquema[clave])) {
-      problemas.push(ruta + '.' + clave + ' no es un arreglo');
+    if (!Array.isArray(esquema[clave]) || esquema[clave].length === 0) {
+      problemas.push(ruta + '.' + clave +
+        ' debe ser un arreglo no vacío de esquemas: ' + JSON.stringify(esquema[clave]));
       continue;
     }
     esquema[clave].forEach((subesquema, i) =>
@@ -590,15 +627,28 @@ if (!hayDirectorio) {
 
       for (const nombre of pares) {
         const portal = readFileSync(resolve(raiz, 'js/estereo', nombre + '.js'), 'utf8');
-        const a = tokenizar(quitarCabecera(portal));
-        const b = tokenizar(transpilados[nombre + '.ts']);
+        const erroresPortal = [];
+        const erroresFuente = [];
+        const a = tokenizar(quitarCabecera(portal), erroresPortal);
+        const b = tokenizar(transpilados[nombre + '.ts'], erroresFuente);
+        const errores = [
+          ...erroresPortal.map((e) => nombre + '.js: ' + e),
+          ...erroresFuente.map((e) => nombre + '.ts: ' + e)
+        ];
+        comprobar('js/estereo/' + nombre + '.js y ' + nombre +
+          '.ts sin comentarios de bloque, cadenas ni plantillas sin cerrar',
+          errores.length === 0, errores.join('; '));
         let k = 0;
         while (k < a.length && k < b.length && a[k] === b[k]) k++;
-        const iguales = a.length === b.length && k === a.length;
-        const detalle = k < Math.min(a.length, b.length)
-          ? 'divergencia en el token ' + k + ': portal ' + JSON.stringify(a[k]) +
-            ' vs fuente ' + JSON.stringify(b[k])
-          : 'distinta cantidad de tokens: portal ' + a.length + ' vs fuente ' + b.length;
+        // Con un comentario o cadena sin cerrar la comparación no es confiable
+        // (el resto del archivo puede quedar invisible al tokenizador): falla.
+        const iguales = errores.length === 0 && a.length === b.length && k === a.length;
+        const detalle = errores.length > 0
+          ? errores.join('; ')
+          : k < Math.min(a.length, b.length)
+            ? 'divergencia en el token ' + k + ': portal ' + JSON.stringify(a[k]) +
+              ' vs fuente ' + JSON.stringify(b[k])
+            : 'distinta cantidad de tokens: portal ' + a.length + ' vs fuente ' + b.length;
         comprobar('js/estereo/' + nombre + '.js ≡ ' + nombre + '.ts (' + metodo + ')',
           iguales, iguales ? '' : detalle);
       }
