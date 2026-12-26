@@ -30,16 +30,21 @@ function comprobar(nombre, condicion, detalle = '') {
 // no puede ser byte a byte. Se normalizan ambas versiones a una secuencia de
 // tokens: se descarta esa cabecera, se eliminan comentarios y espacios, y se
 // ignoran las comas finales antes de ), ] o } (el compilador puede quitarlas al
-// emitir). Los saltos de línea se descartan, salvo cuando pueden provocar inserción
-// automática de punto y coma: entonces se emite el token centinela FIN_DE_LINEA
-// entre dos tokens donde el anterior puede terminar una sentencia (identificador,
-// número, literal, ), ], }, ++, --, etc.; excepto el ) de una cabecera de
-// if/for/while/switch/catch/with) y el siguiente puede empezarla, o donde el
-// anterior es return, throw, break, continue, yield o await. Los saltos dentro de
-// comentarios, cadenas y literales de plantilla no separan tokens. Así, un «return»
-// seguido de salto de línea antes del valor (que JavaScript convierte en «return;»)
-// no pasa inadvertido. Todo lo demás —identificadores, números, literales de texto,
-// operadores, puntuación y estructura— se compara sin rebajar nada.
+// emitir) solo cuando la coma viene después de un elemento, no cuando abre un
+// hueco de arreglo como «[,]» o «[,,]». Los saltos de línea se descartan, salvo
+// cuando pueden provocar inserción automática de punto y coma: entonces se emite
+// el token centinela FIN_DE_LINEA entre dos tokens donde el anterior puede
+// terminar una sentencia (identificador, número, literal, ), ], }, ++, --, etc.;
+// excepto el ) de una cabecera de if/for/while/switch/catch/with) y el siguiente
+// puede empezarla, o donde el anterior es return, throw, break, continue, yield o
+// await. Los saltos dentro de comentarios, cadenas y literales de plantilla no
+// separan tokens. Así, un «return» seguido de salto de línea antes del valor (que
+// JavaScript convierte en «return;») no pasa inadvertido; tampoco se confunden
+// «return .5;» y «return» + salto de línea + «.5;», porque «.» seguido de dígitos
+// que no continúa una expresión se tokeniza como un único literal numérico y un
+// token que empieza con «.» puede empezar una sentencia. Todo lo demás —
+// identificadores, números, literales de texto, operadores, puntuación y
+// estructura— se compara sin rebajar nada.
 function quitarCabecera(codigo) {
   const lineas = codigo.split('\n');
   return lineas.length && /^\/\/ Transpilado\b/.test(lineas[0])
@@ -54,6 +59,7 @@ const NO_TERMINAN = new Set([...CABECERAS, 'else', 'do', 'try', 'finally', 'cons
   'function', 'class', 'import', 'export', 'new', 'typeof', 'void', 'delete', 'case', 'default',
   'extends', 'in', 'instanceof', 'of', 'as', 'from', ...RESTRINGIDAS]);
 const NO_INICIAN = new Set(['else', 'catch', 'finally', 'in', 'of']);
+const ABIERTOS = new Set(['[', '(', '{']);
 
 function esSalto(c) {
   return c === '\n' || c === '\r' || c === '\u2028' || c === '\u2029';
@@ -62,7 +68,12 @@ function esIdentificador(t) {
   return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(t);
 }
 function esLiteral(t) {
-  return /^([0-9]|'|"|`)/.test(t);
+  return /^([0-9]|\.[0-9]|'|"|`)/.test(t);
+}
+function terminaExpresion(t) {
+  if (esLiteral(t) || t === '++' || t === '--') return true;
+  if (t === ')' || t === ']' || t === '}') return true;
+  return esIdentificador(t) && !NO_TERMINAN.has(t);
 }
 function puedeTerminar(t, esCierreDeCabecera) {
   if (RESTRINGIDAS.has(t) || esLiteral(t) || t === '++' || t === '--') return true;
@@ -71,8 +82,8 @@ function puedeTerminar(t, esCierreDeCabecera) {
 }
 function puedeEmpezar(t) {
   if (NO_INICIAN.has(t)) return false;
-  if (esIdentificador(t) || esLiteral(t)) return true;
-  return ['(', '[', '{', '+', '-', '++', '--', '!', '~', '/'].includes(t);
+  if (esIdentificador(t) || esLiteral(t) || t.startsWith('.')) return true;
+  return ['(', '[', '{', '+', '-', '++', '--', '!', '~', '/', ';'].includes(t);
 }
 
 function tokenizar(codigo) {
@@ -121,6 +132,16 @@ function tokenizar(codigo) {
       i = j;
       continue;
     }
+    const anteriorCrudo = crudos[crudos.length - 1]?.texto;
+    if (c === '.' && /[0-9]/.test(codigo[i + 1] ?? '') &&
+        anteriorCrudo !== '.' && !terminaExpresion(anteriorCrudo)) {
+      let j = i + 1;
+      while (j < codigo.length && /[A-Za-z0-9_$]/.test(codigo[j])) j++;
+      crudos.push({ texto: codigo.slice(i, j), saltoAntes });
+      saltoAntes = false;
+      i = j;
+      continue;
+    }
     const dos = codigo.slice(i, i + 2);
     if (dos === '++' || dos === '--') {
       crudos.push({ texto: dos, saltoAntes });
@@ -133,9 +154,13 @@ function tokenizar(codigo) {
     i++;
   }
 
+  // Solo se ignora una coma si realmente cierra una lista después de un elemento:
+  // «[,]» y «[,,]» son arreglos con huecos y no equivalen a «[]».
   const filtrados = crudos.filter((tok, k) =>
-    !(tok.texto === ',' &&
-      (crudos[k + 1]?.texto === ')' || crudos[k + 1]?.texto === ']' || crudos[k + 1]?.texto === '}'))
+    !(tok.texto === ',' && k > 0 &&
+      !ABIERTOS.has(crudos[k - 1].texto) && crudos[k - 1].texto !== ',' &&
+      (crudos[k + 1]?.texto === ')' || crudos[k + 1]?.texto === ']' ||
+       crudos[k + 1]?.texto === '}'))
   );
 
   const tokens = [];
@@ -194,6 +219,12 @@ function transpilarConTsc(tsc, srcDir, archivos) {
 
 const pares = ['anaglifo', 'camara'];
 const rutaEsquema = resolve(raiz, 'datos/esquemas/resultado.schema.json');
+// Copiados de /workspace/visor-estereo-f1-liviano/visor/src/fuentes/resultado.schema.json.
+const REQUERIDOS_ESQUEMA = [
+  'esquema', 'nivel', 'fuente', 'id', 'titulo', 'autor', 'licencia',
+  'url_origen', 'url_archivo', 'formato', 'tamano_bytes', 'orientacion',
+  'miniatura', 'pedagogico', 'consultado'
+];
 
 // 1) Esquema local: siempre se valida, esté o no disponible el visor fuente.
 let textoEsquema = null;
@@ -223,6 +254,14 @@ if (textoEsquema !== null) {
     comprobar('"required", si existe, es un arreglo',
       !esObjeto || !Object.prototype.hasOwnProperty.call(esquema, 'required') ||
       Array.isArray(esquema.required));
+    const required = esObjeto ? esquema.required : undefined;
+    const requiredOk = Array.isArray(required) &&
+      required.every((campo) => typeof campo === 'string') &&
+      required.length === REQUERIDOS_ESQUEMA.length &&
+      new Set(required).size === required.length &&
+      REQUERIDOS_ESQUEMA.every((campo) => required.includes(campo));
+    comprobar('"required" contiene exactamente los 15 campos obligatorios del visor fuente (en cualquier orden)',
+      requiredOk, 'encontrado: ' + JSON.stringify(required));
     comprobar('declara "$schema"',
       esObjeto && typeof esquema.$schema === 'string' && esquema.$schema.length > 0);
     comprobar('properties.esquema.const es "estereoscop-ia/resultado@1"',
