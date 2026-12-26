@@ -21,7 +21,8 @@ function normalizar(texto) {
 
 // Prepara las claves una sola vez: 34.000 filas no se normalizan en cada pulsación.
 function preparar(datos) {
-  const campos = datos && ESQUEMAS[datos.esquema];
+  // Solo claves propias: 'constructor' u otras heredadas de Object no son esquemas.
+  const campos = datos && Object.hasOwn(ESQUEMAS, datos.esquema) ? ESQUEMAS[datos.esquema] : undefined;
   if (!datos || !campos || !Array.isArray(datos.lugares)) {
     throw new Error('El índice local no tiene el esquema esperado.');
   }

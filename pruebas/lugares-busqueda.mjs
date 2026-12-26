@@ -83,6 +83,7 @@ function rechaza(nombre, indiceRoto) {
   comprobar('rechaza ' + nombre, Boolean(error && /geonameid|columnas|nombre de búsqueda|esquema|campos/.test(error.message)));
 }
 rechaza('el esquema desconocido', { esquema: 'lugares-indice/3', campos: camposEsperados, lugares: [] });
+rechaza('el esquema heredado «constructor»', { esquema: 'constructor', lugares: [] });
 rechaza('campos que no coinciden con las columnas',
   copiaCon((_, doc) => { doc.campos = camposEsperados.slice(0, 7); }));
 rechaza('una fila de 7 columnas', copiaCon((filas) => { filas[0].length = 7; }));
