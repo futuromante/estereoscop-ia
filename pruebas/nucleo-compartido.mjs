@@ -1,8 +1,9 @@
 // Comprueba que el núcleo estereoscópico compartido del portal coincide con el
 // TypeScript del visor fuente y valida el esquema del resultado normalizado.
 // Uso: node pruebas/nucleo-compartido.mjs
-// VISOR_SRC_DIR apunta a visor/src del repositorio fuente del visor; por omisión
-// usa /workspace/visor-estereo-f1-liviano/visor/src.
+// VISOR_SRC_DIR apunta al directorio del fuente TypeScript del visor; por omisión
+// usa visor-src/src de este mismo repositorio, resuelto desde la ubicación del
+// script (independiente del directorio actual).
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -412,7 +413,7 @@ function transpilarConTsc(tsc, srcDir, archivos) {
 
 const pares = ['anaglifo', 'camara'];
 const rutaEsquema = resolve(raiz, 'datos/esquemas/resultado.schema.json');
-// Copiados de /workspace/visor-estereo-f1-liviano/visor/src/fuentes/resultado.schema.json.
+// Copiado de visor-src/src/fuentes/resultado.schema.json.
 const REQUERIDOS_ESQUEMA = [
   'esquema', 'nivel', 'fuente', 'id', 'titulo', 'autor', 'licencia',
   'url_origen', 'url_archivo', 'formato', 'tamano_bytes', 'orientacion',
@@ -649,11 +650,13 @@ if (textoEsquema !== null) {
   }
 }
 
-// 2) Origen del visor fuente.
+// 2) Origen del visor fuente: por omisión, visor-src/src dentro de este mismo
+// repositorio (resuelto desde la ubicación del script, independiente del
+// directorio actual); la variable de entorno VISOR_SRC_DIR lo sobrescribe.
 const explicita = Object.prototype.hasOwnProperty.call(process.env, 'VISOR_SRC_DIR');
 const visorSrc = explicita
   ? process.env.VISOR_SRC_DIR
-  : '/workspace/visor-estereo-f1-liviano/visor/src';
+  : resolve(raiz, 'visor-src/src');
 const hayDirectorio = Boolean(visorSrc) && existsSync(visorSrc) && statSync(visorSrc).isDirectory();
 
 if (!hayDirectorio) {
