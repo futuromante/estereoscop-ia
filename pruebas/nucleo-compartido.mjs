@@ -28,21 +28,40 @@ function comprobar(nombre, condicion, detalle = '') {
 // de tipo, con espacios donde había tipos, sin interfaces ni alias exportados, y
 // con una línea de cabecera propia («// Transpilado ...»). Por eso la comparación
 // no puede ser byte a byte. Se normalizan ambas versiones a una secuencia de
-// tokens: se descarta esa cabecera, se eliminan comentarios y espacios, y se
-// ignoran las comas finales antes de ), ] o } (el compilador puede quitarlas al
-// emitir) solo cuando la coma viene después de un elemento, no cuando abre un
-// hueco de arreglo como «[,]» o «[,,]». Los saltos de línea se descartan, salvo
-// cuando pueden provocar inserción automática de punto y coma: entonces se emite
-// el token centinela FIN_DE_LINEA entre dos tokens donde el anterior puede
-// terminar una sentencia (identificador, número, literal, ), ], }, ++, --, etc.;
-// excepto el ) de una cabecera de if/for/while/switch/catch/with) y el siguiente
-// puede empezarla, o donde el anterior es return, throw, break, continue, yield o
-// await. Los saltos dentro de comentarios, cadenas y literales de plantilla no
-// separan tokens. Así, un «return» seguido de salto de línea antes del valor (que
-// JavaScript convierte en «return;») no pasa inadvertido; tampoco se confunden
-// «return .5;» y «return» + salto de línea + «.5;», porque «.» seguido de dígitos
-// que no continúa una expresión se tokeniza como un único literal numérico y un
-// token que empieza con «.» puede empezar una sentencia. Todo lo demás —
+// tokens: se descarta esa cabecera, se eliminan comentarios y espacios, y la
+// única coma que se ignora es la final que cierra una lista real de argumentos,
+// parámetros, arreglos u objetos (el compilador TypeScript puede quitarla al
+// emitir). La coma se ignora solo si el paréntesis, corchete o llave abierto es
+// una lista (no una cabecera de if/for/while/switch, no un paréntesis de
+// agrupación —solo una llamada, una llamada opcional o los parámetros de una
+// función flecha admiten coma final—, no un bloque, y no un acceso por índice:
+// un corchete abierto después de una expresión completa como «puntos[» es
+// índice, igual que «a?.[»), y cierra justo después de un elemento (no de un
+// operador, como en la inválida «f(a +, )»), de modo que arreglos con huecos
+// como «[,]» o «[,,]» no se confunden con «[]» y una coma final dentro de un
+// acceso por índice («puntos[i,]», «a?.[i,]», sintaxis inválida) o en un
+// paréntesis de agrupación («(180 / Math.PI,)», sintaxis inválida) hace fallar
+// la prueba siempre; en cambio, los parámetros de una función flecha sí
+// admiten coma final («(a, b,) => ...»).
+// Los saltos de línea se descartan, salvo cuando provocan inserción automática
+// de punto y coma: entonces se emite el token centinela FIN_DE_LINEA donde el
+// salto cambia el resultado: después de return, throw, break, continue, yield o
+// await (producciones restringidas: un «return» seguido de salto de línea antes
+// del valor se convierte en «return;»), antes de un «++» o «--» que puede ser
+// postfijo, y en general entre dos tokens donde el anterior puede terminar una
+// sentencia (identificador, número, literal, ), ], }, ++, --, etc.; excepto el )
+// que cierra una cabecera de if/for/while/switch/catch/with) y el siguiente puede
+// empezarla (incluido «\», inicio de escape Unicode, o un token que empieza con
+// «.») — pero no cuando la expresión continúa: después de un identificador, un
+// literal, ) o ], un salto antes de «(» o «[» sigue la llamada o el acceso y no
+// aplica ASI, así que no inserta centinela. Los saltos dentro de comentarios,
+// cadenas y literales de plantilla no separan tokens. Así, un «return» seguido
+// de salto de línea antes del valor (que JavaScript convierte en «return;») no
+// pasa inadvertido; tampoco se confunden «return .5;» y «return» + salto de
+// línea + «.5;», porque «.» seguido de dígitos que no continúa una expresión se
+// tokeniza como un único literal numérico y un token que empieza con «.» puede
+// empezar una sentencia, y un salto entre un identificador y el «(» de su llamada
+// (que no cambia el AST) no produce un falso positivo. Todo lo demás —
 // identificadores, números, literales de texto, operadores, puntuación y
 // estructura— se compara sin rebajar nada. Tres normalizaciones conservadoras se
 // aplican solo a tokens individuales: los operadores de varios caracteres se unen
@@ -66,7 +85,10 @@ const NO_TERMINAN = new Set([...CABECERAS, 'else', 'do', 'try', 'finally', 'cons
   'function', 'class', 'import', 'export', 'new', 'typeof', 'void', 'delete', 'case', 'default',
   'extends', 'in', 'instanceof', 'of', 'as', 'from', ...RESTRINGIDAS]);
 const NO_INICIAN = new Set(['else', 'catch', 'finally', 'in', 'of']);
-const ABIERTOS = new Set(['[', '(', '{']);
+// Después de una expresión completa (identificador, literal, ), ]), un salto de
+// línea antes de «(» o «[» continúa la llamada o el acceso: no hay ASI ni cambio
+// de AST, así que no se emite el centinela de fin de línea.
+const CONTINUA_EXPRESION = new Set(['(', '[']);
 
 // Secuencias de escape Unicode admitidas en identificadores: «\uXXXX» o «\u{...}».
 const RE_ESCAPE_ID = '\\\\u(?:[0-9a-fA-F]{4}|\\{[0-9a-fA-F]+\\})';
@@ -110,6 +132,14 @@ function normalizarIdentificador(t) {
 function terminaExpresion(t) {
   if (esLiteral(t) || t === '++' || t === '--') return true;
   if (t === ')' || t === ']' || t === '}') return true;
+  return esIdentificador(t) && !NO_TERMINAN.has(t);
+}
+// Un token anterior después del cual «(» o «[» continúan la expresión (llamada,
+// acceso por índice o plantilla etiquetada) en vez de empezar algo nuevo.
+// Excluye «}» (tras una llave, un «(» o «[» en posición de sentencia cambia el
+// AST por ASI) y a las palabras restringidas (return, throw, ...).
+function sigueExpresion(t) {
+  if (esLiteral(t) || t === ')' || t === ']') return true;
   return esIdentificador(t) && !NO_TERMINAN.has(t);
 }
 function puedeTerminar(t, esCierreDeCabecera) {
@@ -232,25 +262,77 @@ function tokenizar(codigo) {
     i++;
   }
 
-  // Solo se ignora una coma si realmente cierra una lista después de un elemento:
-  // «[,]» y «[,,]» son arreglos con huecos y no equivalen a «[]».
-  const filtrados = crudos.filter((tok, k) =>
-    !(tok.texto === ',' && k > 0 &&
-      !ABIERTOS.has(crudos[k - 1].texto) && crudos[k - 1].texto !== ',' &&
-      (crudos[k + 1]?.texto === ')' || crudos[k + 1]?.texto === ']' ||
-       crudos[k + 1]?.texto === '}'))
-  );
-
+  // Clasifica cada paréntesis, corchete y llave abierto para saber si es una
+  // lista (argumentos, parámetros, arreglo u objeto) y puede tolerar la coma
+  // final que el compilador quita al emitir, o no lo es (cabecera de control,
+  // paréntesis de agrupación, acceso por índice, bloque) y su coma final —si la
+  // hubiera, inválida— debe verse y hacer fallar la prueba.
   const tokens = [];
-  const aperturas = [];
+  const aperturas = []; // { abre, cierra, lista }
+  // Devuelve true si el paréntesis abierto en crudos[k] es la lista de
+  // parámetros de una función flecha: se cierra y el siguiente token es «=>».
+  // Los parámetros de flecha admiten coma final, a diferencia de los
+  // paréntesis de agrupación («(a, b,) => ...» pasa; «(a, b,) + c» no).
+  function sigueFlecha(crudos, k) {
+    let profundidad = 0;
+    for (let j = k; j < crudos.length; j++) {
+      const t = crudos[j].texto;
+      if (t === '(' || t === '[' || t === '{') profundidad++;
+      else if (t === ')' || t === ']' || t === '}') {
+        profundidad--;
+        if (profundidad === 0) return crudos[j + 1]?.texto === '=>';
+      }
+    }
+    return false;
+  }
   let anterior = null;
   let anteriorEsCierreControl = false;
-  for (const { texto, saltoAntes: huboSalto } of filtrados) {
-    if (texto === '(') aperturas.push(CABECERAS.has(anterior));
-    const esCierreControl = texto === ')' ? aperturas.pop() === true : false;
+  for (let k = 0; k < crudos.length; k++) {
+    const { texto, saltoAntes: huboSalto } = crudos[k];
+    if (texto === '(') {
+      // Un paréntesis es lista solo si abre una llamada (el token anterior
+      // puede ser el nombre invocado, también después de «?.») o los
+      // parámetros de una función flecha; si no, es de agrupación y su coma
+      // final —inválida— no se ignora. Las cabeceras de if/for/while/switch/
+      // catch/with tampoco admiten coma final.
+      const esLlamada = !CABECERAS.has(anterior) && (anterior === '?.' ||
+        sigueExpresion(anterior));
+      // Se recuerda por separado si este «(» abre una cabecera de control
+      // (if/for/while/switch/catch/with): su «)» no puede terminar una
+      // sentencia, aunque el paréntesis tampoco sea lista.
+      aperturas.push({ abre: '(', cierra: ')',
+        lista: esLlamada || sigueFlecha(crudos, k),
+        cabecera: CABECERAS.has(anterior) });
+    } else if (texto === '[') {
+      // Corchete abierto después de una expresión completa (o de «?.», como en
+      // el acceso opcional «a?.[i]»): acceso por índice, no arreglo; su coma
+      // final («puntos[i,]», «a?.[i,]») es inválida y no se ignora.
+      aperturas.push({ abre: '[', cierra: ']',
+        lista: !terminaExpresion(anterior) && anterior !== '?.' });
+    } else if (texto === '{') {
+      // Llave después de una expresión completa abre un bloque, no un objeto.
+      aperturas.push({ abre: '{', cierra: '}', lista: !terminaExpresion(anterior) });
+    }
+    const tope = aperturas[aperturas.length - 1];
+    const esCierre = (texto === ')' || texto === ']' || texto === '}') &&
+      tope !== undefined && tope.cierra === texto;
+    const esCierreControl = texto === ')' && esCierre && tope.cabecera;
+    if (esCierre) aperturas.pop();
     if (huboSalto && anterior !== null && puedeEmpezar(texto) &&
-        (RESTRINGIDAS.has(anterior) || puedeTerminar(anterior, anteriorEsCierreControl))) {
+        (RESTRINGIDAS.has(anterior) || puedeTerminar(anterior, anteriorEsCierreControl)) &&
+        !(CONTINUA_EXPRESION.has(texto) && sigueExpresion(anterior))) {
       tokens.push(FIN_DE_LINEA);
+    }
+    // Solo se ignora la coma final de una lista real después de un elemento:
+    // «[,]» y «[,,]» son arreglos con huecos y no equivalen a «[]», después de
+    // un operador («f(a +, )», inválido) no hay elemento que cerrar, y dentro
+    // de un acceso por índice («puntos[i,]», «a?.[i,]»), una cabecera de
+    // control o un paréntesis de agrupación la coma final es inválida y se
+    // compara tal cual.
+    if (texto === ',' && tope !== undefined && tope.lista &&
+        anterior !== tope.abre && anterior !== ',' && terminaExpresion(anterior) &&
+        crudos[k + 1]?.texto === tope.cierra) {
+      continue;
     }
     tokens.push(texto);
     anterior = texto;
@@ -304,6 +386,109 @@ const REQUERIDOS_ESQUEMA = [
   'miniatura', 'pedagogico', 'consultado'
 ];
 
+// Tipos JSON Schema válidos como valor de la palabra clave «type».
+const TIPOS_SCHEMA = new Set(['object', 'array', 'string', 'number', 'integer', 'boolean', 'null']);
+// Claves cuyo valor es un objeto {nombre: subesquema}.
+const CLAVES_MAPA_SCHEMA = ['properties', 'patternProperties', 'dependentSchemas',
+  '$defs', 'definitions'];
+// Claves cuyo valor es un subesquema (o, si es un arreglo, subesquemas).
+const CLAVES_SUBESQUEMA = ['items', 'prefixItems', 'additionalProperties',
+  'unevaluatedProperties', 'unevaluatedItems', 'contains', 'propertyNames',
+  'not', 'if', 'then', 'else', 'contentSchema'];
+// Claves cuyo valor es un arreglo de subesquemas.
+const CLAVES_LISTA_SCHEMA = ['allOf', 'anyOf', 'oneOf'];
+
+function esObjetoPlano(valor) {
+  return valor !== null && typeof valor === 'object' && !Array.isArray(valor);
+}
+
+// Recorre el esquema en profundidad (la raíz y todos los subesquemas) sin lanzar
+// excepciones ante valores malformados: acumula descripciones de los problemas
+// encontrados. Los valores booleanos true y false son esquemas válidos (hojas).
+// Los mapas de subesquemas ($defs, definitions, patternProperties y
+// dependentSchemas, además de properties) deben ser objetos planos si existen:
+// otro valor se marca como problema y no se ignora. No se confunden los datos
+// de const, enum, default ni examples con subesquemas (no se recurre en ellos),
+// y un nombre de propiedad llamado «type» es solo una clave de «properties»: la
+// palabra clave «type» se lee únicamente como clave directa de cada objeto de
+// esquema.
+function validarEsquemaRecursivo(esquema, ruta, problemas) {
+  if (esquema === true || esquema === false) return;
+  if (!esObjetoPlano(esquema)) {
+    problemas.push(ruta + ' no es un objeto de esquema: ' + JSON.stringify(esquema));
+    return;
+  }
+  if (Object.hasOwn(esquema, 'type')) {
+    const t = esquema.type;
+    const ok = typeof t === 'string'
+      ? TIPOS_SCHEMA.has(t)
+      : Array.isArray(t) && t.length > 0 &&
+        t.every((valor) => typeof valor === 'string' && TIPOS_SCHEMA.has(valor)) &&
+        new Set(t).size === t.length;
+    if (!ok) {
+      problemas.push(ruta + '.type no es un tipo JSON Schema válido ni un arreglo no vacío de tipos válidos y únicos: ' +
+        JSON.stringify(t));
+    }
+  }
+  let properties = null;
+  if (Object.hasOwn(esquema, 'properties')) {
+    if (esObjetoPlano(esquema.properties)) {
+      properties = esquema.properties;
+    } else {
+      problemas.push(ruta + '.properties no es un objeto: ' + JSON.stringify(esquema.properties));
+    }
+  }
+  if (Object.hasOwn(esquema, 'required')) {
+    const r = esquema.required;
+    if (!Array.isArray(r) || !r.every((campo) => typeof campo === 'string') ||
+        new Set(r).size !== r.length) {
+      problemas.push(ruta + '.required no es un arreglo de cadenas únicas: ' + JSON.stringify(r));
+    } else if (properties !== null) {
+      for (const campo of r) {
+        if (!Object.hasOwn(properties, campo)) {
+          problemas.push(ruta + '.required exige ' + JSON.stringify(campo) +
+            ', que no es una clave propia de ' + ruta + '.properties');
+        }
+      }
+    }
+  }
+  for (const clave of CLAVES_MAPA_SCHEMA) {
+    if (!Object.hasOwn(esquema, clave)) continue;
+    // «properties» ya se comprueba arriba (con su propio mensaje); los demás
+    // mapas de subesquemas también deben ser objetos planos: si existen con
+    // otro valor, es un problema y no se ignoran.
+    if (!esObjetoPlano(esquema[clave])) {
+      if (clave !== 'properties') {
+        problemas.push(ruta + '.' + clave + ' no es un objeto: ' +
+          JSON.stringify(esquema[clave]));
+      }
+      continue;
+    }
+    for (const [nombre, subesquema] of Object.entries(esquema[clave])) {
+      validarEsquemaRecursivo(subesquema, ruta + '.' + clave + '.' + nombre, problemas);
+    }
+  }
+  for (const clave of CLAVES_SUBESQUEMA) {
+    if (!Object.hasOwn(esquema, clave)) continue;
+    const valor = esquema[clave];
+    if (Array.isArray(valor)) {
+      valor.forEach((subesquema, i) =>
+        validarEsquemaRecursivo(subesquema, ruta + '.' + clave + '[' + i + ']', problemas));
+    } else {
+      validarEsquemaRecursivo(valor, ruta + '.' + clave, problemas);
+    }
+  }
+  for (const clave of CLAVES_LISTA_SCHEMA) {
+    if (!Object.hasOwn(esquema, clave)) continue;
+    if (!Array.isArray(esquema[clave])) {
+      problemas.push(ruta + '.' + clave + ' no es un arreglo');
+      continue;
+    }
+    esquema[clave].forEach((subesquema, i) =>
+      validarEsquemaRecursivo(subesquema, ruta + '.' + clave + '[' + i + ']', problemas));
+  }
+}
+
 // 1) Esquema local: siempre se valida, esté o no disponible el visor fuente.
 let textoEsquema = null;
 try {
@@ -326,8 +511,7 @@ if (textoEsquema !== null) {
   if (parseOk) {
     const esObjeto = esquema !== null && typeof esquema === 'object' && !Array.isArray(esquema);
     comprobar('la raíz del esquema es un objeto JSON', esObjeto);
-    const propertiesEsObjeto = esObjeto && esquema.properties !== null &&
-      typeof esquema.properties === 'object' && !Array.isArray(esquema.properties);
+    const propertiesEsObjeto = esObjeto && esObjetoPlano(esquema.properties);
     comprobar('"properties" es un objeto', propertiesEsObjeto);
     comprobar('"type", si existe, es "object" o un arreglo que lo contiene',
       !esObjeto || !Object.prototype.hasOwnProperty.call(esquema, 'type') ||
@@ -335,11 +519,12 @@ if (textoEsquema !== null) {
       (Array.isArray(esquema.type) && esquema.type.includes('object')),
       'valor encontrado: ' + JSON.stringify(esObjeto ? esquema.type : undefined));
     comprobar('cada valor de "properties" es un objeto',
-      !propertiesEsObjeto || Object.values(esquema.properties).every((valor) =>
-        valor !== null && typeof valor === 'object' && !Array.isArray(valor)));
-    comprobar('"required", si existe, es un arreglo',
-      !esObjeto || !Object.prototype.hasOwnProperty.call(esquema, 'required') ||
-      Array.isArray(esquema.required));
+      !propertiesEsObjeto || Object.values(esquema.properties).every(esObjetoPlano));
+    // Validación local en profundidad: la raíz y todos los subesquemas.
+    const problemasEsquema = [];
+    validarEsquemaRecursivo(esquema, 'esquema', problemasEsquema);
+    comprobar('validación local en profundidad: "type", "properties" y "required" válidos en la raíz y en todos los subesquemas',
+      problemasEsquema.length === 0, problemasEsquema.join('; '));
     const required = esObjeto ? esquema.required : undefined;
     const requiredOk = Array.isArray(required) &&
       required.every((campo) => typeof campo === 'string') &&
