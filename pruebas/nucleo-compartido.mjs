@@ -53,8 +53,10 @@ function comprobar(nombre, condicion, detalle = '') {
 // que cierra una cabecera de if/for/while/switch/catch/with) y el siguiente puede
 // empezarla (incluido «\», inicio de escape Unicode, o un token que empieza con
 // «.») — pero no cuando la expresión continúa: después de un identificador, un
-// literal, ) o ], un salto antes de «(» o «[» sigue la llamada o el acceso y no
-// aplica ASI, así que no inserta centinela; tampoco antes de un «;» explícito,
+// literal, ) o ], un salto antes de «(», «[», «.» o «?.» sigue la llamada, el
+// acceso por índice o el acceso a la propiedad («Math» + salto + «.PI» es el
+// mismo «Math.PI») y no aplica ASI, así que no inserta centinela; tampoco antes
+// de un «;» explícito,
 // porque el punto y coma termina la sentencia igual («return s\n;» ≡ «return
 // s;»), mientras que un «return» seguido de salto de línea antes del valor
 // sigue produciendo el centinela. Los saltos dentro de comentarios, cadenas y
@@ -90,10 +92,12 @@ const NO_TERMINAN = new Set([...CABECERAS, 'else', 'do', 'try', 'finally', 'cons
   'function', 'class', 'import', 'export', 'new', 'typeof', 'void', 'delete', 'case', 'default',
   'extends', 'in', 'instanceof', 'of', 'as', 'from', ...RESTRINGIDAS]);
 const NO_INICIAN = new Set(['else', 'catch', 'finally', 'in', 'of']);
-// Después de una expresión completa (identificador, literal, ), ]), un salto de
-// línea antes de «(» o «[» continúa la llamada o el acceso: no hay ASI ni cambio
-// de AST, así que no se emite el centinela de fin de línea.
-const CONTINUA_EXPRESION = new Set(['(', '[']);
+// Después de una expresión completa (identificador, literal, ) o ]), un salto
+// de línea antes de «(», «[», «.» o «?.» continúa la llamada, el acceso por
+// índice o el acceso a la propiedad: no hay ASI ni cambio de AST, así que no se
+// emite el centinela de fin de línea. Un literal numérico como «.5» después de
+// return sigue fallando: return es palabra restringida y siempre emite centinela.
+const CONTINUA_EXPRESION = new Set(['(', '[', '.', '?.']);
 
 // Secuencias de escape Unicode admitidas en identificadores: «\uXXXX» o «\u{...}».
 const RE_ESCAPE_ID = '\\\\u(?:[0-9a-fA-F]{4}|\\{[0-9a-fA-F]+\\})';
@@ -139,8 +143,9 @@ function terminaExpresion(t) {
   if (t === ')' || t === ']' || t === '}') return true;
   return esIdentificador(t) && !NO_TERMINAN.has(t);
 }
-// Un token anterior después del cual «(» o «[» continúan la expresión (llamada,
-// acceso por índice o plantilla etiquetada) en vez de empezar algo nuevo.
+// Un token anterior después del cual «(», «[», «.» o «?.» continúan la
+// expresión (llamada, acceso por índice o acceso a la propiedad) en vez de
+// empezar algo nuevo.
 // Excluye «}» (tras una llave, un «(» o «[» en posición de sentencia cambia el
 // AST por ASI) y a las palabras restringidas (return, throw, ...).
 function sigueExpresion(t) {
@@ -435,6 +440,61 @@ function esObjetoPlano(valor) {
   return valor !== null && typeof valor === 'object' && !Array.isArray(valor);
 }
 
+// Resuelve una referencia local «#...» (JSON Pointer, RFC 6901) dentro del
+// mismo esquema: percent-decodifica el fragmento URI, resuelve los escapes
+// «~1» («/») y «~0» («~») y recorre usando solo claves propias
+// (Object.hasOwn) en objetos e índices decimales sin ceros a la izquierda en
+// arreglos. Devuelve el valor apuntado, o undefined y acumula un problema si
+// la referencia es malformada o no se resuelve: entonces la prueba falla de
+// forma controlada. No intenta resolver referencias externas.
+function resolverRefLocal(raiz, fragmento, ruta, problemas) {
+  let puntero;
+  try {
+    puntero = decodeURIComponent(fragmento);
+  } catch {
+    problemas.push(ruta + '.$ref tiene un fragmento con un escape de porcentaje malformado: ' +
+      JSON.stringify('#' + fragmento));
+    return undefined;
+  }
+  if (puntero === '') return raiz;
+  if (!puntero.startsWith('/')) {
+    problemas.push(ruta + '.$ref no es un JSON Pointer local válido: ' + JSON.stringify('#' + puntero));
+    return undefined;
+  }
+  let actual = raiz;
+  const partes = puntero.split('/').slice(1)
+    .map((parte) => parte.replace(/~1/g, '/').replace(/~0/g, '~'));
+  for (let i = 0; i < partes.length; i++) {
+    const parte = partes[i];
+    if (esObjetoPlano(actual)) {
+      if (!Object.hasOwn(actual, parte)) {
+        problemas.push(ruta + '.$ref no se resuelve: la clave ' + JSON.stringify(parte) +
+          ' no es una clave propia en el paso ' + i + ' de ' + JSON.stringify('#' + puntero));
+        return undefined;
+      }
+      actual = actual[parte];
+    } else if (Array.isArray(actual)) {
+      if (!/^(0|[1-9][0-9]*)$/.test(parte) || Number(parte) >= actual.length) {
+        problemas.push(ruta + '.$ref no se resuelve: el índice ' + JSON.stringify(parte) +
+          ' no existe en el paso ' + i + ' de ' + JSON.stringify('#' + puntero));
+        return undefined;
+      }
+      actual = actual[Number(parte)];
+    } else {
+      problemas.push(ruta + '.$ref no se resuelve: el paso ' + i +
+        ' de ' + JSON.stringify('#' + puntero) +
+        ' atraviesa un valor que no es objeto ni arreglo: ' + JSON.stringify(actual));
+      return undefined;
+    }
+  }
+  if (actual !== true && actual !== false && !esObjetoPlano(actual)) {
+    problemas.push(ruta + '.$ref resuelve a un valor que no es un esquema válido (objeto o booleano): ' +
+      JSON.stringify(actual));
+    return undefined;
+  }
+  return actual;
+}
+
 // Recorre el esquema en profundidad (la raíz y todos los subesquemas) sin lanzar
 // excepciones ante valores malformados: acumula descripciones de los problemas
 // encontrados. Los valores booleanos true y false son esquemas válidos (hojas).
@@ -448,11 +508,22 @@ function esObjetoPlano(valor) {
 // y un nombre de propiedad llamado «type» es solo una clave de «properties»: la
 // palabra clave «type» se lee únicamente como clave directa de cada objeto de
 // esquema.
-function validarEsquemaRecursivo(esquema, ruta, problemas) {
+function validarEsquemaRecursivo(esquema, ruta, problemas, raiz = esquema) {
   if (esquema === true || esquema === false) return;
   if (!esObjetoPlano(esquema)) {
     problemas.push(ruta + ' no es un objeto de esquema: ' + JSON.stringify(esquema));
     return;
+  }
+  // «$ref»: si existe debe ser una cadena; si es local (empieza por «#») debe
+  // resolverse dentro del mismo esquema y apuntar a un esquema válido. Las
+  // referencias externas no se resuelven (solo se exige la cadena).
+  if (Object.hasOwn(esquema, '$ref')) {
+    const r = esquema.$ref;
+    if (typeof r !== 'string' || r === '') {
+      problemas.push(ruta + '.$ref no es una cadena no vacía: ' + JSON.stringify(r));
+    } else if (r.startsWith('#')) {
+      resolverRefLocal(raiz, r.slice(1), ruta, problemas);
+    }
   }
   if (Object.hasOwn(esquema, 'type')) {
     const t = esquema.type;
@@ -501,7 +572,7 @@ function validarEsquemaRecursivo(esquema, ruta, problemas) {
       continue;
     }
     for (const [nombre, subesquema] of Object.entries(esquema[clave])) {
-      validarEsquemaRecursivo(subesquema, ruta + '.' + clave + '.' + nombre, problemas);
+      validarEsquemaRecursivo(subesquema, ruta + '.' + clave + '.' + nombre, problemas, raiz);
     }
   }
   for (const clave of CLAVES_SUBESQUEMA) {
@@ -512,7 +583,7 @@ function validarEsquemaRecursivo(esquema, ruta, problemas) {
         ' es un arreglo: debe ser un único esquema (objeto o booleano) en JSON Schema 2020-12');
       continue;
     }
-    validarEsquemaRecursivo(valor, ruta + '.' + clave, problemas);
+    validarEsquemaRecursivo(valor, ruta + '.' + clave, problemas, raiz);
   }
   for (const clave of CLAVES_LISTA_SCHEMA) {
     if (!Object.hasOwn(esquema, clave)) continue;
@@ -522,7 +593,7 @@ function validarEsquemaRecursivo(esquema, ruta, problemas) {
       continue;
     }
     esquema[clave].forEach((subesquema, i) =>
-      validarEsquemaRecursivo(subesquema, ruta + '.' + clave + '[' + i + ']', problemas));
+      validarEsquemaRecursivo(subesquema, ruta + '.' + clave + '[' + i + ']', problemas, raiz));
   }
 }
 
