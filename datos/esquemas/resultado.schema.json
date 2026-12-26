@@ -1,0 +1,289 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://futuromante.github.io/estereoscop-ia/fuentes/resultado.schema.json",
+  "title": "Resultado normalizado de una fuente ajena (estereoscop-ia)",
+  "description": "Una línea JSON por resultado (JSONL), compatible en espíritu con rast. Lo no declarado queda en null; los campos opcionales pueden faltar.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "esquema",
+    "nivel",
+    "fuente",
+    "id",
+    "titulo",
+    "autor",
+    "licencia",
+    "url_origen",
+    "url_archivo",
+    "formato",
+    "tamano_bytes",
+    "orientacion",
+    "miniatura",
+    "pedagogico",
+    "consultado"
+  ],
+  "properties": {
+    "esquema": {
+      "const": "estereoscop-ia/resultado@1"
+    },
+    "nivel": {
+      "enum": [
+        "busqueda",
+        "resuelto"
+      ]
+    },
+    "fuente": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "titulo": {
+      "type": "string"
+    },
+    "autor": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "licencia": {
+      "type": "object",
+      "required": [
+        "spdx",
+        "texto_original",
+        "url",
+        "verificada",
+        "origen"
+      ],
+      "properties": {
+        "spdx": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "texto_original": {
+          "type": "string"
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "verificada": {
+          "type": "boolean"
+        },
+        "origen": {
+          "type": "string"
+        }
+      }
+    },
+    "url_origen": {
+      "type": "string"
+    },
+    "url_archivo": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "formato": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "glb",
+        "gltf",
+        "obj",
+        "stl",
+        "ply",
+        "3ds",
+        "ldraw",
+        null
+      ]
+    },
+    "tamano_bytes": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "partes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/parte"
+      }
+    },
+    "orientacion": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "y_arriba",
+        "z_arriba",
+        null
+      ]
+    },
+    "miniatura": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pedagogico": {
+      "type": "object",
+      "required": [
+        "descripcion",
+        "fecha",
+        "institucion"
+      ],
+      "properties": {
+        "descripcion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fecha": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "institucion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "sha256": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "avisos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ficcion_comercial": {
+      "type": "boolean"
+    },
+    "consultado": {
+      "type": "string"
+    },
+    "tipo": {
+      "enum": [
+        "modelo",
+        "foto_estereo"
+      ],
+      "description": "Por omisión 'modelo'. 'foto_estereo': par fotográfico real."
+    },
+    "foto": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "forma"
+      ],
+      "properties": {
+        "forma": {
+          "enum": [
+            "anaglifo_rojo_cian",
+            "tarjeta",
+            "par_separado"
+          ]
+        },
+        "url_derecha": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "animaciones": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Clips de animación del modelo; null si todavía no se abrió."
+    },
+    "enlace": {
+      "type": "string",
+      "description": "Enlace directo al resultado dentro del visor."
+    }
+  },
+  "$defs": {
+    "parte": {
+      "type": "object",
+      "required": [
+        "url",
+        "formato",
+        "bytes"
+      ],
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "formato": {
+          "$ref": "#/$defs/formato"
+        },
+        "bytes": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "traslacion": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "rotacion": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "unidades": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "formato": {
+      "type": "string",
+      "enum": [
+        "glb",
+        "gltf",
+        "obj",
+        "stl",
+        "ply",
+        "3ds",
+        "ldraw"
+      ]
+    }
+  }
+}
