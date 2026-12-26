@@ -5,6 +5,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync, writeFileSync, mkdtempSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { clasificarLicencia, etiquetaNoComercial, revisarLicencia, esND, type Puntero } from './licencias';
 import { combinarCatalogos, etiquetaUso, pieImpresion, leerMostrarNC, guardarMostrarNC, cargarPuntero, completarCamara, BYTES_MAX_PUNTERO, CLAVE_CATALOGO, type Catalogo, type Objeto } from './catalogo';
@@ -54,7 +55,7 @@ describe('clasificación de licencias', () => {
     expect(etiquetaNoComercial('CC0 1.0')).toBe('');
   });
   it('el generador de créditos en Python clasifica igual que el visor', () => {
-    const script = new URL('../herramientas/generar_creditos.py', import.meta.url).pathname;
+    const script = fileURLToPath(new URL('../herramientas/generar_creditos.py', import.meta.url));
     for (const [n, c] of [['CC0 1.0', 'libre'], ['CC BY-SA 4.0', 'libre'], ['CC BY-NC-SA 4.0', 'no_comercial'], ['CC BY-NC-ND 4.0', 'excluida'], ['CC BY', 'libre']]) {
       expect(execFileSync('python3', [script, '--clasificar', n]).toString().trim()).toBe(c);
     }
@@ -185,7 +186,7 @@ describe('interruptor guardado en localStorage', () => {
 });
 
 describe('generador de créditos con el catálogo no comercial', () => {
-  const script = new URL('../herramientas/generar_creditos.py', import.meta.url).pathname;
+  const script = fileURLToPath(new URL('../herramientas/generar_creditos.py', import.meta.url));
   it('cubre el puntero NC de prueba con la etiqueta y el origen (sin copia), y dice «Sin piezas» si está vacío', () => {
     const dir = mkdtempSync(join(tmpdir(), 'creditos-nc-'));
     writeFileSync(join(dir, 'nc.json'), JSON.stringify(ncCon(piezaNC())));
