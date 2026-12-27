@@ -16,6 +16,7 @@ import { admitido, evaluarLicencia, type Veredicto } from './fuentes/compuerta';
 import { camaraAutomatica, esPlano, esTerreno } from './fuentes/encuadre';
 import { nivelar, recortarBase } from './fuentes/base-terreno';
 import { resultadoAObjeto } from './fuentes/externo';
+import { correspondeWikidata, reconstruirObjetoFoto } from './foto-objeto';
 import { buscarEnWikidata } from './fuentes/wikidata';
 import { crearFederacion, enlaceDirecto, idCanonico, leerEnlace } from './fuentes/federacion';
 import { aGris, cortarTarjeta, pareceAnaglifo, separarAnaglifo, type Rect } from './fuentes/par-estereo';
@@ -497,10 +498,12 @@ async function resolverSiEsBusqueda(r: ResultadoNormalizado): Promise<ResultadoN
 
 /** Agrega a la ficha la descripción en castellano de Wikidata cuando el título coincide exactamente (sin IA). */
 function completarConWikidata(r: ResultadoNormalizado): void {
-  const pieza = obj;
+  const destino = { obj, foto: fotoActual };
   buscarEnWikidata(fetch.bind(window), r.titulo).then((d) => {
-    if (!d || obj !== pieza || !obj.externo) return;
-    obj.externo.wikidata = d; hudSucio = true; sucio = true;
+    if (!d || !correspondeWikidata(destino, { obj, foto: fotoActual }) || !obj.externo) return;
+    obj.externo.wikidata = d;
+    actualizarInterfaz();
+    hudSucio = true; sucio = true;
   }).catch(() => undefined);
 }
 
@@ -601,6 +604,7 @@ function restaurarAnaglifoOriginal(f: FotoAbierta): void {
   const der = lienzoDe(new ImageData(s.der as Uint8ClampedArray<ArrayBuffer>, f.W, f.H));
   f.parActual = recorteInicial(f.W, f.H, f.corteAuto);
   const { tamano } = aplicarFotoEnEscena(izq, der, obj.luz?.visor);
+  obj = reconstruirObjetoFoto(obj, f.r, f.veredicto, tamano, { forma: 'anaglifo_rojo_cian', confianza: null, manual: false });
   obj.camara_blender = camaraAutomatica(tamano, { azimutGrados: 0, elevacionGrados: 0, margen: 1.02 });
   actualizarCajaModelo();
   vistaBlender(); actualizarEstereo(); actualizarInterfaz();
@@ -618,11 +622,9 @@ function aplicarRecorteManual(f: FotoAbierta, par: ParRecorte): void {
   const izq = lienzoDe(f.base, parN.izq);
   const der = lienzoDe(f.base, parN.der);
   const { tamano } = aplicarFotoEnEscena(izq, der, obj.luz?.visor);
-  obj = resultadoAObjeto(f.r, f.veredicto, tamano, {
-    foto: esAutomatico
-      ? { forma: 'tarjeta', confianza: f.confianzaAuto, manual: false }
-      : { forma: 'tarjeta', confianza: null, manual: true },
-  });
+  obj = reconstruirObjetoFoto(obj, f.r, f.veredicto, tamano, esAutomatico
+    ? { forma: 'tarjeta', confianza: f.confianzaAuto, manual: false }
+    : { forma: 'tarjeta', confianza: null, manual: true });
   obj.camara_blender = camaraAutomatica(tamano, { azimutGrados: 0, elevacionGrados: 0, margen: 1.02 });
   actualizarCajaModelo();
   vistaBlender(); actualizarEstereo(); actualizarInterfaz();
