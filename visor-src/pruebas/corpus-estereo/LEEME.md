@@ -49,3 +49,15 @@ Desde la raíz del repo:
 ```
 node pruebas/corpus-estereo-integridad.mjs
 ```
+
+## Capturas del visor
+
+`capturar-corpus.mjs` compila el visor en un directorio temporal fuera del repo (`npx vite build --outDir ...`), lo sirve en 127.0.0.1 y abre cada caso por enlace directo `#r=commons-fotos~<título>`. Los pedidos a Commons se interceptan con Playwright y se responden con los datos del manifiesto y la imagen local; cualquier otro pedido externo se aborta. No hace falta tocar `main.ts` ni `hud.ts`: la decisión se lee de los textos que el visor dibuja en el canvas («se cortó automáticamente», «No parece un par estéreo», «el anaglifo se separó»).
+
+Desde `visor-src/`:
+
+```
+node pruebas/corpus-estereo/capturar-corpus.mjs --salida /ruta/fuera/del/repo [--solo ce-001,ce-002] [--conjunto ajuste|prueba] [--build <dir> --sin-compilar]
+```
+
+Escribe `capturas/<id>-paralelo.png`, `capturas/<id>-cruzado.png`, `hojas/hoja-<conjunto>-NN.png` y `resultados.json`. Si el aviso de rechazo aparece recortado y no deja leer el porcentaje, el puntaje se toma de `linea-base.json` y la hoja lo indica con «de la evaluación».
