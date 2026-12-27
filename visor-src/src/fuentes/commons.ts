@@ -1,6 +1,8 @@
 // commons.ts — Wikimedia Commons: modelos 3D (STL) y fotos estéreo reales (anaglifos y tarjetas estereoscópicas).
 // API de MediaWiki con origin=* (CORS abierto) y archivos en upload.wikimedia.org (ACAO *). Sin clave.
 // La licencia sale de extmetadata (LicenseShortName / License / UsageTerms) de cada archivo; la compuerta decide.
+// Las fotos estéreo en formatos que el navegador no decodifica (TIFF, etc.) se sirven como la
+// rasterización de ~2048 px que Commons genera a pedido; la miniatura sigue siendo la de 320 px.
 
 import type { Adaptador, Fetch } from './adaptador';
 import { formatoDeRuta, leerJson } from './adaptador';
@@ -9,6 +11,19 @@ import { ESQUEMA_RESULTADO, type ResultadoNormalizado } from './resultado';
 const API = 'https://commons.wikimedia.org/w/api.php';
 const AVISO = 'Wikimedia Commons no respalda este visor ni este uso.';
 type Obj = Record<string, any>;
+
+// Formatos que el navegador decodifica por su cuenta; el resto (TIFF, PSD, etc.)
+// se reemplaza por una versión rasterizada que Commons genera a pedido.
+const MIME_NATIVOS = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const EXT_NATIVAS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif']);
+// Extensiones aceptables para la versión rasterizada (nunca devolver un TIFF como url_archivo).
+const EXT_RASTERIZADAS = new Set(['jpg', 'jpeg', 'png']);
+const ANCHO_ALTA = '2048';
+// Lote de alta resolución: a lo sumo 50 títulos por GET y, además, una URL codificada
+// que no supere este largo (títulos largos se expanden al codificarse y un GET gigante
+// puede ser rechazado por el servidor o los proxies intermedios).
+const LOTE_TITULOS = 50;
+const LARGO_MAX_URL = 2000;
 
 /** Texto plano de un campo de extmetadata (viene con HTML). */
 function texto(x: unknown): string | null {
@@ -36,6 +51,46 @@ function tituloLegible(t: string): string {
   return t.replace(/^File:/, '').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
 }
 
+/** MIME normalizado: minúsculas, sin espacios ni parámetros («IMAGE/TIFF; charset=binary» → «image/tiff»). */
+function mimeNormalizado(ii: Obj | null | undefined): string | null {
+  const m = ii?.mime;
+  if (typeof m !== 'string') return null;
+  const base = m.split(';')[0].trim().toLowerCase();
+  return base || null;
+}
+
+function extensionDe(url: string): string {
+  const nombre = url.split(/[?#]/)[0].split('/').pop() ?? '';
+  return nombre.includes('.') ? nombre.split('.').pop()!.toLowerCase() : '';
+}
+
+/** ¿El navegador decodifica este formato sin ayuda? Por MIME; si falta, por la extensión de la URL. */
+function esFormatoNativo(ii: Obj | null | undefined, url: string): boolean {
+  const mime = mimeNormalizado(ii);
+  if (mime) return MIME_NATIVOS.has(mime);
+  return EXT_NATIVAS.has(extensionDe(url));
+}
+
+/** ¿Esta página es una foto estéreo en un formato que el navegador no puede mostrar? */
+function necesitaRasterizar(pagina: Obj | null | undefined): boolean {
+  const ii = Array.isArray(pagina?.imageinfo) ? pagina.imageinfo[0] : null;
+  if (!ii || typeof ii.url !== 'string') return false;
+  return !esFormatoNativo(ii, ii.url);
+}
+
+/**
+ * url_archivo para una foto estéreo. En formatos nativos es el original; en TIFF y demás
+ * no decodificables, el mejor respaldo disponible sin red extra: la miniatura de 320 px si
+ * ya es JPEG/PNG, o como último recurso una URL de Commons que redirige a la rasterizada.
+ */
+function urlArchivoDe(ii: Obj, titulo: string, nativo: boolean): string {
+  const url = ii.url.split('?')[0];
+  if (nativo) return url;
+  const mini = typeof ii.thumburl === 'string' ? ii.thumburl : null;
+  if (mini && EXT_RASTERIZADAS.has(extensionDe(mini))) return mini.split('?')[0];
+  return `https://commons.wikimedia.org/wiki/Special:Redirect/file/${encodeURIComponent(titulo.replace(/^File:/, ''))}?width=${ANCHO_ALTA}`;
+}
+
 export interface OpcionesCommons {
   fetch: Fetch;
   ahora?: () => Date;
@@ -51,6 +106,7 @@ function resultadoDe(pagina: Obj, ahora: () => Date, tipo: 'modelo' | 'foto_este
   const url = ii.url.split('?')[0];
   const formato = tipo === 'modelo' ? formatoDeRuta(url) : null;
   if (tipo === 'modelo' && !formato) return null;
+  const nativo = tipo === 'foto_estereo' ? esFormatoNativo(ii, ii.url) : true;
   const autor = texto(em.Artist?.value);
   return {
     esquema: ESQUEMA_RESULTADO,
@@ -67,7 +123,7 @@ function resultadoDe(pagina: Obj, ahora: () => Date, tipo: 'modelo' | 'foto_este
       origen: 'extmetadata de Wikimedia Commons',
     },
     url_origen: typeof ii.descriptionurl === 'string' ? ii.descriptionurl : `https://commons.wikimedia.org/wiki/${encodeURIComponent(pagina.title)}`,
-    url_archivo: url,
+    url_archivo: tipo === 'foto_estereo' ? urlArchivoDe(ii, pagina.title, nativo) : url,
     formato,
     tamano_bytes: typeof ii.size === 'number' ? ii.size : null,
     orientacion: tipo === 'modelo' ? 'z_arriba' : null,
@@ -95,6 +151,91 @@ async function buscarEnCommons(fetch: Fetch, filtro: string, consulta: string, l
   return paginas.sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
 }
 
+/** ¿Este error es de cancelación? (DOMException AbortError, o un mensaje que lo indique). */
+function esErrorAborto(e: unknown): boolean {
+  const nombre = (e as { name?: unknown } | null)?.name;
+  const mensaje = (e as { message?: unknown } | null)?.message;
+  return nombre === 'AbortError' || (typeof mensaje === 'string' && /abort/i.test(mensaje));
+}
+
+/**
+ * Parte los títulos en lotes para las consultas de alta resolución: a lo sumo 50 títulos por
+ * lote y sin superar el largo máximo de URL codificada, para que títulos largos con caracteres
+ * que se expanden al codificarse no terminen en un GET demasiado largo. Nunca pierde títulos:
+ * el primer título de cada lote entra aunque por sí solo exceda el presupuesto.
+ */
+function armarLotes(titulos: string[]): string[][] {
+  const base = new URLSearchParams({
+    action: 'query', format: 'json', origin: '*', titles: '',
+    prop: 'imageinfo', iiprop: 'url|size|mime', iiurlwidth: ANCHO_ALTA,
+  }).toString();
+  const largoFijo = `${API}?${base}`.length;
+  const lotes: string[][] = [];
+  for (let i = 0; i < titulos.length; ) {
+    const lote: string[] = [];
+    let largo = largoFijo;
+    while (i < titulos.length && lote.length < LOTE_TITULOS) {
+      const extra = encodeURIComponent(titulos[i]).length + 3; // + «%7C», el separador de títulos
+      if (lote.length > 0 && largo + extra > LARGO_MAX_URL) break;
+      lote.push(titulos[i]);
+      largo += extra;
+      i++;
+    }
+    lotes.push(lote);
+  }
+  return lotes;
+}
+
+/**
+ * Consulta a Commons los thumburl de ~2048 px (JPEG/PNG) para los títulos dados, en lotes de
+ * a lo sumo 50 títulos y con la URL codificada acotada. El ancho real del thumb no coincide con
+ * el pedido (Commons usa su escalonado estándar), así que se usa la URL tal cual la API la
+ * entrega, sin reescribir el tamaño. Se descarta el parámetro de seguimiento de la consulta,
+ * igual que con el resto de las URLs de archivo.
+ */
+async function altaResolucion(fetch: Fetch, titulos: string[], senal?: AbortSignal): Promise<Map<string, string>> {
+  const salidas = new Map<string, string>();
+  for (const lote of armarLotes(titulos)) {
+    const params = new URLSearchParams({
+      action: 'query', format: 'json', origin: '*', titles: lote.join('|'),
+      prop: 'imageinfo', iiprop: 'url|size|mime', iiurlwidth: ANCHO_ALTA,
+    });
+    try {
+      const datos = await leerJson<Obj>(fetch, `${API}?${params}`, { senal });
+      const paginas = Object.values(datos?.query?.pages ?? {}) as Obj[];
+      for (const p of paginas) {
+        const thumb = Array.isArray(p?.imageinfo) ? p.imageinfo[0]?.thumburl : null;
+        if (typeof p?.title !== 'string' || typeof thumb !== 'string') continue;
+        if (!EXT_RASTERIZADAS.has(extensionDe(thumb))) continue; // por si llegara a venir TIFF
+        salidas.set(p.title, thumb.split('?')[0]);
+        salidas.set(p.title.replace(/ /g, '_'), thumb.split('?')[0]);
+      }
+    } catch (e) {
+      // Un aborto no es un fallo de red: se propaga para que la búsqueda no termine con el
+      // respaldo degradado (miniatura de 320 px) como si fuera bueno, ni lo guarde en caché.
+      // Los fallos reales de la API o de la red sí caen al respaldo que ya puso resultadoDe.
+      if (senal?.aborted || esErrorAborto(e)) throw e;
+    }
+  }
+  return salidas;
+}
+
+/**
+ * Reemplaza url_archivo de las fotos estéreo no nativas por el thumburl de ~2048 px que
+ * devuelve la API (thumb.wikimedia.org responde con CORS *; Special:FilePath redirige sin
+ * CORS, por eso se prefiere el thumburl). Los formatos nativos no generan consultas extra.
+ */
+async function rasterizarFotos(fetch: Fetch, pares: Array<[ResultadoNormalizado, Obj | undefined]>, senal?: AbortSignal): Promise<void> {
+  const faltantes = pares.filter(([, pagina]) => necesitaRasterizar(pagina));
+  if (faltantes.length === 0) return;
+  const thumburls = await altaResolucion(fetch, faltantes.map(([r]) => r.id), senal);
+  if (thumburls.size === 0) return;
+  for (const [r] of faltantes) {
+    const thumb = thumburls.get(r.id) ?? thumburls.get(r.id.replace(/ /g, '_'));
+    if (thumb) r.url_archivo = thumb;
+  }
+}
+
 function adaptador(id: string, nombre: string, op: OpcionesCommons, buscar: (consulta: string, limite: number, senal?: AbortSignal) => Promise<ResultadoNormalizado[]>): Adaptador {
   const vistos = new Map<string, ResultadoNormalizado>();
   return {
@@ -118,6 +259,7 @@ function adaptador(id: string, nombre: string, op: OpcionesCommons, buscar: (con
       const pagina = Object.values(datos?.query?.pages ?? {})[0] as Obj | undefined;
       const r = pagina ? resultadoDe(pagina, op.ahora ?? (() => new Date()), id === 'commons-3d' ? 'modelo' : 'foto_estereo', /anaglyph|anaglifo|3d /i.test(idRes) ? 'anaglifo_rojo_cian' : 'tarjeta') : null;
       if (!r) throw new Error(`No se encontró «${idRes}» en Wikimedia Commons.`);
+      if (id === 'commons-fotos') await rasterizarFotos(op.fetch, [[r, pagina]], o.senal);
       return r;
     },
   };
@@ -142,11 +284,14 @@ export function crearAdaptadorCommonsFotos(op: OpcionesCommons): Adaptador {
       buscarEnCommons(op.fetch, 'filetype:bitmap deepcat:Stereo_cards', consulta, mitad, senal),
     ]);
     const salida: ResultadoNormalizado[] = [];
+    const pares: Array<[ResultadoNormalizado, Obj]> = [];
     for (let i = 0; i < Math.max(anaglifos.length, tarjetas.length); i++) {
       const a = anaglifos[i] ? resultadoDe(anaglifos[i], ahora, 'foto_estereo', 'anaglifo_rojo_cian') : null;
       const t = tarjetas[i] ? resultadoDe(tarjetas[i], ahora, 'foto_estereo', 'tarjeta') : null;
-      if (a) salida.push(a); if (t) salida.push(t);
+      if (a) { salida.push(a); pares.push([a, anaglifos[i]]); }
+      if (t) { salida.push(t); pares.push([t, tarjetas[i]]); }
     }
+    await rasterizarFotos(op.fetch, pares, senal);
     return salida;
   });
 }
