@@ -4,8 +4,10 @@ import { DUBOIS_ROJO_CIAN, DUBOIS_VERDE_MAGENTA, mezclarAnaglifo } from './anagl
 import { corrimiento, COLOR, FUENTE, PROFUNDIDAD, type Nivel, type Ojo, type FilaFicha } from './hud';
 import { tieneAtribucion, type Objeto } from './catalogo';
 import type { Visor3D, Ojos } from './escena';
+import type { ModoVisor } from './modo';
 
-export type Modo = 'mono' | 'cruzado' | 'paralelo' | 'rojo-cian' | 'verde-magenta';
+/** Vocabulario de modos del visor: es el vocabulario unificado de modo.ts. */
+export type Modo = ModoVisor;
 export const TAMANOS = {
   pantalla: { w: 1920, h: 1200, nombre: 'Pantalla (1920 × 1200)' },
   a4: { w: 3508, h: 2480, nombre: 'A4 300 dpi (3508 × 2480)' },

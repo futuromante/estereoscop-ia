@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Visor3D } from './escena.js';
 import { DUBOIS_ROJO_CIAN, mezclarAnaglifo } from './anaglifo.js';
 import { parametrosEstereo, rangoVisible, REGLAS_BLENDER } from './camara.js';
-import { MODOS, leerModo, fijarModo, alCambiarModo, movimientoReducido, hayWebGL } from './modo.js';
+import { MODOS, leerModo, fijarModo, alCambiarModo, movimientoReducido, hayWebGL, limitarZoom } from './modo.js';
 
 /** Lector mínimo de CONSTELACIÓN 0.1 / osamenta 0.1 (solo lectura, aproximado). Devuelve [{texto, x, y, z}] en em.
  *  La composición completa (§3.2: giros, pivotes, variantes) la hará el parser del editor P1.2; se enchufa con `lectorCst`. */
@@ -65,7 +65,8 @@ function _numAttr(el, name, def) {
 }
 
 function _limitarZoom(z) {
-  return Math.max(0.25, Math.min(8, z));
+  // Mismo rango de siempre (0,25 a 8), definido una sola vez en modo.js.
+  return limitarZoom(z);
 }
 
 function _hexNumero(hex) {
@@ -410,7 +411,9 @@ export class EstereoVista extends HTMLElement {
     canvas.style.height = '100%';
     this._contenido.replaceChildren(canvas);
     this._canvas = canvas;
-    const v = new Visor3D(canvas);
+    // El portal no crea el trío cartesiano: los ejes los arma cada vista (por ejemplo con envolverConEjes).
+    // Las escenas locales (escena/curva/cst) entran por la API genérica de montaje del motor.
+    const v = new Visor3D(canvas, { trioCartesiano: false });
     v.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this._v = v;
 
@@ -422,11 +425,11 @@ export class EstereoVista extends HTMLElement {
       await v.cargar(buf);
       if (this._v !== v) return; // se desmontó mientras cargaba
     } else if (this._tipo === 'escena') {
-      v.ponerModelo(this._escena(THREE));
+      v.montar(this._escena(THREE));
     } else if (this._tipo === 'curva') {
-      v.ponerModelo(this._armarCurvaMesh());
+      v.montar(this._armarCurvaMesh());
     } else if (this._tipo === 'cst') {
-      v.ponerModelo(await this._armarCstGroup());
+      v.montar(await this._armarCstGroup());
     }
 
     if (turno !== this._turno || this._v !== v) return;

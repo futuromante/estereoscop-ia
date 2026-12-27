@@ -1,78 +1,305 @@
-// Estado global del modo estéreo: mono | paralelo | cruzado | anaglifo.
-// Sin elección guardada el modo inicial es «cruzado»; lee y persiste en localStorage y avisa por eventos DOM.
-
+// Transpilado desde visor-src/src/modo.ts (controlador único de modos de exhibición, 26/12/2026).
+// modo.ts — Modo de exhibición estéreo: vocabulario único, conversión, persistencia y controlador (capa 2).
+// Fuente de verdad de js/estereo/modo.js (portal). El visor (main.ts) lo usa sin persistencia: su modo
+// viene solo de la URL. El Taller publicado (editor/, que no se modifica) sigue leyendo y escribiendo la
+// clave histórica 'taller-modo': se lee para migrar la preferencia y nunca se borra.
+// Sin elección guardada el modo inicial es «cruzado». El controlador funciona en Node sin DOM si el
+// almacenamiento se inyecta. La lectura (el getter `modo` y `leerModo`) y las notificaciones (eventos
+// `storage` en `alCambiarModo`) siempre pasan por el mismo camino, así el modo informado y el modo
+// leído coinciden aunque la clave unificada falte y rija el respaldo del Taller.
+/** Modos del portal (orden fijo: es el del selector). */
 export const MODOS = ['mono', 'paralelo', 'cruzado', 'anaglifo'];
+/** Modos del visor y del Taller (orden del HUD del visor). */
+export const MODOS_VISOR = ['mono', 'cruzado', 'paralelo', 'rojo-cian', 'verde-magenta'];
+/** Clave unificada de preferencia de modo: la escriben el portal y el controlador con persistencia. */
 export const CLAVE = 'estereo-modo';
-
+/** Clave histórica del Taller publicado (editor/): se lee si no hay 'estereo-modo' y no se borra nunca. */
+export const CLAVE_TALLER = 'taller-modo';
+/** Límites del zoom de exhibición de las herramientas enchufables (1 = encuadre del motor). */
+export const ZOOM_MINIMO = 0.25;
+export const ZOOM_MAXIMO = 8;
+/** Valores guardados de épocas anteriores, en cualquiera de las dos claves, y su modo del portal. */
 const VALORES_VIEJOS = {
-  '2d': 'mono',
-  'wiggle': 'mono',
-  'rojo-cian': 'anaglifo'
+    '2d': 'mono',
+    'wiggle': 'mono',
+    'rojo-cian': 'anaglifo',
+    'verde-magenta': 'anaglifo',
 };
-
-function _esValido(m) {
-  return typeof m === 'string' && MODOS.includes(m);
+export function esPortal(modo) {
+    return typeof modo === 'string' && MODOS.includes(modo);
 }
-
-/** Resuelve un valor guardado: '2d'|'wiggle' → 'mono', 'rojo-cian' → 'anaglifo'; ausente o desconocido → 'cruzado'. */
-function resolverGuardado(valor) {
-  if (valor === null || valor === undefined) return 'cruzado';
-  if (Object.prototype.hasOwnProperty.call(VALORES_VIEJOS, valor)) return VALORES_VIEJOS[valor];
-  return _esValido(valor) ? valor : 'cruzado';
+/** Vocabulario del visor y del Taller: 5 modos, sin 'anaglifo' (que es el valor unificado del portal). */
+export function esVisor(modo) {
+    return typeof modo === 'string' && MODOS_VISOR.includes(modo);
 }
-
-/** Lee el modo guardado; una elección válida (incluido 'mono') se respeta, si no hay ninguna el inicial es 'cruzado'. */
-export function leerModo() {
-  try {
-    return resolverGuardado(localStorage.getItem(CLAVE));
-  } catch (_) {
-    return 'cruzado';
-  }
+/** Conversión visor → portal: las variantes de anaglifo colapsan en 'anaglifo'; lo desconocido → 'cruzado'. */
+export function aPortal(modo) {
+    if (typeof modo !== 'string')
+        return 'cruzado';
+    if (Object.prototype.hasOwnProperty.call(VALORES_VIEJOS, modo))
+        return VALORES_VIEJOS[modo];
+    return esPortal(modo) ? modo : 'cruzado';
 }
-
-/** Valida, guarda y dispara el evento 'estereo-modo'. */
-export function fijarModo(m) {
-  if (!_esValido(m)) { console.warn('Modo estéreo inválido:', m); return false; }
-  try { localStorage.setItem(CLAVE, m); } catch (_) { /* sin almacenamiento: igual se aplica */ }
-  window.dispatchEvent(new CustomEvent('estereo-modo', { detail: { modo: m } }));
-  return true;
+/** Conversión portal → visor: 'anaglifo' se abre en la variante pedida (por omisión rojo-cian); desconocido → null. */
+export function aVisor(modo, variante = 'rojo-cian') {
+    if (typeof modo !== 'string')
+        return null;
+    if (esVisor(modo))
+        return modo;
+    if (modo === 'anaglifo')
+        return variante;
+    if (modo === '2d' || modo === 'wiggle')
+        return 'mono';
+    return null;
 }
-
-/** Escucha cambios de modo (esta pestaña y otras pestañas vía `storage`). Devuelve desuscriptor. */
-export function alCambiarModo(fn) {
-  const handler = (ev) => {
-    let m;
-    if (ev && ev.detail && typeof ev.detail.modo === 'string') {
-      m = ev.detail.modo;
-    } else if (ev && ev.key === CLAVE) {
-      m = resolverGuardado(ev.newValue); // clave borrada o desconocida → cruzado
-    } else {
-      return;
+/** Resuelve un valor guardado (en 'estereo-modo' o en 'taller-modo') a un modo del portal. */
+export function resolverGuardado(valor) {
+    return aPortal(valor === null || valor === undefined ? '' : valor);
+}
+/** Limita el factor de zoom al rango de exhibición (0,25 a 8), igual que siempre en las herramientas. */
+export function limitarZoom(z) {
+    return Math.max(ZOOM_MINIMO, Math.min(ZOOM_MAXIMO, z));
+}
+function almacenamientoDelNavegador() {
+    try {
+        if (typeof localStorage !== 'undefined' && localStorage)
+            return localStorage;
     }
-    if (_esValido(m)) fn(m);
-  };
-  window.addEventListener('estereo-modo', handler);
-  window.addEventListener('storage', handler);
-  return () => {
-    window.removeEventListener('estereo-modo', handler);
-    window.removeEventListener('storage', handler);
-  };
+    catch { /* acceso denegado: sin almacenamiento */ }
+    return null;
 }
-
-/** true si el usuario prefiere poco movimiento. */
+function leerSeguro(alm, clave) {
+    if (!alm)
+        return null;
+    try {
+        return alm.getItem(clave);
+    }
+    catch {
+        return null;
+    }
+}
+/** Controlador único de modos de exhibición (capa 2): modo, separación ocular, convergencia, zoom,
+ *  reset, suscripción a cambios y persistencia configurable. Usable en Node sin DOM. */
+export class ControladorModo {
+    almacenamiento;
+    persistir;
+    clave;
+    migrarTaller;
+    inicial;
+    suscriptores = [];
+    modoActual;
+    exhibicionActual = { separacion: 1, convergencia: 1, zoom: 1 };
+    /** true mientras el modo vigente en memoria proviene de una elección que no pudo guardarse y no hay
+     *  ningún valor guardado que la contradiga (almacenamiento que rechaza toda escritura): las lecturas
+     *  no lo revierten. Cualquier escritura propia exitosa o valor guardado legible lo apaga. */
+    sinPersistencia = false;
+    constructor(opciones = {}) {
+        this.almacenamiento = opciones.almacenamiento !== undefined ? opciones.almacenamiento : almacenamientoDelNavegador();
+        this.persistir = opciones.persistir !== false;
+        this.clave = opciones.clave ?? CLAVE;
+        this.migrarTaller = opciones.migrarTaller !== false;
+        this.inicial = opciones.inicial && esVisor(opciones.inicial) ? opciones.inicial : 'cruzado';
+        this.modoActual = this.leerGuardado() ?? this.inicial;
+    }
+    /** Modo vigente. Con persistencia, se relee del almacenamiento para respetar cambios externos
+     *  (otras pestañas u otra herramienta que escriba la clave unificada). Si no queda ningún valor
+     *  guardado (por ejemplo, la clave se borró en otra pestaña), vuelve el modo inicial, igual que
+     *  en una lectura fresca; el modo en memoria solo se conserva mientras rige una elección que no
+     *  pudo guardarse (sinPersistencia) y nada guardado la contradice. */
+    get modo() {
+        if (this.persistir && this.almacenamiento) {
+            const guardado = this.leerGuardado();
+            if (guardado !== null) {
+                this.sinPersistencia = false;
+                this.modoActual = guardado;
+            }
+            else if (!this.sinPersistencia && this.modoActual !== this.inicial)
+                this.modoActual = this.inicial;
+        }
+        return this.modoActual;
+    }
+    /** Fija el modo (vocabulario unificado: los valores del portal y las variantes del visor valen).
+     *  Guarda si hay persistencia y notifica a suscriptores y, si hay DOM, con el evento 'estereo-modo'.
+     *  Si la escritura falla y el almacenamiento conserva una preferencia distinta, el modo nuevo no se
+     *  aplica ni se anuncia (la próxima lectura lo habría revertido): se devuelve false. Si no hay valor
+     *  guardado, el modo se aplica igual en memoria, como siempre con el almacenamiento no disponible. */
+    fijar(modo) {
+        if (!esPortal(modo) && !esVisor(modo)) {
+            console.warn('Modo estéreo inválido:', modo);
+            return false;
+        }
+        this.modoActual = modo;
+        if (this.persistir && this.almacenamiento) {
+            if (this.guardar(modo))
+                this.sinPersistencia = false;
+            else {
+                const vigente = this.leerGuardado();
+                if (vigente !== null) {
+                    this.modoActual = vigente;
+                    return false;
+                }
+                this.sinPersistencia = true;
+            }
+        }
+        this.notificar(modo);
+        return true;
+    }
+    /** Suscripción a cambios de modo. Devuelve la desuscripción. */
+    suscribir(fn) {
+        this.suscriptores.push(fn);
+        return () => {
+            const i = this.suscriptores.indexOf(fn);
+            if (i >= 0)
+                this.suscriptores.splice(i, 1);
+        };
+    }
+    /** Relee la preferencia del almacenamiento y notifica si cambió (otras pestañas vía `storage`).
+     *  Si no queda ningún valor guardado, el modo vuelve al inicial (igual que el getter) y también
+     *  se notifica. Con notificarCambio en false solo actualiza el estado interno: para quien ya va
+     *  a informar el modo por su cuenta (alCambiarModo con un evento `storage`), evita el aviso doble. */
+    sincronizarDesdeAlmacenamiento(notificarCambio = true) {
+        if (!this.persistir || !this.almacenamiento)
+            return;
+        const guardado = this.leerGuardado();
+        if (guardado !== null)
+            this.sinPersistencia = false;
+        else if (this.sinPersistencia)
+            return; // la elección sin persistir sigue mandando en memoria
+        const objetivo = guardado ?? this.inicial;
+        if (objetivo !== this.modoActual) {
+            this.modoActual = objetivo;
+            if (notificarCambio)
+                this.notificar(objetivo);
+        }
+    }
+    get separacion() { return this.exhibicionActual.separacion; }
+    setSeparacion(factor) { this.exhibicionActual.separacion = numeroSano(factor); }
+    get convergencia() { return this.exhibicionActual.convergencia; }
+    setConvergencia(factor) { this.exhibicionActual.convergencia = numeroSano(factor); }
+    get zoom() { return this.exhibicionActual.zoom; }
+    setZoom(factor) { this.exhibicionActual.zoom = limitarZoom(factor); }
+    /** Copia del estado de exhibición (para informar sin exponer el estado interno). */
+    get exhibicion() { return { ...this.exhibicionActual }; }
+    /** Vuelve al estado inicial: modo inicial (guardado y notificado) y factores de exhibición en 1. */
+    reset() {
+        this.exhibicionActual = { separacion: 1, convergencia: 1, zoom: 1 };
+        this.fijar(this.inicial);
+    }
+    /** Escribe el modo en la clave propia. Devuelve true si no hay nada que escribir (sin
+     *  almacenamiento) o si la escritura salió bien, y false si el almacenamiento la rechazó. */
+    guardar(modo) {
+        if (!this.almacenamiento)
+            return true;
+        try {
+            this.almacenamiento.setItem(this.clave, modo);
+            return true;
+        }
+        catch {
+            return false;
+        }
+    }
+    notificar(modo) {
+        for (const fn of [...this.suscriptores]) {
+            try {
+                fn(modo);
+            }
+            catch { /* un suscriptor con error no corta a los demás */ }
+        }
+        if (typeof window !== 'undefined' && typeof window.CustomEvent === 'function') {
+            try {
+                window.dispatchEvent(new CustomEvent('estereo-modo', { detail: { modo } }));
+            }
+            catch { /* sin eventos DOM */ }
+        }
+    }
+    /** Valor guardado en la clave propia y, si falta y hay migración, en la clave del Taller.
+     *  Devuelve un modo del vocabulario del visor, o null si no hay valor utilizable. */
+    leerGuardado() {
+        if (!this.almacenamiento)
+            return null;
+        let valor = leerSeguro(this.almacenamiento, this.clave);
+        if (valor === null && this.migrarTaller && this.clave !== CLAVE_TALLER)
+            valor = leerSeguro(this.almacenamiento, CLAVE_TALLER);
+        if (valor === null)
+            return null;
+        return aVisor(valor);
+    }
+}
+function numeroSano(factor) {
+    return typeof factor === 'number' && Number.isFinite(factor) && factor >= 0 ? factor : 1;
+}
+// Portal: las funciones de siempre, apoyadas en el controlador compartido (una sola fuente de estado).
+let compartido = null;
+/** Controlador compartido del navegador: persiste en 'estereo-modo' (con migración desde 'taller-modo'). */
+export function controladorCompartido() {
+    if (!compartido)
+        compartido = new ControladorModo({ persistir: true });
+    return compartido;
+}
+/** Lee el modo guardado (con migración desde 'taller-modo'), normalizado al vocabulario del portal;
+ *  una elección válida (incluido 'mono') se respeta, si no hay ninguna el inicial es 'cruzado'. */
+export function leerModo() {
+    return aPortal(controladorCompartido().modo);
+}
+/** Valida contra el vocabulario del portal, guarda en la clave unificada y notifica
+ *  (suscriptores del controlador y evento 'estereo-modo'). */
+export function fijarModo(m) {
+    if (!esPortal(m)) {
+        console.warn('Modo estéreo inválido:', m);
+        return false;
+    }
+    return controladorCompartido().fijar(m);
+}
+/** Escucha cambios de modo (esta pestaña y otras pestañas vía `storage`). Devuelve desuscriptor.
+ *  En los eventos `storage` de 'estereo-modo' o 'taller-modo' no se informa el valor entrante, sino
+ *  el modo que resulta de releer la preferencia por el mismo camino que leerModo(): así el modo
+ *  informado y el que devuelve la lectura coinciden (la clave unificada borrada cae en el respaldo
+ *  del Taller o en el inicial, y mientras rige el respaldo un cambio de 'taller-modo' también se informa). */
+export function alCambiarModo(fn) {
+    const handler = (ev) => {
+        const evDetalle = ev;
+        const evStorage = ev;
+        const detalle = evDetalle && evDetalle.detail;
+        if (ev && detalle && typeof detalle.modo === 'string') {
+            if (esPortal(detalle.modo))
+                fn(detalle.modo);
+            return;
+        }
+        if (ev && evStorage && (evStorage.key === CLAVE || evStorage.key === CLAVE_TALLER)) {
+            // El controlador compartido se actualiza primero (sin avisar, para no duplicar) y el modo
+            // informado sale de la misma lectura que hace el resto del portal.
+            controladorCompartido().sincronizarDesdeAlmacenamiento(false);
+            fn(leerModo());
+        }
+    };
+    window.addEventListener('estereo-modo', handler);
+    window.addEventListener('storage', handler);
+    return () => {
+        window.removeEventListener('estereo-modo', handler);
+        window.removeEventListener('storage', handler);
+    };
+}
+/** true si el usuario prefiere poco movimiento (sin DOM: false). */
 export function movimientoReducido() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function')
+        return false;
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
-
 /** Prueba una vez si hay WebGL (webgl2 o webgl) en un canvas descartable. Cachea el resultado. */
 let _cacheWebGL = null;
 export function hayWebGL() {
-  if (_cacheWebGL !== null) return _cacheWebGL;
-  const c = document.createElement('canvas');
-  try {
-    _cacheWebGL = !!(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch (_) {
-    _cacheWebGL = false;
-  }
-  return _cacheWebGL;
+    if (_cacheWebGL !== null)
+        return _cacheWebGL;
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+        _cacheWebGL = false;
+        return _cacheWebGL;
+    }
+    const c = document.createElement('canvas');
+    try {
+        _cacheWebGL = !!(c.getContext('webgl2') || c.getContext('webgl'));
+    }
+    catch {
+        _cacheWebGL = false;
+    }
+    return _cacheWebGL;
 }
