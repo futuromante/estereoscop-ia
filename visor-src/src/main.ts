@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { cargarCatalogo, cargarModelo, completarCamara, urlLicencia, pieImpresion, combinarCatalogos, guardarMostrarNC, leerMostrarNC, etiquetaUso, type Catalogo, type Objeto } from './catalogo';
 import { Visor3D, type Ojos } from './escena';
+import { ControladorModo, esVisor, type ModoVisor } from './modo';
 import { parametrosEstereo, rangoProfundidad, rangoVisible, fovVerticalGrados, tanHAjustado, fovVerticalDesdeTanH, distanciaVistaInicial, distanciaMinimaLibre, distanciaSuperficie } from './camara';
 import { DUBOIS_ROJO_CIAN, DUBOIS_VERDE_MAGENTA } from './anaglifo';
 import { armarDisposicion, dibujar, tocar, sobreInterfaz, corrimiento, FUENTE, type Disposicion, type EstadoHud, type FilaFicha, type Ojo } from './hud';
@@ -32,6 +33,7 @@ const SUGERENCIA: Record<Modo, string> = {
   mono: 'Arrastrá para girar · rueda o pellizco para acercar · E: ejes',
   cruzado: 'Cruzá la mirada: el ojo derecho mira la mitad izquierda. · E: ejes',
   paralelo: 'Mirada paralela: cada ojo mira su mitad (o usá un visor). · E: ejes',
+  anaglifo: 'Anteojos de anaglifo (el visor usa la variante que pidas). · E: ejes',
   'rojo-cian': 'Anteojos rojo/cian: rojo en el ojo izquierdo. · E: ejes',
   'verde-magenta': 'Anteojos verde/magenta: verde en el ojo izquierdo. · E: ejes',
 };
@@ -50,11 +52,15 @@ let catalogo: Catalogo; let indice = 0; let obj: Objeto;
 let crudos: { libre: Catalogo; nc: Catalogo | null } = { libre: { version: '', objetos: [] }, nc: null };
 let hayNC = 0; let mostrarNC = true;
 const SOLO_LIBRE = import.meta.env.VITE_SOLO_LIBRE === '1';
-let modo: Modo = (MODOS.find((m) => m.id === q.get('modo'))?.id) ?? 'cruzado';
+/** Modo de exhibición a través del controlador único (capa 2). El visor no persiste el modo en
+ *  localStorage: lee solo ?modo= de la URL (por omisión 'cruzado'), como siempre; la separación
+ *  ocular y la convergencia calculadas por el motor se multiplican por los factores del controlador (1 = sin cambio). */
+const modoUrl = q.get('modo');
+const modoCtl = new ControladorModo({ persistir: false, almacenamiento: null, inicial: esVisor(modoUrl) ? modoUrl : 'cruzado' });
 const paneles = { objetos: false, ficha: true, imprimir: false };
 const fichaEst: EstadoFicha = leerFicha(window.innerHeight || 800, window.innerWidth || 1200);
 let paginaLista = 0, aviso = '', avisoHasta = 0;
-const impresion: { modo: Modo; tamano: Tamano; ocupado: boolean } = { modo, tamano: 'pantalla', ocupado: false };
+const impresion: { modo: Modo; tamano: Tamano; ocupado: boolean } = { modo: modoCtl.modo, tamano: 'pantalla', ocupado: false };
 let ojos: Ojos = { base: 0, convergencia: 1, tanH: 18 / 85, aspecto: 1.4, cerca: 0.1, lejos: 100 };
 let rango = { zCercano: 1, zLejano: 2 };
 let rangoCompleto = { zCercano: 1, zLejano: 2 };
@@ -123,7 +129,7 @@ function ajustarLienzo(): void {
 }
 
 function tam(): { W: number; H: number; doble: boolean; ew: number } {
-  const { W, H } = medidaEscena(); const doble = modo === 'cruzado' || modo === 'paralelo';
+  const { W, H } = medidaEscena(); const modo = modoCtl.modo; const doble = modo === 'cruzado' || modo === 'paralelo';
   return { W, H, doble, ew: doble ? Math.floor(W / 2) : W };
 }
 
@@ -179,7 +185,8 @@ function actualizarEstereo(): void {
   rango = rangoVisible(girando ? v.muestra : v.puntos, camara.position.toArray() as [number, number, number], adelante.toArray() as [number, number, number],
     derecha.toArray() as [number, number, number], arriba.toArray() as [number, number, number], tanH, tanH / aspecto, v.diagonal * 1e-3);
   const p = parametrosEstereo(rango.zCercano, rango.zLejano, tanH, { disparidadMax: cb.disparidad_max_fraccion_ancho, margenVentana: cb.margen_ventana });
-  ojos = { base: p.base, convergencia: p.convergencia, tanH, aspecto, cerca: Math.min(v.diagonal * 0.02, rango.zCercano * 0.5), lejos: rango.zLejano + v.diagonal * 4 };
+  // Factores de exhibición del controlador de modos (1 = sin cambio).
+  ojos = { base: p.base * modoCtl.separacion, convergencia: p.convergencia * modoCtl.convergencia, tanH, aspecto, cerca: Math.min(v.diagonal * 0.02, rango.zCercano * 0.5), lejos: rango.zLejano + v.diagonal * 4 };
   // Fotos estéreo reales: la disparidad ya está en las fotos; las cámaras no se separan y no se gira.
   controles.enableRotate = !obj.externo?.foto;
   if (obj.externo?.foto) { ojos.base = 0; ojos.convergencia = camara.position.distanceTo(controles.target); }
@@ -256,7 +263,7 @@ function textoEscala(): string {
 }
 
 function estadoHud(ancho: number, alto: number): EstadoHud {
-  const { doble, ew } = tam();
+  const { doble, ew } = tam(); const modo = modoCtl.modo;
   let sug = SUGERENCIA[modo];
   if (obj.externo?.foto) sug = sug.replace(/Arrastrá para girar · /, '');
   if (doble && ew < 330) sug = 'Girá el teléfono: el par pide horizontal.';
@@ -276,7 +283,7 @@ function estadoHud(ancho: number, alto: number): EstadoHud {
 function redibujarHud(): void {
   const { H, ew } = tam(); const dpr = v.renderer.getPixelRatio();
   disp = armarDisposicion(estadoHud(ew, H), medir);
-  const ojosHud: Ojo[] = modo === 'mono' ? [0] : [-1, 1];
+  const ojosHud: Ojo[] = modoCtl.modo === 'mono' ? [0] : [-1, 1];
   for (const ojo of ojosHud) {
     const h = huds.get(ojo)!; const w = Math.round(ew * dpr), hh = Math.round(H * dpr);
     if (h.c.width !== w || h.c.height !== hh) { h.c.width = w; h.c.height = hh; h.t.dispose(); }
@@ -287,6 +294,7 @@ function redibujarHud(): void {
 
 function render(): void {
   const { W, H, doble, ew } = tam(); const dpr = v.renderer.getPixelRatio();
+  const modo = modoCtl.modo;
   const r = v.renderer; r.setRenderTarget(null); r.setViewport(0, 0, W, H); r.setClearColor(0xfbf7ec, 1); r.clear();
   if (!v.modelo) return;
   if (modo === 'mono') {
@@ -350,7 +358,7 @@ async function elegir(i: number): Promise<void> {
     indice = (i + n) % n; obj = nuevo;
   } catch (e) { cargando = false; avisar('No se pudo cargar el modelo: ' + String((e as Error).message ?? e), 6000); return; }
   cargando = false; vistaInicial(); actualizarEstereo(); actualizarInterfaz(); redibujarHud();
-  const u = new URL(location.href); u.searchParams.set('objeto', obj.id); u.searchParams.set('modo', modo); u.hash = ''; history.replaceState(null, '', u);
+  const u = new URL(location.href); u.searchParams.set('objeto', obj.id); u.searchParams.set('modo', modoCtl.modo); u.hash = ''; history.replaceState(null, '', u);
 }
 
 /** Completa un resultado de búsqueda con su contraparte resuelta (archivos y licencia confirmados). */
@@ -580,7 +588,7 @@ function exportarVista(): Record<string, unknown> {
   const o = ojosCatalogo();
   const aspecto = Math.min(Math.max(o.aspecto, 0.5), 2.5);
   return {
-    formato: 'estereoscop-ia/vista@1', objeto: obj.id, modo, generado: new Date().toISOString(),
+    formato: 'estereoscop-ia/vista@1', objeto: obj.id, modo: modoCtl.modo, generado: new Date().toISOString(),
     marco: 'glTF (Y arriba), mismas unidades que el GLB del catálogo; Blender (x, y, z) = glTF (x, −z, y)',
     posicion: camara.position.toArray(), objetivo: controles.target.toArray(), arriba: [0, 1, 0], adelante: ad.toArray(),
     lente_mm: cb.lente_mm, sensor_mm: cb.sensor_mm, ajuste_sensor: 'HORIZONTAL', aspecto,
@@ -608,7 +616,7 @@ async function generar(modoI: Modo = impresion.modo, tamano: Tamano = impresion.
 
 async function accion(a: string): Promise<void> {
   const [k, val] = a.split(/:(.*)/s);
-  if (k === 'modo') { modo = val as Modo; impresion.modo = modo; const u = new URL(location.href); u.searchParams.set('modo', modo); history.replaceState(null, '', u); }
+  if (k === 'modo') { modoCtl.fijar(val as ModoVisor); impresion.modo = modoCtl.modo; const u = new URL(location.href); u.searchParams.set('modo', modoCtl.modo); history.replaceState(null, '', u); }
   else if (k === 'anterior') await elegir(indice - 1);
   else if (k === 'siguiente') await elegir(indice + 1);
   else if (k === 'objeto') { paneles.objetos = false; paneles.ficha = true; const i = catalogo.objetos.findIndex((o) => o.id === val); if (i < 0) avisar('Objeto no encontrado.'); else await elegir(i); }
@@ -660,7 +668,7 @@ async function accion(a: string): Promise<void> {
 
 // Toques: se busca a qué mitad y a qué ojo corresponde, y se compensa el corrimiento del nivel de cada elemento.
 function ubicar(ev: PointerEvent): { x: number; y: number; ojo: Ojo } {
-  const r = canvas.getBoundingClientRect(); const { doble, ew } = tam();
+  const r = canvas.getBoundingClientRect(); const { doble, ew } = tam(); const modo = modoCtl.modo;
   let x = ev.clientX - r.left; const y = ev.clientY - r.top; let ojo: Ojo = 0;
   if (doble) { const der = x >= ew; if (der) x -= ew; ojo = modo === 'cruzado' ? (der ? -1 : 1) : (der ? 1 : -1); }
   else if (modo !== 'mono') ojo = 0; // anaglifo: el punto medio entre los dos ojos
@@ -751,7 +759,7 @@ window.__visor = {
     const suma = tiempos.reduce((a, b) => a + b, 0);
     sucio = true; hudSucio = true;
     return {
-      modo, muestrasAnaglifo,
+      modo: modoCtl.modo, muestrasAnaglifo,
       dpr: v.renderer.getPixelRatio(),
       lienzo: { css: medidaEscena(), buf: [Math.round(medidaEscena().W * v.renderer.getPixelRatio()), Math.round(medidaEscena().H * v.renderer.getPixelRatio())] },
       ms: Math.round(elapsed), n,
@@ -825,7 +833,7 @@ function aplicarFicha(): void {
   cuerpo.className = lugar;
   aside.classList.toggle('colapsada', !fichaEst.expandida);
   aside.classList.toggle('hoja', esHojaInferior(W, H));
-  const par = (modo === 'cruzado' || modo === 'paralelo') && lugar === 'abajo';
+  const par = (modoCtl.modo === 'cruzado' || modoCtl.modo === 'paralelo') && lugar === 'abajo';
   aside.classList.toggle('par', par);
   aside.style.width = ''; aside.style.height = ''; aside.style.flexBasis = '';
   if (lugar === 'costado') {
@@ -887,6 +895,7 @@ function rellenarCopia(copia: HTMLElement): void {
 function aplicarTexteo(): void {
   const aside = document.getElementById('ficha');
   if (!aside) return;
+  const modo = modoCtl.modo;
   const anaglifo = modo === 'rojo-cian' || modo === 'verde-magenta';
   const { doble, ew } = tam();
   aside.classList.toggle('texteo-mono', modo === 'mono');

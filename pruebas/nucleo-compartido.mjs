@@ -399,7 +399,7 @@ function transpilarConTsc(tsc, srcDir, archivos) {
   try {
     execFileSync(process.execPath, [
       tsc, '--target', 'es2022', '--module', 'esnext', '--noCheck',
-      '--skipLibCheck', '--outDir', temporario,
+      '--skipLibCheck', '--rootDir', srcDir, '--outDir', temporario,
       ...archivos.map((archivo) => join(srcDir, archivo))
     ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     return Object.fromEntries(archivos.map((archivo) => [
@@ -411,7 +411,61 @@ function transpilarConTsc(tsc, srcDir, archivos) {
   }
 }
 
-const pares = ['anaglifo', 'camara'];
+const pares = ['anaglifo', 'camara', 'escena', 'modo'];
+
+// Tabla explícita y estricta de correspondencias de especificadores de importación entre el
+// TypeScript fuente (visor-src/src/) y el JavaScript del portal (js/estereo/). Cada módulo declara
+// la lista completa de especificadores que pueden aparecer en una declaración real de import o
+// export (la forma «... from 'especificador'» y la importación de efectos secundarios «import 'x'»),
+// con su especificador en el portal. Al comparar, se reemplaza el especificador del fuente por el
+// del portal SOLO en esas posiciones reales (nunca en cualquier cadena del archivo) y, además, se
+// comprueba que no aparezca en el fuente ningún especificador que no esté en la tabla, ni en el
+// portal ninguno que no la declare: cualquier otra diferencia entre archivos hace fallar la prueba.
+//
+// Notas:
+// - 'three' se resuelve igual en ambos lados (en el portal lo resuelve el importmap del sitio a
+//   ./vendor/three/build/three.module.js), así que la correspondencia es idéntica y queda declarada.
+// - Los addons de three.js cambian de «three/examples/jsm/...» a «../../vendor/three/examples/jsm/...».
+// - Los módulos locales del fuente van sin extensión («./camara») y en el portal con «.js».
+// - Las importaciones que solo traen tipos (por ejemplo «import type { LuzVisor } from './catalogo'»
+//   en escena.ts) se eliminan al emitir: no aparecen en los tokens, así que no necesitan fila.
+// - Las importaciones dinámicas (import('x')) no están presentes en estos módulos: si alguien
+//   agregara una con rutas distintas, la comparación fallaría (no se normalizan).
+const TABLA_IMPORTS = {
+  anaglifo: [],
+  camara: [],
+  escena: [
+    ['three', 'three'],
+    ['three/examples/jsm/loaders/GLTFLoader.js', '../../vendor/three/examples/jsm/loaders/GLTFLoader.js'],
+    ['three/examples/jsm/libs/meshopt_decoder.module.js', '../../vendor/three/examples/jsm/libs/meshopt_decoder.module.js'],
+    ['three/examples/jsm/postprocessing/Pass.js', '../../vendor/three/examples/jsm/postprocessing/Pass.js'],
+    ['three/examples/jsm/environments/RoomEnvironment.js', '../../vendor/three/examples/jsm/environments/RoomEnvironment.js'],
+    ['./camara', './camara.js'],
+    ['./anaglifo', './anaglifo.js'],
+  ],
+  modo: [],
+};
+
+// Un token de cadena empieza y termina con la misma comilla (el tokenizador no parte las cadenas).
+function esCadena(t) {
+  return typeof t === 'string' && t.length >= 2 &&
+    ((t[0] === "'" && t.endsWith("'")) || (t[0] === '"' && t.endsWith('"')) || (t[0] === '`' && t.endsWith('`')));
+}
+
+// Especificadores de import/export reales en una secuencia de tokens: el literal que sigue a «from»
+// (import/export con cláusula from, incluido «export * from») y el literal que sigue a «import»
+// directamente (importación de efectos secundarios «import 'x';»). Devuelve { indice, especificador }.
+function especificadoresImport(tokens) {
+  const lista = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i] === 'from' && esCadena(tokens[i + 1])) {
+      lista.push({ indice: i + 1, especificador: tokens[i + 1].slice(1, -1) });
+    } else if (tokens[i] === 'import' && esCadena(tokens[i + 1])) {
+      lista.push({ indice: i + 1, especificador: tokens[i + 1].slice(1, -1) });
+    }
+  }
+  return lista;
+}
 const rutaEsquema = resolve(raiz, 'datos/esquemas/resultado.schema.json');
 // Copiado de visor-src/src/fuentes/resultado.schema.json.
 const REQUERIDOS_ESQUEMA = [
@@ -712,18 +766,47 @@ if (!hayDirectorio) {
         comprobar('js/estereo/' + nombre + '.js y ' + nombre +
           '.ts sin comentarios de bloque, cadenas ni plantillas sin cerrar',
           errores.length === 0, errores.join('; '));
+
+        // Correspondencia estricta de especificadores de importación: todos los que aparecen en
+        // posiciones reales de import/export deben estar declarados en la tabla (en el fuente con
+        // su valor, en el portal con el suyo). Un especificador desconocido hace fallar la prueba.
+        const tabla = TABLA_IMPORTS[nombre];
+        if (!Array.isArray(tabla)) {
+          comprobar('tabla de correspondencias de importación de ' + nombre, false,
+            'falta la fila del módulo en TABLA_IMPORTS');
+          continue;
+        }
+        const mapaFuente = new Map(tabla);
+        const mapaPortal = new Map(tabla.map(([fuente, portalEs]) => [portalEs, fuente]));
+        const importsFuente = especificadoresImport(b);
+        const importsPortal = especificadoresImport(a);
+        const sinTablaFuente = importsFuente.filter((e) => !mapaFuente.has(e.especificador));
+        comprobar('todos los especificadores de import/export de ' + nombre + '.ts están en la tabla',
+          sinTablaFuente.length === 0,
+          sinTablaFuente.map((e) => JSON.stringify(e.especificador)).join(', '));
+        const sinTablaPortal = importsPortal.filter((e) => !mapaPortal.has(e.especificador));
+        comprobar('todos los especificadores de import/export de js/estereo/' + nombre + '.js están en la tabla',
+          sinTablaPortal.length === 0,
+          sinTablaPortal.map((e) => JSON.stringify(e.especificador)).join(', '));
+        // Normalización solo de especificadores reales: el resto de las cadenas se compara tal cual.
+        const bNorm = b.slice();
+        for (const e of importsFuente) {
+          if (mapaFuente.has(e.especificador)) bNorm[e.indice] = "'" + mapaFuente.get(e.especificador) + "'";
+        }
+
         let k = 0;
-        while (k < a.length && k < b.length && a[k] === b[k]) k++;
+        while (k < a.length && k < bNorm.length && a[k] === bNorm[k]) k++;
         // Con un comentario o cadena sin cerrar la comparación no es confiable
         // (el resto del archivo puede quedar invisible al tokenizador): falla.
-        const iguales = errores.length === 0 && a.length === b.length && k === a.length;
+        const iguales = errores.length === 0 && a.length === bNorm.length && k === a.length;
         const detalle = errores.length > 0
           ? errores.join('; ')
-          : k < Math.min(a.length, b.length)
+          : k < Math.min(a.length, bNorm.length)
             ? 'divergencia en el token ' + k + ': portal ' + JSON.stringify(a[k]) +
-              ' vs fuente ' + JSON.stringify(b[k])
-            : 'distinta cantidad de tokens: portal ' + a.length + ' vs fuente ' + b.length;
-        comprobar('js/estereo/' + nombre + '.js ≡ ' + nombre + '.ts (' + metodo + ')',
+              ' vs fuente ' + JSON.stringify(bNorm[k])
+            : 'distinta cantidad de tokens: portal ' + a.length + ' vs fuente ' + bNorm.length;
+        comprobar('js/estereo/' + nombre + '.js ≡ ' + nombre +
+          '.ts (' + metodo + ', especificadores normalizados según la tabla)',
           iguales, iguales ? '' : detalle);
       }
     }
