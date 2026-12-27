@@ -55,6 +55,10 @@ export interface EstadoHud {
   sugerencia: string;
   /** Trío cartesiano de consulta visible (botón «Ejes» resaltado). */
   ejes?: boolean;
+  /** Pieza de foto estéreo: el paneo es directo y no se muestra el botón «Mover». */
+  esFoto?: boolean;
+  /** Modo «Mover» activo en objetos 3D (botón resaltado). */
+  modoMover?: boolean;
   credito: { texto: string; avisos: string[]; nota: string | null; etiqueta?: string };
   /** Piezas no comerciales: cuántas hay en el build y si se muestran. El interruptor aparece solo si hay. */
   nc?: { hay: number; mostrar: boolean };
@@ -114,6 +118,7 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
   x = m; y += bh + g;
   boton('‹', 'anterior'); boton(angosto ? 'Objetos' : (e.etiquetaObjeto ?? `Objeto ${e.indice + 1} de ${e.objetos.length}`), 'panel:objetos', { marcado: e.paneles.objetos }); boton('›', 'siguiente');
   boton(angosto ? 'Vista' : 'Vista Blender', 'reiniciar');
+  if (!e.esFoto) boton('Mover', 'mover', { marcado: Boolean(e.modoMover) });
   boton('Ficha', 'panel:ficha', { marcado: e.paneles.ficha });
   boton('Imprimir', 'panel:imprimir', { marcado: e.paneles.imprimir });
   boton('Exportar', 'exportar');

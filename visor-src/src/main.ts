@@ -8,6 +8,7 @@ import { ControladorModo, esVisor } from './modo';
 import { parametrosEstereo, rangoProfundidad, rangoVisible, fovVerticalGrados, tanHAjustado, fovVerticalDesdeTanH, distanciaVistaInicial, distanciaMinimaLibre, distanciaSuperficie } from './camara';
 import { DUBOIS_ROJO_CIAN, DUBOIS_VERDE_MAGENTA } from './anaglifo';
 import { armarDisposicion, dibujar, tocar, sobreInterfaz, corrimiento, FUENTE, type Disposicion, type EstadoHud, type FilaFicha, type Ojo } from './hud';
+import { acotarObjetivoPaneo, configurarInteraccion, esTeclaPaneo, pasoPaneo, type Vec3 } from './paneo';
 import { puedeAcoplarCostado, esHojaInferior, acotarAlto, acotarAncho, leerFicha, guardarFicha, ALTO_LINEA, ojoDeCopia, desplazamientoTexteo, type EstadoFicha } from './ficha';
 import { imprimir, TAMANOS, type Modo, type Tamano, type ResultadoImpresion } from './imprimir';
 import { albedoMedio, cargarModelo3D, normalizar } from './fuentes/cargadores';
@@ -66,6 +67,9 @@ let ojos: Ojos = { base: 0, convergencia: 1, tanH: 18 / 85, aspecto: 1.4, cerca:
 let rango = { zCercano: 1, zLejano: 2 };
 let rangoCompleto = { zCercano: 1, zLejano: 2 };
 let colocando = false;
+let modoMover = false;
+let objetivoBase = new THREE.Vector3();
+let halfExtentsCaja = new THREE.Vector3();
 let sucio = true, hudSucio = true, ultimoHud = 0, cargando = true, girando = false, secuencia = 0;
 /** Solo versión web: lo instala el módulo de precarga. En unarchivo se elimina con el define de Vite. */
 type ManejadorModelo = (o: Objeto, visor: Visor3D) => Promise<ArrayBuffer>;
@@ -109,9 +113,16 @@ let disp: Disposicion;
 
 const controles = new OrbitControls(camara, canvas);
 controles.enableDamping = q.get('prueba') !== '1'; controles.dampingFactor = 0.12; controles.screenSpacePanning = true;
-controles.addEventListener('change', () => { if (!colocando) noEntrarEnElObjeto(); sucio = true; });
+controles.addEventListener('change', () => {
+  if (!colocando) {
+    noEntrarEnElObjeto();
+    aplicarLimitePaneo();
+  }
+  sucio = true;
+});
 controles.addEventListener('start', () => { girando = true; });
 controles.addEventListener('end', () => { girando = false; sucio = true; hudSucio = true; });
+aplicarModoInteraccion();
 
 function ventana(): { W: number; H: number } {
   const vv = window.visualViewport;
@@ -141,7 +152,7 @@ function colocarEnEjeBlender(distancia: number, posicionExacta?: [number, number
   const objetivo = new THREE.Vector3().fromArray(c.posicion).addScaledVector(adelante, cb.distancia);
   if (posicionExacta) camara.position.fromArray(posicionExacta);
   else camara.position.copy(objetivo).addScaledVector(adelante, -distancia);
-  controles.target.copy(objetivo); camara.lookAt(objetivo);
+  controles.target.copy(objetivo); objetivoBase.copy(objetivo); camara.lookAt(objetivo);
   colocando = true; // las colocaciones programáticas (vista Blender, inicial) no pasan por el freno de superficie
   controles.minDistance = distanciaMinimaLibre(v.diagonal);
   controles.maxDistance = Math.max(cb.distancia * 6, distancia * 2);
@@ -190,7 +201,7 @@ function actualizarEstereo(): void {
   // Factores de exhibición del controlador de modos (1 = sin cambio).
   ojos = { base: p.base * modoCtl.separacion, convergencia: p.convergencia * modoCtl.convergencia, tanH, aspecto, cerca: Math.min(v.diagonal * 0.02, rango.zCercano * 0.5), lejos: rango.zLejano + v.diagonal * 4 };
   // Fotos estéreo reales: la disparidad ya está en las fotos; las cámaras no se separan y no se gira.
-  controles.enableRotate = !obj.externo?.foto;
+  aplicarModoInteraccion();
   if (obj.externo?.foto) { ojos.base = 0; ojos.convergencia = camara.position.distanceTo(controles.target); }
   // La base ya sale del rango de profundidad (disparidad ≤ tope): al acercarse se achica sola. Acá solo se mide cuánto.
   const dist = camara.position.distanceTo(controles.target);
@@ -214,6 +225,81 @@ function noEntrarEnElObjeto(): void {
   const s = distanciaSuperficie(puntos, controles.target.toArray() as [number, number, number], d.toArray() as [number, number, number], v.diagonal * 0.03);
   const limite = Math.max(distanciaMinimaLibre(v.diagonal), s + v.diagonal * 0.02);
   if (dist < limite) camara.position.copy(controles.target).addScaledVector(d, limite);
+}
+
+/** Configura OrbitControls según el tipo de pieza (foto o 3D) y el modo «Mover». */
+function aplicarModoInteraccion(): void {
+  const cfg = configurarInteraccion(Boolean(obj?.externo?.foto), modoMover);
+  controles.enableRotate = cfg.enableRotate;
+  controles.enablePan = cfg.enablePan;
+  controles.mouseButtons = {
+    LEFT: cfg.mouseLeft === 'pan' ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
+    MIDDLE: THREE.MOUSE.DOLLY,
+    RIGHT: cfg.mouseRight === 'pan' ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
+  };
+  controles.touches = {
+    ONE: cfg.touchOne === 'pan' ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE,
+    TWO: cfg.touchTwo === 'dolly-pan' ? THREE.TOUCH.DOLLY_PAN : THREE.TOUCH.DOLLY_ROTATE,
+  };
+}
+
+/** Guarda los semiejes de la caja del modelo actual para acotar el paneo. */
+function actualizarCajaModelo(): void {
+  if (!v.modelo) { halfExtentsCaja.set(0, 0, 0); return; }
+  const caja = new THREE.Box3().setFromObject(v.modelo);
+  if (caja.isEmpty()) { halfExtentsCaja.set(0, 0, 0); return; }
+  const tamano = caja.getSize(new THREE.Vector3());
+  halfExtentsCaja.set(tamano.x / 2, tamano.y / 2, tamano.z / 2);
+}
+
+/** Bases y semiejes visibles de la cámara actual, para acotar y desplazar el paneo. */
+function datosPaneo(): { derecha: Vec3; arriba: Vec3; adelante: Vec3; distancia: number; visX: number; visY: number } | null {
+  if (!obj || !v.modelo) return null;
+  camara.updateMatrixWorld();
+  const derecha = new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 0).normalize();
+  const arriba = new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 1).normalize();
+  const adelante = new THREE.Vector3(); camara.getWorldDirection(adelante);
+  const distancia = camara.position.distanceTo(controles.target);
+  const aspecto = Math.max(camara.aspect || 1, 1e-6);
+  const tanV = Math.tan(THREE.MathUtils.degToRad(camara.fov * 0.5));
+  const tanH = tanV * aspecto;
+  return {
+    derecha: derecha.toArray() as Vec3,
+    arriba: arriba.toArray() as Vec3,
+    adelante: adelante.toArray() as Vec3,
+    distancia,
+    visX: distancia * tanH,
+    visY: distancia * (tanH / aspecto),
+  };
+}
+
+/** Corrige target y posición de cámara con el mismo delta para no salir del límite de paneo. */
+function aplicarLimitePaneo(): void {
+  const d = datosPaneo();
+  if (!d) return;
+  const r = acotarObjetivoPaneo(
+    objetivoBase.toArray() as Vec3,
+    controles.target.toArray() as Vec3,
+    halfExtentsCaja.toArray() as Vec3,
+    d.derecha, d.arriba, d.adelante,
+    d.distancia, d.visX, d.visY,
+  );
+  const [dx, dy, dz] = r.delta;
+  if (dx === 0 && dy === 0 && dz === 0) return;
+  controles.target.x += dx; controles.target.y += dy; controles.target.z += dz;
+  camara.position.x += dx; camara.position.y += dy; camara.position.z += dz;
+}
+
+/** Paneo con Shift + flechas: mueve cámara y objetivo y vuelve a aplicar el límite. */
+function panearConTeclado(tecla: 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown'): void {
+  const d = datosPaneo();
+  if (!d) return;
+  const paso = pasoPaneo(tecla, d.derecha, d.arriba, d.visX, d.visY);
+  camara.position.x += paso[0]; camara.position.y += paso[1]; camara.position.z += paso[2];
+  controles.target.x += paso[0]; controles.target.y += paso[1]; controles.target.z += paso[2];
+  aplicarLimitePaneo();
+  controles.update();
+  sucio = true; hudSucio = true;
 }
 
 /** Escala del observador: base/distancia actual respecto de la que tendría a la distancia de Blender en la misma dirección (1 = sin reducir). */
@@ -267,7 +353,8 @@ function textoEscala(): string {
 function estadoHud(ancho: number, alto: number): EstadoHud {
   const { doble, ew } = tam(); const modo = modoCtl.modo;
   let sug = SUGERENCIA[modo];
-  if (obj.externo?.foto) sug = sug.replace(/Arrastrá para girar · /, '');
+  if (obj.externo?.foto) sug = sug.replace(/Arrastrá para girar · /, 'Arrastrá para mover · ');
+  else if (modoMover) sug = sug.replace('Arrastrá para girar', 'Arrastrá para desplazar');
   if (doble && ew < 330) sug = 'Girá el teléfono: el par pide horizontal.';
   else if (textoEscala()) sug = `${sug} · ${textoEscala()}`;
   return {
@@ -277,6 +364,7 @@ function estadoHud(ancho: number, alto: number): EstadoHud {
     impresion: { modo: impresion.modo, tamano: impresion.tamano, tamanos: (Object.keys(TAMANOS) as Tamano[]).map((k) => ({ id: k, nombre: TAMANOS[k].nombre })), ocupado: impresion.ocupado },
     aviso: Date.now() < avisoHasta ? aviso : '', sugerencia: cargando ? 'Cargando el modelo…' : sug,
     ejes: v.ejesVisibles,
+    esFoto: Boolean(obj.externo?.foto), modoMover,
     credito: { texto: obj.atribucion.texto, avisos: obj.atribucion.avisos_marca ?? [], nota: obj.atribucion.nota, etiqueta: etiquetaUso(obj) },
     nc: { hay: hayNC, mostrar: mostrarNC },
   };
@@ -358,7 +446,9 @@ async function elegir(i: number): Promise<void> {
     if (sec !== secuencia) return;
     if (nuevo.puntero) completarCamara(nuevo, v.puntos); // pieza en vivo: sin render de Blender, la cámara sale de su geometría
     indice = (i + n) % n; obj = nuevo;
+    modoMover = false; aplicarModoInteraccion();
   } catch (e) { cargando = false; avisar('No se pudo cargar el modelo: ' + String((e as Error).message ?? e), 6000); return; }
+  actualizarCajaModelo();
   cargando = false; vistaInicial(); actualizarEstereo(); actualizarInterfaz(); redibujarHud();
   const u = new URL(location.href); u.searchParams.set('objeto', obj.id); u.searchParams.set('modo', modoCtl.modo); u.hash = ''; history.replaceState(null, '', u);
 }
@@ -431,7 +521,9 @@ async function abrirFoto(r: ResultadoNormalizado, veredicto: Veredicto, t0: numb
     const tamano: [number, number, number] = [aspecto, 1, 0.001];
     obj = resultadoAObjeto(r, veredicto, tamano, { foto: { forma, confianza } });
     obj.camara_blender = camaraAutomatica(tamano, { azimutGrados: 0, elevacionGrados: 0, margen: 1.02 });
+    modoMover = false; aplicarModoInteraccion();
     v.ponerModelo(grupo, obj.luz?.visor);
+    actualizarCajaModelo();
     vistaBlender(); actualizarEstereo(); actualizarInterfaz(); redibujarHud();
     await new Promise<void>((listo) => requestAnimationFrame(() => requestAnimationFrame(() => listo())));
     if (sec !== secuencia) throw new Error('Pedido descartado por otro más reciente.');
@@ -538,7 +630,9 @@ async function abrirExterno(r: ResultadoNormalizado): Promise<MedidaApertura> {
     r.animaciones = animaciones;
     history.replaceState(null, '', enlaceDirecto(location.href, r)); completarConWikidata(r);
     if (plano) obj.camara_blender = camaraAutomatica(tamano, { elevacionGrados: 40 });
+    modoMover = false; aplicarModoInteraccion();
     v.ponerModelo(grupo, obj.luz?.visor);
+    actualizarCajaModelo();
     vistaInicial(); actualizarEstereo(); actualizarInterfaz(); redibujarHud();
     // Dos cuadros: el pedido no se da por abierto hasta que hay algo dibujado.
     await new Promise<void>((listo) => requestAnimationFrame(() => requestAnimationFrame(() => listo())));
@@ -661,6 +755,13 @@ async function accion(a: string): Promise<void> {
     }
   }
   else if (k === 'pagina') paginaLista = Math.max(0, paginaLista + Number(val));
+  else if (k === 'mover') {
+    if (!obj?.externo?.foto) {
+      modoMover = !modoMover;
+      aplicarModoInteraccion();
+      avisar(modoMover ? 'Modo mover: arrastrá para desplazar.' : 'Modo girar: arrastrá para rotar.');
+    }
+  }
   else if (k === 'reiniciar') { vistaBlender(); avisar('Volviste a la vista del render de Blender.'); }
   else if (k === 'ejes') { const visibles = v.setEjes(!v.ejesVisibles); avisar(visibles ? 'Ejes visibles' : 'Ejes ocultos', 1800); }
   else if (k === 'exportar') { const j = exportarVista(); bajar(`vista_${obj.id}.json`, new Blob([JSON.stringify(j, null, 1)], { type: 'application/json' })); avisar(`Vista exportada: vista_${obj.id}.json`); }
@@ -686,13 +787,24 @@ canvas.addEventListener('pointerdown', (ev) => {
   if (it?.accion) { ev.stopImmediatePropagation(); ev.preventDefault(); void accion(it.accion); return; }
   if (sobreInterfaz(disp, p.x, p.y, p.ojo)) { ev.stopImmediatePropagation(); ev.preventDefault(); }
 }, { capture: true });
-canvas.addEventListener('pointermove', (ev) => { if (!disp) return; const p = ubicar(ev); canvas.style.cursor = tocar(disp, p.x, p.y, p.ojo) ? 'pointer' : 'grab'; });
+canvas.addEventListener('pointermove', (ev) => {
+  if (!disp) return;
+  const p = ubicar(ev);
+  if (tocar(disp, p.x, p.y, p.ojo)) canvas.style.cursor = 'pointer';
+  else canvas.style.cursor = (Boolean(obj?.externo?.foto) || modoMover) ? 'move' : 'grab';
+});
 window.addEventListener('keydown', (ev) => {
   const t = ev.target as HTMLElement | null;
   if (t?.isContentEditable || t?.closest('#ficha, #barra, button, a, input, textarea, select, [contenteditable]')) return;
-  if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-  if (ev.key === 'ArrowRight') void accion('siguiente');
-  if (ev.key === 'ArrowLeft') void accion('anterior');
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.shiftKey && esTeclaPaneo(ev.key)) {
+    ev.preventDefault();
+    panearConTeclado(ev.key);
+    return;
+  }
+  if (ev.repeat) return;
+  if (!ev.shiftKey && ev.key === 'ArrowRight') void accion('siguiente');
+  if (!ev.shiftKey && ev.key === 'ArrowLeft') void accion('anterior');
   if (ev.key === 'e' || ev.key === 'E') void accion('ejes');
 });
 function alCambiarTamano(): void { aplicarFicha(); sucio = true; hudSucio = true; }
@@ -708,6 +820,16 @@ window.__visor = {
   ejes: (valor?: boolean): boolean => { if (valor !== undefined) { v.setEjes(valor); hudSucio = true; sucio = true; } return v.ejesVisibles; },
   accion,
   elegir: async (id: string) => { const i = catalogo.objetos.findIndex((o) => o.id === id); if (i < 0) throw new Error('Objeto no encontrado: ' + id); await elegir(i); },
+  estadoInteraccion: () => ({
+    esFoto: Boolean(obj?.externo?.foto),
+    modoMover,
+    objetivo: controles.target.toArray(),
+    objetivoBase: objetivoBase.toArray(),
+    posicion: camara.position.toArray(),
+    enableRotate: controles.enableRotate,
+    mouseLeft: controles.mouseButtons.LEFT,
+    touchOne: controles.touches.ONE,
+  }),
   estereo: () => ({ ...ojos, ...rango, escalaObservador, vista: vistaActual(), distanciaBlender: obj.camara_blender.distancia, minDistance: controles.minDistance, maxDistance: controles.maxDistance }),
   hud: () => ({ disp, niveles: Object.fromEntries(['etiqueta', 'valor', 'titulo'].map((n) => [n, corrimiento(n as 'valor', 1, disp?.ancho ?? 0) * 2])) }),
   exportar: () => exportarVista(),
