@@ -118,6 +118,7 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
   x = m; y += bh + g;
   boton('‹', 'anterior'); boton(angosto ? 'Objetos' : (e.etiquetaObjeto ?? `Objeto ${e.indice + 1} de ${e.objetos.length}`), 'panel:objetos', { marcado: e.paneles.objetos }); boton('›', 'siguiente');
   boton(angosto ? 'Vista' : 'Vista Blender', 'reiniciar');
+  if (e.esFoto) boton('Recorte', 'recorte');
   if (!e.esFoto) boton('Mover', 'mover', { marcado: Boolean(e.modoMover) });
   boton('Ficha', 'panel:ficha', { marcado: e.paneles.ficha });
   boton('Imprimir', 'panel:imprimir', { marcado: e.paneles.imprimir });

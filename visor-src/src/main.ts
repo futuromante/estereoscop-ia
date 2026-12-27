@@ -1,7 +1,7 @@
 // Visor estéreo interactivo (F1): catálogo, órbita y zoom en vivo, modos estéreo con interfaz en estéreo, impresión y exportación.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { cargarCatalogo, cargarModelo, completarCamara, urlLicencia, pieImpresion, combinarCatalogos, guardarMostrarNC, leerMostrarNC, etiquetaUso, type Catalogo, type Objeto } from './catalogo';
+import { cargarCatalogo, cargarModelo, completarCamara, urlLicencia, pieImpresion, combinarCatalogos, guardarMostrarNC, leerMostrarNC, etiquetaUso, type Catalogo, type Objeto, type LuzVisor } from './catalogo';
 import { Visor3D, type Ojos } from './escena';
 import { ajustarOjosCatalogo } from './ojos-catalogo';
 import { ControladorModo, esVisor } from './modo';
@@ -18,7 +18,9 @@ import { nivelar, recortarBase } from './fuentes/base-terreno';
 import { resultadoAObjeto } from './fuentes/externo';
 import { buscarEnWikidata } from './fuentes/wikidata';
 import { crearFederacion, enlaceDirecto, idCanonico, leerEnlace } from './fuentes/federacion';
-import { aGris, cortarTarjeta, pareceAnaglifo, separarAnaglifo } from './fuentes/par-estereo';
+import { aGris, cortarTarjeta, pareceAnaglifo, separarAnaglifo, type Rect } from './fuentes/par-estereo';
+import { normalizarPar, recorteInicial, type ParRecorte } from './recorte-manual';
+import { abrirModalRecorte } from './recorte-ui';
 import { montarBuscador } from './fuentes/buscador';
 import type { Adaptador } from './fuentes/adaptador';
 import type { Parte, ResultadoNormalizado } from './fuentes/resultado';
@@ -50,6 +52,36 @@ let muestrasAnaglifo = 0;
 const camara = v.camara;
 
 let catalogo: Catalogo; let indice = 0; let obj: Objeto;
+type FormaFoto = 'anaglifo_rojo_cian' | 'tarjeta';
+interface FotoAbierta {
+  base: HTMLCanvasElement;
+  r: ResultadoNormalizado;
+  veredicto: Veredicto;
+  bytes: number;
+  corteAuto: ParRecorte | null;
+  parActual: ParRecorte;
+  formaOriginal: FormaFoto;
+  confianzaAuto: number | null;
+  W: number;
+  H: number;
+}
+interface FotoRechazada {
+  r: ResultadoNormalizado;
+  veredicto: Veredicto;
+  base: HTMLCanvasElement;
+  W: number;
+  H: number;
+  bytes: number;
+  corteAuto: null;
+  mensaje: string;
+}
+/** Foto estéreo actualmente abierta en la escena (para el recorte manual). */
+let fotoActual: FotoAbierta | null = null;
+/** Última foto rechazada por el corte automático, rescatable con recorte manual. */
+let fotoRechazada: FotoRechazada | null = null;
+let modalRecorte: ReturnType<typeof abrirModalRecorte> | null = null;
+/** Grupo de los dos planos de la foto montada, para liberar sus recursos al reemplazarlo. */
+let grupoFotoActual: THREE.Group | null = null;
 /** Catálogos crudos y estado del interruptor de piezas no comerciales (por defecto se muestran). */
 let crudos: { libre: Catalogo; nc: Catalogo | null } = { libre: { version: '', objetos: [] }, nc: null };
 let hayNC = 0; let mostrarNC = true;
@@ -436,6 +468,7 @@ function bucle(): void {
 function avisar(t: string, ms = 4000): void { aviso = t; avisoHasta = Date.now() + ms; hudSucio = true; }
 
 async function elegir(i: number): Promise<void> {
+  cerrarModalRecorte();
   const n = catalogo.objetos.length; const nuevo = catalogo.objetos[(i + n) % n];
   const sec = ++secuencia; cargando = true; hudSucio = true;
   try {
@@ -444,6 +477,7 @@ async function elegir(i: number): Promise<void> {
     if (sec !== secuencia) return; // llegó otro pedido mientras se bajaba este
     await v.cargar(buf, nuevo.luz?.visor);
     if (sec !== secuencia) return;
+    grupoFotoActual = null; fotoActual = null; limpiarRechazo();
     if (nuevo.puntero) completarCamara(nuevo, v.puntos); // pieza en vivo: sin render de Blender, la cámara sale de su geometría
     indice = (i + n) % n; obj = nuevo;
     modoMover = false; aplicarModoInteraccion();
@@ -479,8 +513,181 @@ function lienzoDe(fuente: CanvasImageSource | ImageData, rect?: { x: number; y: 
   return c;
 }
 
+/** Libera geometrías, materiales y texturas de un grupo de planos de foto. */
+function liberarGrupoFoto(grupo: THREE.Group): void {
+  grupo.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    m.geometry?.dispose();
+    const materiales = Array.isArray(m.material) ? m.material : [m.material];
+    for (const mat of materiales) {
+      for (const k of Object.keys(mat)) {
+        const t = (mat as unknown as Record<string, unknown>)[k] as THREE.Texture | undefined;
+        if (t && t.isTexture) t.dispose();
+      }
+      mat.dispose();
+    }
+  });
+}
+
+/** Monta en la escena los dos planos de una foto estéreo (capa 1 = ojo izquierdo, capa 2 = ojo derecho).
+ *  Reutilizado por la apertura normal y por el recorte manual; libera el grupo de foto anterior si existe. */
+function aplicarFotoEnEscena(izq: HTMLCanvasElement, der: HTMLCanvasElement, luz?: LuzVisor): { grupo: THREE.Group; aspecto: number; tamano: [number, number, number] } {
+  if (grupoFotoActual) {
+    // Si sigue montado como modelo actual, ponerModelo lo libera al reemplazarlo; si no, lo liberamos acá.
+    if (grupoFotoActual !== v.modelo) liberarGrupoFoto(grupoFotoActual);
+    grupoFotoActual = null;
+  }
+  const aspecto = izq.width / izq.height;
+  const grupo = new THREE.Group();
+  for (const [lienzo, capa] of [[izq, 1], [der, 2]] as [HTMLCanvasElement, number][]) {
+    const tex = new THREE.CanvasTexture(lienzo); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const plano = new THREE.Mesh(new THREE.PlaneGeometry(aspecto, 1), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    plano.layers.set(capa); grupo.add(plano);
+  }
+  grupoFotoActual = grupo;
+  v.ponerModelo(grupo, luz);
+  return { grupo, aspecto, tamano: [aspecto, 1, 0.001] };
+}
+
+/** Oculta la barra HTML de rescate de una foto rechazada. */
+function ocultarRescate(): void {
+  document.getElementById('rescate-recorte')?.remove();
+}
+
+function limpiarRechazo(): void {
+  fotoRechazada = null;
+  ocultarRescate();
+}
+
+/** Muestra una barra discreta para rescatar por recorte manual una foto rechazada por el corte automático. */
+function mostrarRescate(mensaje: string): void {
+  ocultarRescate();
+  const barra = document.createElement('div');
+  barra.id = 'rescate-recorte';
+  barra.setAttribute('role', 'region');
+  barra.setAttribute('aria-label', 'Rescate de foto rechazada');
+  const texto = document.createElement('p');
+  texto.textContent = mensaje;
+  const acciones = document.createElement('div');
+  acciones.className = 'rescate-acciones';
+  const bManual = document.createElement('button');
+  bManual.type = 'button'; bManual.className = 'rescate-btn primario'; bManual.textContent = 'Recorte manual';
+  const bCerrar = document.createElement('button');
+  bCerrar.type = 'button'; bCerrar.className = 'rescate-btn'; bCerrar.textContent = 'Cerrar';
+  bManual.addEventListener('click', () => abrirRecorteRescate());
+  bCerrar.addEventListener('click', () => limpiarRechazo());
+  acciones.append(bManual, bCerrar);
+  barra.append(texto, acciones);
+  document.body.append(barra);
+}
+
+/** Cierra inmediatamente el modal de recorte abierto, si lo hay. */
+function cerrarModalRecorte(): void {
+  const m = modalRecorte;
+  if (!m) return;
+  modalRecorte = null;
+  m.cerrar();
+}
+
+/** Restaura la separación original del anaglifo rojo/cian (sin recorte manual). */
+function restaurarAnaglifoOriginal(f: FotoAbierta): void {
+  if (fotoActual !== f || f.formaOriginal !== 'anaglifo_rojo_cian') return;
+  const ctx = f.base.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return;
+  const datos = ctx.getImageData(0, 0, f.W, f.H).data;
+  const s = separarAnaglifo(datos, f.W, f.H);
+  const izq = lienzoDe(new ImageData(s.izq as Uint8ClampedArray<ArrayBuffer>, f.W, f.H));
+  const der = lienzoDe(new ImageData(s.der as Uint8ClampedArray<ArrayBuffer>, f.W, f.H));
+  f.parActual = recorteInicial(f.W, f.H, f.corteAuto);
+  const { tamano } = aplicarFotoEnEscena(izq, der, obj.luz?.visor);
+  obj.camara_blender = camaraAutomatica(tamano, { azimutGrados: 0, elevacionGrados: 0, margen: 1.02 });
+  actualizarCajaModelo();
+  vistaBlender(); actualizarEstereo(); actualizarInterfaz();
+  avisar('Se restauró la separación del anaglifo original.');
+  redibujarHud();
+  sucio = true; hudSucio = true;
+}
+
+/** Aplica un recorte manual a la foto abierta y actualiza la escena. */
+function aplicarRecorteManual(f: FotoAbierta, par: ParRecorte): void {
+  if (fotoActual !== f) return;
+  const parN = normalizarPar(par, f.W, f.H);
+  f.parActual = parN;
+  const izq = lienzoDe(f.base, parN.izq);
+  const der = lienzoDe(f.base, parN.der);
+  const { tamano } = aplicarFotoEnEscena(izq, der, obj.luz?.visor);
+  obj.camara_blender = camaraAutomatica(tamano, { azimutGrados: 0, elevacionGrados: 0, margen: 1.02 });
+  actualizarCajaModelo();
+  vistaBlender(); actualizarEstereo(); actualizarInterfaz();
+  avisar('Recorte manual aplicado.');
+  redibujarHud();
+  sucio = true; hudSucio = true;
+}
+
+function abrirRecorteActual(): void {
+  if (!fotoActual || modalRecorte) return;
+  const f = fotoActual;
+  let m: ReturnType<typeof abrirModalRecorte>;
+  const esAnaglifo = f.formaOriginal === 'anaglifo_rojo_cian';
+  m = abrirModalRecorte({
+    base: f.base,
+    inicial: f.parActual,
+    corteAuto: f.corteAuto,
+    titulo: 'Recorte manual',
+    onVolverAutomatico: esAnaglifo ? () => { restaurarAnaglifoOriginal(f); } : undefined,
+    avisoAnaglifo: esAnaglifo,
+    onAplicar: (par) => { aplicarRecorteManual(f, par); },
+    onCerrar: () => { if (modalRecorte === m) modalRecorte = null; },
+  });
+  modalRecorte = m;
+}
+
+/** Carga en la escena una foto previamente rechazada, usando el recorte manual elegido. */
+function aplicarRecorteRescate(f: FotoRechazada, par: ParRecorte): void {
+  if (fotoRechazada !== f) return;
+  const parN = normalizarPar(par, f.W, f.H);
+  const izq = lienzoDe(f.base, parN.izq);
+  const der = lienzoDe(f.base, parN.der);
+  const aspecto = izq.width / izq.height;
+  const tamano: [number, number, number] = [aspecto, 1, 0.001];
+  obj = resultadoAObjeto(f.r, f.veredicto, tamano, { foto: { forma: 'tarjeta', confianza: null } });
+  obj.camara_blender = camaraAutomatica(tamano, { azimutGrados: 0, elevacionGrados: 0, margen: 1.02 });
+  modoMover = false; aplicarModoInteraccion();
+  aplicarFotoEnEscena(izq, der, obj.luz?.visor);
+  actualizarCajaModelo();
+  vistaBlender(); actualizarEstereo(); actualizarInterfaz();
+  fotoActual = {
+    base: f.base, r: f.r, veredicto: f.veredicto, bytes: f.bytes,
+    corteAuto: null, parActual: parN, formaOriginal: 'tarjeta', confianzaAuto: null, W: f.W, H: f.H,
+  };
+  fotoRechazada = null;
+  ocultarRescate();
+  cargando = false; sucio = true; hudSucio = true;
+  history.replaceState(null, '', enlaceDirecto(location.href, f.r));
+  completarConWikidata(f.r);
+  avisar('Recorte manual aplicado.');
+  redibujarHud();
+}
+
+function abrirRecorteRescate(): void {
+  const f = fotoRechazada;
+  if (!f || modalRecorte) return;
+  let m: ReturnType<typeof abrirModalRecorte>;
+  m = abrirModalRecorte({
+    base: f.base,
+    inicial: recorteInicial(f.W, f.H, null),
+    corteAuto: null,
+    titulo: 'Recorte manual',
+    onAplicar: (par) => { aplicarRecorteRescate(f, par); },
+    onCerrar: () => { if (modalRecorte === m) modalRecorte = null; },
+  });
+  modalRecorte = m;
+}
+
 /** Foto estéreo real: baja la imagen, arma las dos vistas (anaglifo separado o tarjeta cortada) y las pone una por ojo. */
 async function abrirFoto(r: ResultadoNormalizado, veredicto: Veredicto, t0: number): Promise<MedidaApertura> {
+  cerrarModalRecorte();
   if (!r.url_archivo) throw new Error('La fuente no informó la imagen.');
   if ((r.tamano_bytes ?? 0) > TOPE_EXTERNO_BYTES) { avisar(TEXTO_TOPE, 7000); throw new Error(TEXTO_TOPE); }
   const sec = ++secuencia; cargando = true; hudSucio = true;
@@ -500,29 +707,37 @@ async function abrirFoto(r: ResultadoNormalizado, veredicto: Veredicto, t0: numb
     } finally { bmp.close(); }
     const datos = ctx.getImageData(0, 0, W, H).data;
     const pista = r.foto?.forma;
-    let izq: HTMLCanvasElement, der: HTMLCanvasElement, forma: 'anaglifo_rojo_cian' | 'tarjeta', confianza: number | null = null;
+    let izq: HTMLCanvasElement, der: HTMLCanvasElement, forma: FormaFoto, confianza: number | null = null;
     // Primero se prueba el corte en dos fotos (salvo que la fuente diga anaglifo); si no hay par lado a lado, se mira si es un anaglifo.
     const corte = pista === 'anaglifo_rojo_cian' ? null : cortarTarjeta(aGris(datos, W, H), W, H);
+    let corteAuto: ParRecorte | null = null;
     if (corte && corte.confianza >= 0.35) {
       izq = lienzoDe(base, corte.izq); der = lienzoDe(base, corte.der); forma = 'tarjeta'; confianza = corte.confianza;
+      corteAuto = { izq: { ...corte.izq }, der: { ...corte.der } };
     } else if (!corte || pareceAnaglifo(datos, W, H, 0.97)) {
       const s = separarAnaglifo(datos, W, H);
       izq = lienzoDe(new ImageData(s.izq as Uint8ClampedArray<ArrayBuffer>, W, H)); der = lienzoDe(new ImageData(s.der as Uint8ClampedArray<ArrayBuffer>, W, H)); forma = 'anaglifo_rojo_cian';
     } else {
-      throw new Error(`No parece un par estéreo (corte en dos fotos con coincidencia ${fmt(Math.max(0, corte.confianza) * 100, 0)} % y sin colores de anaglifo): no se abre.`);
+      const mensaje = `No parece un par estéreo (corte en dos fotos con coincidencia ${fmt(Math.max(0, corte.confianza) * 100, 0)} % y sin colores de anaglifo): no se abre.`;
+      fotoRechazada = { r, veredicto, base, W, H, bytes: blob.size, corteAuto: null, mensaje };
+      mostrarRescate(mensaje);
+      throw new Error(mensaje);
     }
     const aspecto = izq.width / izq.height;
-    const grupo = new THREE.Group();
-    for (const [lienzo, capa] of [[izq, 1], [der, 2]] as [HTMLCanvasElement, number][]) {
-      const tex = new THREE.CanvasTexture(lienzo); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-      const plano = new THREE.Mesh(new THREE.PlaneGeometry(aspecto, 1), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-      plano.layers.set(capa); grupo.add(plano);
-    }
     const tamano: [number, number, number] = [aspecto, 1, 0.001];
+    const nuevaFoto: FotoAbierta = {
+      base, r, veredicto, bytes: blob.size, corteAuto,
+      parActual: recorteInicial(W, H, corteAuto),
+      formaOriginal: forma, confianzaAuto: confianza, W, H,
+    };
     obj = resultadoAObjeto(r, veredicto, tamano, { foto: { forma, confianza } });
     obj.camara_blender = camaraAutomatica(tamano, { azimutGrados: 0, elevacionGrados: 0, margen: 1.02 });
     modoMover = false; aplicarModoInteraccion();
-    v.ponerModelo(grupo, obj.luz?.visor);
+    aplicarFotoEnEscena(izq, der, obj.luz?.visor);
+    // La foto actual, la escena y el objeto se actualizan juntos, antes de esperar cuadros:
+    // así nunca quedan desincronizados si otro pedido o el modal intervienen.
+    fotoActual = nuevaFoto;
+    fotoRechazada = null; ocultarRescate();
     actualizarCajaModelo();
     vistaBlender(); actualizarEstereo(); actualizarInterfaz(); redibujarHud();
     await new Promise<void>((listo) => requestAnimationFrame(() => requestAnimationFrame(() => listo())));
@@ -538,6 +753,7 @@ async function abrirFoto(r: ResultadoNormalizado, veredicto: Veredicto, t0: numb
 
 /** Abre una pieza de fuente ajena: resolución, compuerta, descarga de partes, normalización, escena y medición. */
 async function abrirExterno(r: ResultadoNormalizado): Promise<MedidaApertura> {
+  cerrarModalRecorte();
   const t0 = performance.now();
   r = await resolverSiEsBusqueda(r);
   const veredicto = evaluarLicencia(r.licencia, { ficcion_comercial: r.ficcion_comercial });
@@ -626,6 +842,7 @@ async function abrirExterno(r: ResultadoNormalizado): Promise<MedidaApertura> {
     const albedo = albedoMedio(crudo);
     const { grupo, tamano } = normalizar(crudo, r.orientacion);
     if (sec !== secuencia) throw new Error('Pedido descartado por otro más reciente.');
+    grupoFotoActual = null; fotoActual = null; limpiarRechazo();
     obj = resultadoAObjeto(r, veredicto, tamano, { albedo, exageracion, baseRecortada, pendienteQuitada, animaciones });
     r.animaciones = animaciones;
     history.replaceState(null, '', enlaceDirecto(location.href, r)); completarConWikidata(r);
@@ -763,6 +980,7 @@ async function accion(a: string): Promise<void> {
     }
   }
   else if (k === 'reiniciar') { vistaBlender(); avisar('Volviste a la vista del render de Blender.'); }
+  else if (k === 'recorte') { abrirRecorteActual(); }
   else if (k === 'ejes') { const visibles = v.setEjes(!v.ejesVisibles); avisar(visibles ? 'Ejes visibles' : 'Ejes ocultos', 1800); }
   else if (k === 'exportar') { const j = exportarVista(); bajar(`vista_${obj.id}.json`, new Blob([JSON.stringify(j, null, 1)], { type: 'application/json' })); avisar(`Vista exportada: vista_${obj.id}.json`); }
   else if (k === 'imodo') impresion.modo = val as Modo;
@@ -794,6 +1012,7 @@ canvas.addEventListener('pointermove', (ev) => {
   else canvas.style.cursor = (Boolean(obj?.externo?.foto) || modoMover) ? 'move' : 'grab';
 });
 window.addEventListener('keydown', (ev) => {
+  if (modalRecorte) return;
   const t = ev.target as HTMLElement | null;
   if (t?.isContentEditable || t?.closest('#ficha, #barra, button, a, input, textarea, select, [contenteditable]')) return;
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -856,6 +1075,7 @@ window.__visor = {
     return muestrasAnaglifo;
   },
   ocultarFicha: () => { paneles.ficha = false; aplicarFicha(); },
+  recorte: () => ({ disponible: Boolean(fotoActual), rescatable: Boolean(fotoRechazada), abierto: Boolean(modalRecorte) }),
   medir: (ms = 3000, girar = true) => {
     const gl = v.renderer.getContext() as WebGLRenderingContext;
     const buf = new Uint8Array(4);
