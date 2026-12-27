@@ -16,7 +16,7 @@ export interface ExtraExterno {
   formato: string;
   tamano_bytes: number | null;
   /** Fotos estéreo reales: cómo se obtuvieron las dos vistas. */
-  foto?: { forma: 'anaglifo_rojo_cian' | 'tarjeta' | 'par_separado'; confianza: number | null };
+  foto?: { forma: 'anaglifo_rojo_cian' | 'tarjeta' | 'par_separado'; confianza: number | null; manual?: boolean };
   /** Clips de animación que trae el modelo (no se reproducen). */
   animaciones?: number;
   /** Descripción breve en castellano de Wikidata (solo con coincidencia exacta del título). */
@@ -120,7 +120,7 @@ export interface OpcionesExterno {
   exageracion?: number;
   /** Se quitó la base maciza del archivo para imprimir. */
   baseRecortada?: boolean;
-  foto?: { forma: 'anaglifo_rojo_cian' | 'tarjeta' | 'par_separado'; confianza: number | null };
+  foto?: { forma: 'anaglifo_rojo_cian' | 'tarjeta' | 'par_separado'; confianza: number | null; manual?: boolean };
   animaciones?: number;
   /** Pendiente regional restada (grados), si el mosaico era sobre todo un plano inclinado. */
   pendienteQuitada?: number;
@@ -161,7 +161,9 @@ export function resultadoAObjeto(
   if (esBY(n) && esSA(n)) notas.push('Cualquier derivada se comparte con la misma licencia.');
   if (op.foto) notas.push(op.foto.forma === 'anaglifo_rojo_cian'
     ? 'Foto estéreo real: el anaglifo se separó en dos vistas grises (rojo = ojo izquierdo, cian = ojo derecho).'
-    : `Foto estéreo real: la tarjeta se cortó automáticamente en dos vistas${op.foto.confianza !== null ? ` (coincidencia ${factorLegible(op.foto.confianza * 100)} %)` : ''}.`);
+    : op.foto.manual === true
+      ? 'Foto estéreo real: las dos vistas se recortaron manualmente.'
+      : `Foto estéreo real: la tarjeta se cortó automáticamente en dos vistas${op.foto.confianza !== null ? ` (coincidencia ${factorLegible(op.foto.confianza * 100)} %)` : ''}.`);
   if (op.baseRecortada) notas.push('Sin la base maciza del archivo para imprimir: se ve solo la superficie.');
   if (op.pendienteQuitada !== undefined) notas.push(`Nivelado: se restó la pendiente regional (${factorLegible(op.pendienteQuitada)}°) para que se lea el relieve local.`);
   if (op.exageracion !== undefined && op.exageracion > 1) {
