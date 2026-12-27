@@ -8,6 +8,8 @@ import type { Adaptador, Fetch } from './adaptador';
 import { formatoDeRuta, leerJson } from './adaptador';
 import { ESQUEMA_RESULTADO, type ResultadoNormalizado } from './resultado';
 import { evaluarFiltroMetadatos } from './filtro-metadatos';
+import { aGris } from './par-estereo';
+import { validarParLocal } from './validacion-local';
 
 const API = 'https://commons.wikimedia.org/w/api.php';
 const AVISO = 'Wikimedia Commons no respalda este visor ni este uso.';
@@ -20,6 +22,9 @@ const EXT_NATIVAS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif']);
 // Extensiones aceptables para la versión rasterizada (nunca devolver un TIFF como url_archivo).
 const EXT_RASTERIZADAS = new Set(['jpg', 'jpeg', 'png']);
 const ANCHO_ALTA = '2048';
+const ANCHO_VALIDACION = '560';
+const TOPE_POSTALES_RESCATE = 8;
+const CONCURRENCIA_RESCATE = 3;
 // Lote de alta resolución: a lo sumo 50 títulos por GET y, además, una URL codificada
 // que no supere este largo (títulos largos se expanden al codificarse y un GET gigante
 // puede ser rechazado por el servidor o los proxies intermedios).
@@ -92,9 +97,13 @@ function urlArchivoDe(ii: Obj, titulo: string, nativo: boolean): string {
   return `https://commons.wikimedia.org/wiki/Special:Redirect/file/${encodeURIComponent(titulo.replace(/^File:/, ''))}?width=${ANCHO_ALTA}`;
 }
 
+export type DecodificarGris = (blob: Blob) => Promise<{ gris: Float32Array; w: number; h: number } | null>;
+
 export interface OpcionesCommons {
   fetch: Fetch;
   ahora?: () => Date;
+  /** Inyectable para pruebas en Node: decodifica una miniatura a grises para validar postales. */
+  decodificarGris?: DecodificarGris;
 }
 
 function resultadoDe(pagina: Obj, ahora: () => Date, tipo: 'modelo' | 'foto_estereo', forma?: 'anaglifo_rojo_cian' | 'tarjeta'): ResultadoNormalizado | null {
@@ -163,6 +172,30 @@ export function categoriasDePagina(pagina: Record<string, any> | null | undefine
 
 // Tope de seguridad para el seguimiento de la paginación de categorías: sin él, una
 // respuesta malintencionada (o una ronda de «continue» que nunca termina) podría colgar la búsqueda.
+/** ¿Esta página de Commons corresponde a un anaglifo (por título o por categorías)? */
+export function esPaginaAnaglifo(idRes: string, pagina: Obj | null | undefined): boolean {
+  if (/anaglyph|anaglifo|3d /i.test(idRes)) return true;
+  return categoriasDePagina(pagina).some((c) => /anaglyph|anaglifo/i.test(c));
+}
+
+function fusionarPagina(fusion: Map<string, Obj>, p: Obj): void {
+  const clave = typeof p?.pageid === 'number' ? `id:${p.pageid}` : typeof p?.title === 'string' ? `t:${p.title}` : null;
+  if (!clave) return;
+  const previa = fusion.get(clave);
+  if (!previa) {
+    fusion.set(clave, Array.isArray(p.categories) ? { ...p, categories: [...p.categories] } : { ...p });
+    return;
+  }
+  const previas = Array.isArray(previa.categories) ? previa.categories : [];
+  const titulos = new Set(previas.map((c: Obj) => (typeof c === 'string' ? c : c?.title)));
+  for (const c of Array.isArray(p.categories) ? p.categories : []) {
+    const t = typeof c === 'string' ? c : c?.title;
+    if (t != null && !titulos.has(t)) { titulos.add(t); previas.push(c); }
+  }
+  previa.categories = previas;
+  if (!Array.isArray(previa.imageinfo) && Array.isArray(p.imageinfo)) previa.imageinfo = p.imageinfo;
+}
+
 const RONDAS_MAX = 15;
 
 /**
@@ -224,10 +257,10 @@ function esErrorAborto(e: unknown): boolean {
  * que se expanden al codificarse no terminen en un GET demasiado largo. Nunca pierde títulos:
  * el primer título de cada lote entra aunque por sí solo exceda el presupuesto.
  */
-function armarLotes(titulos: string[]): string[][] {
+function armarLotes(titulos: string[], ancho: string): string[][] {
   const base = new URLSearchParams({
     action: 'query', format: 'json', origin: '*', titles: '',
-    prop: 'imageinfo', iiprop: 'url|size|mime', iiurlwidth: ANCHO_ALTA,
+    prop: 'imageinfo', iiprop: 'url|size|mime', iiurlwidth: ancho,
   }).toString();
   const largoFijo = `${API}?${base}`.length;
   const lotes: string[][] = [];
@@ -253,12 +286,12 @@ function armarLotes(titulos: string[]): string[][] {
  * entrega, sin reescribir el tamaño. Se descarta el parámetro de seguimiento de la consulta,
  * igual que con el resto de las URLs de archivo.
  */
-async function altaResolucion(fetch: Fetch, titulos: string[], senal?: AbortSignal): Promise<Map<string, string>> {
+async function miniaturasDeAncho(fetch: Fetch, titulos: string[], ancho: string, senal?: AbortSignal): Promise<Map<string, string>> {
   const salidas = new Map<string, string>();
-  for (const lote of armarLotes(titulos)) {
+  for (const lote of armarLotes(titulos, ancho)) {
     const params = new URLSearchParams({
       action: 'query', format: 'json', origin: '*', titles: lote.join('|'),
-      prop: 'imageinfo', iiprop: 'url|size|mime', iiurlwidth: ANCHO_ALTA,
+      prop: 'imageinfo', iiprop: 'url|size|mime', iiurlwidth: ancho,
     });
     try {
       const datos = await leerJson<Obj>(fetch, `${API}?${params}`, { senal });
@@ -288,7 +321,7 @@ async function altaResolucion(fetch: Fetch, titulos: string[], senal?: AbortSign
 async function rasterizarFotos(fetch: Fetch, pares: Array<[ResultadoNormalizado, Obj | undefined]>, senal?: AbortSignal): Promise<void> {
   const faltantes = pares.filter(([, pagina]) => necesitaRasterizar(pagina));
   if (faltantes.length === 0) return;
-  const thumburls = await altaResolucion(fetch, faltantes.map(([r]) => r.id), senal);
+  const thumburls = await miniaturasDeAncho(fetch, faltantes.map(([r]) => r.id), ANCHO_ALTA, senal);
   if (thumburls.size === 0) return;
   for (const [r] of faltantes) {
     const thumb = thumburls.get(r.id) ?? thumburls.get(r.id.replace(/ /g, '_'));
@@ -311,13 +344,29 @@ function adaptador(id: string, nombre: string, op: OpcionesCommons, buscar: (con
       const previo = vistos.get(idRes);
       if (previo) return previo;
       // Enlace directo sin búsqueda previa: se pide el archivo por título.
+      // En commons-fotos también se traen las categorías completas (clcontinue) para reconocer
+      // anaglifos cuyo título no incluye «anaglyph» / «3d».
+      const esFoto = id === 'commons-fotos';
       const params = new URLSearchParams({
-        action: 'query', format: 'json', origin: '*', titles: idRes, prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '320',
+        action: 'query', format: 'json', origin: '*', titles: idRes,
+        prop: esFoto ? 'imageinfo|categories' : 'imageinfo',
+        iiprop: 'url|size|mime|extmetadata', iiurlwidth: '320',
         iiextmetadatafilter: 'LicenseShortName|License|LicenseUrl|UsageTerms|Artist|ImageDescription|DateTimeOriginal|Credit',
       });
-      const datos = await leerJson<Obj>(op.fetch, `${API}?${params}`, { senal: o.senal });
-      const pagina = Object.values(datos?.query?.pages ?? {})[0] as Obj | undefined;
-      const r = pagina ? resultadoDe(pagina, op.ahora ?? (() => new Date()), id === 'commons-3d' ? 'modelo' : 'foto_estereo', /anaglyph|anaglifo|3d /i.test(idRes) ? 'anaglifo_rojo_cian' : 'tarjeta') : null;
+      if (esFoto) params.set('cllimit', 'max');
+      const fusion = new Map<string, Obj>();
+      for (let ronda = 0; ronda < RONDAS_MAX; ronda++) {
+        const datos = await leerJson<Obj>(op.fetch, `${API}?${params}`, { senal: o.senal });
+        for (const p of Object.values(datos?.query?.pages ?? {}) as Obj[]) fusionarPagina(fusion, p);
+        if (!esFoto) break;
+        const clcontinue = datos?.continue?.clcontinue;
+        if (!clcontinue) break;
+        params.set('clcontinue', String(clcontinue));
+        params.set('continue', String(datos.continue.continue ?? '||'));
+      }
+      const pagina = fusion.values().next().value as Obj | undefined;
+      const forma = esFoto ? (esPaginaAnaglifo(idRes, pagina) ? 'anaglifo_rojo_cian' : 'tarjeta') : undefined;
+      const r = pagina ? resultadoDe(pagina, op.ahora ?? (() => new Date()), esFoto ? 'foto_estereo' : 'modelo', forma) : null;
       if (!r) throw new Error(`No se encontró «${idRes}» en Wikimedia Commons.`);
       if (id === 'commons-fotos') await rasterizarFotos(op.fetch, [[r, pagina]], o.senal);
       return r;
@@ -334,9 +383,94 @@ export function crearAdaptadorCommons3D(op: OpcionesCommons): Adaptador {
       .filter((r): r is ResultadoNormalizado => r !== null));
 }
 
+/** Decodifica un Blob de imagen a grises en el navegador; en entornos sin DOM devuelve null. */
+async function decodificarGrisNavegador(blob: Blob): Promise<{ gris: Float32Array; w: number; h: number } | null> {
+  if (typeof createImageBitmap !== 'function') return null;
+  let bmp: ImageBitmap | null = null;
+  try {
+    bmp = await createImageBitmap(blob);
+    const w = bmp.width, h = bmp.height;
+    if (w < 32 || h < 32) return null;
+    if (typeof OffscreenCanvas === 'function') {
+      const c = new OffscreenCanvas(w, h);
+      const ctx = c.getContext('2d');
+      if (!ctx) return null;
+      ctx.drawImage(bmp, 0, 0, w, h);
+      const datos = ctx.getImageData(0, 0, w, h).data;
+      return { gris: aGris(datos, w, h), w, h };
+    }
+    if (typeof document !== 'undefined') {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return null;
+      ctx.drawImage(bmp, 0, 0, w, h);
+      const datos = ctx.getImageData(0, 0, w, h).data;
+      return { gris: aGris(datos, w, h), w, h };
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    bmp?.close();
+  }
+}
+
+/**
+ * Rescate acotado de postales candidatas (requiereValidacionLocal): pide miniaturas de ~560 px,
+ * las descarga con concurrencia limitada y corre validarParLocal. Respeta AbortSignal; un error
+ * puntual de descarga o decodificación deja esa postal afuera sin romper la búsqueda.
+ */
+async function rescatarPostales(
+  fetch: Fetch,
+  candidatas: Array<{ indice: number; pagina: Obj; categorias: string[]; ancho: number | null; alto: number | null }>,
+  decodificar: DecodificarGris,
+  senal?: AbortSignal,
+): Promise<Set<number>> {
+  const rescatadas = new Set<number>();
+  const acotadas = candidatas.slice(0, TOPE_POSTALES_RESCATE);
+  if (acotadas.length === 0) return rescatadas;
+  const titulos = acotadas.map((c) => c.pagina.title).filter((t): t is string => typeof t === 'string');
+  if (titulos.length === 0) return rescatadas;
+  const thumburls = await miniaturasDeAncho(fetch, titulos, ANCHO_VALIDACION, senal);
+  if (thumburls.size === 0) return rescatadas;
+
+  let cursor = 0;
+  const trabajador = async (): Promise<void> => {
+    while (cursor < acotadas.length) {
+      if (senal?.aborted) throw new DOMException('aborted', 'AbortError');
+      const item = acotadas[cursor++];
+      const titulo = item.pagina.title;
+      const url = typeof titulo === 'string'
+        ? (thumburls.get(titulo) ?? thumburls.get(titulo.replace(/ /g, '_')))
+        : undefined;
+      if (!url) continue;
+      try {
+        const resp = await fetch(url, senal ? { signal: senal } : undefined);
+        if (!resp.ok) continue;
+        const img = await decodificar(await resp.blob());
+        if (!img) continue;
+        const val = validarParLocal(img.gris, img.w, img.h);
+        if (val.aceptar && evaluarFiltroMetadatos(
+          { categorias: item.categorias, ancho: item.ancho, alto: item.alto },
+          { pasaValidacionLocal: true },
+        ).aceptar) {
+          rescatadas.add(item.indice);
+        }
+      } catch (e) {
+        if (senal?.aborted || esErrorAborto(e)) throw e;
+      }
+    }
+  };
+  const workers = Array.from({ length: Math.min(CONCURRENCIA_RESCATE, acotadas.length) }, () => trabajador());
+  await Promise.all(workers);
+  return rescatadas;
+}
+
 /** Fotos estéreo reales de Commons: anaglifos (rojo/cian) y tarjetas estereoscópicas (dos fotos en una imagen). */
 export function crearAdaptadorCommonsFotos(op: OpcionesCommons): Adaptador {
   const ahora = op.ahora ?? (() => new Date());
+  const decodificar = op.decodificarGris ?? decodificarGrisNavegador;
   return adaptador('commons-fotos', 'Fotos estéreo (Commons)', op, async (consulta, limite, senal) => {
     const mitad = Math.max(1, Math.ceil(limite / 2));
     const [anaglifos, tarjetas] = await Promise.all([
@@ -344,16 +478,25 @@ export function crearAdaptadorCommonsFotos(op: OpcionesCommons): Adaptador {
       buscarEnCommons(op.fetch, 'filetype:bitmap deepcat:Stereo_cards', consulta, mitad, senal, true),
     ]);
     // Compuerta por metadatos solo para las tarjetas: deepcat:Stereo_cards arrastra dorsos,
-    // reversos, postales, verticales y la colección Wallach sin la colección Dennis. Los
-    // anaglifos pasan siempre: deepcat:Anaglyphs no tiene ese ruido y el filtro descartaría de más.
-    const tarjetasFiltradas = tarjetas.filter((p) => {
+    // reversos, postales, verticales y la colección Wallach sin la colección Dennis. Las postales
+    // sin categoría estéreo explícita pueden rescatarse si pasan la validación local sobre ~560 px.
+    const aceptadas = new Set<number>();
+    const postalesCandidatas: Array<{ indice: number; pagina: Obj; categorias: string[]; ancho: number | null; alto: number | null }> = [];
+    for (let i = 0; i < tarjetas.length; i++) {
+      const p = tarjetas[i];
       const ii = Array.isArray(p?.imageinfo) ? p.imageinfo[0] : null;
-      return evaluarFiltroMetadatos({
-        categorias: categoriasDePagina(p),
-        ancho: typeof ii?.width === 'number' ? ii.width : null,
-        alto: typeof ii?.height === 'number' ? ii.height : null,
-      }).aceptar;
-    });
+      const categorias = categoriasDePagina(p);
+      const ancho = typeof ii?.width === 'number' ? ii.width : null;
+      const alto = typeof ii?.height === 'number' ? ii.height : null;
+      const ev = evaluarFiltroMetadatos({ categorias, ancho, alto });
+      if (ev.aceptar) aceptadas.add(i);
+      else if (ev.requiereValidacionLocal) postalesCandidatas.push({ indice: i, pagina: p, categorias, ancho, alto });
+    }
+    if (postalesCandidatas.length > 0) {
+      const rescatadas = await rescatarPostales(op.fetch, postalesCandidatas, decodificar, senal);
+      for (const idx of rescatadas) aceptadas.add(idx);
+    }
+    const tarjetasFiltradas = tarjetas.filter((_, i) => aceptadas.has(i));
     const salida: ResultadoNormalizado[] = [];
     const pares: Array<[ResultadoNormalizado, Obj]> = [];
     for (let i = 0; i < Math.max(anaglifos.length, tarjetasFiltradas.length); i++) {
