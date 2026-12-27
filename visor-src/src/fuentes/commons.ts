@@ -7,6 +7,7 @@
 import type { Adaptador, Fetch } from './adaptador';
 import { formatoDeRuta, leerJson } from './adaptador';
 import { ESQUEMA_RESULTADO, type ResultadoNormalizado } from './resultado';
+import { evaluarFiltroMetadatos } from './filtro-metadatos';
 
 const API = 'https://commons.wikimedia.org/w/api.php';
 const AVISO = 'Wikimedia Commons no respalda este visor ni este uso.';
@@ -342,13 +343,24 @@ export function crearAdaptadorCommonsFotos(op: OpcionesCommons): Adaptador {
       buscarEnCommons(op.fetch, 'filetype:bitmap deepcat:Anaglyphs', consulta, mitad, senal, true),
       buscarEnCommons(op.fetch, 'filetype:bitmap deepcat:Stereo_cards', consulta, mitad, senal, true),
     ]);
+    // Compuerta por metadatos solo para las tarjetas: deepcat:Stereo_cards arrastra dorsos,
+    // reversos, postales, verticales y la colección Wallach sin la colección Dennis. Los
+    // anaglifos pasan siempre: deepcat:Anaglyphs no tiene ese ruido y el filtro descartaría de más.
+    const tarjetasFiltradas = tarjetas.filter((p) => {
+      const ii = Array.isArray(p?.imageinfo) ? p.imageinfo[0] : null;
+      return evaluarFiltroMetadatos({
+        categorias: categoriasDePagina(p),
+        ancho: typeof ii?.width === 'number' ? ii.width : null,
+        alto: typeof ii?.height === 'number' ? ii.height : null,
+      }).aceptar;
+    });
     const salida: ResultadoNormalizado[] = [];
     const pares: Array<[ResultadoNormalizado, Obj]> = [];
-    for (let i = 0; i < Math.max(anaglifos.length, tarjetas.length); i++) {
+    for (let i = 0; i < Math.max(anaglifos.length, tarjetasFiltradas.length); i++) {
       const a = anaglifos[i] ? resultadoDe(anaglifos[i], ahora, 'foto_estereo', 'anaglifo_rojo_cian') : null;
-      const t = tarjetas[i] ? resultadoDe(tarjetas[i], ahora, 'foto_estereo', 'tarjeta') : null;
+      const t = tarjetasFiltradas[i] ? resultadoDe(tarjetasFiltradas[i], ahora, 'foto_estereo', 'tarjeta') : null;
       if (a) { salida.push(a); pares.push([a, anaglifos[i]]); }
-      if (t) { salida.push(t); pares.push([t, tarjetas[i]]); }
+      if (t) { salida.push(t); pares.push([t, tarjetasFiltradas[i]]); }
     }
     await rasterizarFotos(op.fetch, pares, senal);
     return salida;

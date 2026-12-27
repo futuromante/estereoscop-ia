@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buscarEnCommons, categoriasDePagina, crearAdaptadorCommons3D, crearAdaptadorCommonsFotos, spdxDeCommons } from './commons';
+import { CATEGORIA_DENNIS, CATEGORIA_WALLACH } from './filtro-metadatos';
 import { validarResultado } from './resultado';
 
 const pagina = (titulo: string, indice: number, licencia: string, url: string) => ({
@@ -36,6 +37,19 @@ const paginaCats = (pageid: number, titulo: string, indice: number, categorias: 
   categories: categorias.map((c) => ({ ns: 14, title: c })),
   imageinfo: [{
     url: `https://upload.wikimedia.org/${pageid}.jpg`, size: 100, mime: 'image/jpeg',
+    thumburl: `https://upload.wikimedia.org/${pageid}/320px.jpg`,
+    descriptionurl: 'https://commons.wikimedia.org/wiki/' + titulo.replace(/^File:/, ''),
+    extmetadata: { LicenseShortName: { value: 'Public domain' }, License: { value: 'pd' }, Artist: { value: 'Ana' } },
+  }],
+});
+
+/** Página de tarjeta con categorías y, a medida, dimensiones del original (como con prop=imageinfo|categories). */
+const paginaTarjeta = (pageid: number, titulo: string, indice: number, categorias: string[], dimension?: [number, number]) => ({
+  pageid, title: titulo, index: indice,
+  categories: categorias.map((c) => ({ ns: 14, title: c })),
+  imageinfo: [{
+    url: `https://upload.wikimedia.org/${pageid}.jpg`, size: 100, mime: 'image/jpeg',
+    ...(dimension ? { width: dimension[0], height: dimension[1] } : {}),
     thumburl: `https://upload.wikimedia.org/${pageid}/320px.jpg`,
     descriptionurl: 'https://commons.wikimedia.org/wiki/' + titulo.replace(/^File:/, ''),
     extmetadata: { LicenseShortName: { value: 'Public domain' }, License: { value: 'pd' }, Artist: { value: 'Ana' } },
@@ -202,6 +216,55 @@ describe('commons', () => {
     expect(categoriasDePagina({ categories: [] })).toEqual([]);
     expect(categoriasDePagina(null)).toEqual([]);
     expect(categoriasDePagina(undefined)).toEqual([]);
+  });
+
+  // ——— filtro de metadatos en commons-fotos ———
+
+  it('filtra dorsos, reversos, postales, verticales y Wallach sin Dennis en Stereo_cards', async () => {
+    const { f } = falso({
+      'deepcat:Anaglyphs': { query: { pages: {} } },
+      'deepcat:Stereo_cards': { query: { pages: {
+        1: paginaTarjeta(1, 'File:Dorso.jpg', 1, ['Backs of stereo cards from the MET', 'Stereo cards']),
+        2: paginaTarjeta(2, 'File:Reverso.jpg', 2, ['Reverses of stereo cards']),
+        3: paginaTarjeta(3, 'File:Postal.jpg', 3, ['Postcards', 'Views of Buenos Aires']),
+        4: paginaTarjeta(4, 'File:Vertical.jpg', 4, ['Stereo cards'], [600, 900]),
+        5: paginaTarjeta(5, 'File:Wallach.jpg', 5, [CATEGORIA_WALLACH, 'Photographs by Napoleon Sarony']),
+        // Las rescatables sí entran: Wallach con Dennis y postal con estéreo explícito.
+        6: paginaTarjeta(6, 'File:Philadelphia.jpg', 6, [CATEGORIA_WALLACH, CATEGORIA_DENNIS, 'Stereographs of United States']),
+        7: paginaTarjeta(7, 'File:Postal_estereo.jpg', 7, ['Postcards', 'Stereo cards from the MET']),
+      } } },
+    });
+    const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('views');
+    expect(rs.map((r) => [r.id, r.foto?.forma])).toEqual([
+      ['File:Philadelphia.jpg', 'tarjeta'],
+      ['File:Postal_estereo.jpg', 'tarjeta'],
+    ]);
+  });
+
+  it('NO aplica el filtro de metadatos a los anaglifos de Anaglyphs', async () => {
+    // Categorías y dimensiones que el filtro rechazaría de plano: postal, dorso y vertical.
+    const { f } = falso({
+      'deepcat:Anaglyphs': { query: { pages: {
+        1: paginaTarjeta(1, 'File:Mars_vertical.jpg', 1, ['Postcards', 'Backs of stereo cards'], [600, 900]),
+      } } },
+      'deepcat:Stereo_cards': { query: { pages: {
+        2: paginaTarjeta(2, 'File:Card.jpg', 2, ['Stereo cards'], [900, 600]),
+      } } },
+    });
+    const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('mars');
+    expect(rs.map((r) => [r.id, r.foto?.forma])).toEqual([
+      ['File:Mars_vertical.jpg', 'anaglifo_rojo_cian'],
+      ['File:Card.jpg', 'tarjeta'],
+    ]);
+  });
+
+  it('tarjetas sin categorías ni dimensiones pasan el filtro sin cambios', async () => {
+    const { f } = falso({
+      'deepcat:Anaglyphs': { query: { pages: {} } },
+      'deepcat:Stereo_cards': { query: { pages: { 1: pagina('File:Card.jpg', 1, 'pd', 'https://upload.wikimedia.org/m/c.jpg') } } },
+    });
+    const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('card');
+    expect(rs.map((r) => r.id)).toEqual(['File:Card.jpg']);
   });
 
   // Caso real verificado en vivo: TIFF de la NYPL en Commons, no decodificable por el navegador.
