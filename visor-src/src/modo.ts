@@ -3,7 +3,9 @@
 // viene solo de la URL. El Taller publicado (editor/, que no se modifica) sigue leyendo y escribiendo la
 // clave histórica 'taller-modo': se lee para migrar la preferencia y nunca se borra.
 // Sin elección guardada el modo inicial es «cruzado». El controlador funciona en Node sin DOM si el
-// almacenamiento se inyecta.
+// almacenamiento se inyecta. La lectura (el getter `modo` y `leerModo`) y las notificaciones (eventos
+// `storage` en `alCambiarModo`) siempre pasan por el mismo camino, así el modo informado y el modo
+// leído coinciden aunque la clave unificada falte y rija el respaldo del Taller.
 
 /** Vocabulario del portal: el selector de js/app.js recorre exactamente este arreglo de 4 modos. */
 export type ModoPortal = 'mono' | 'paralelo' | 'cruzado' | 'anaglifo';
@@ -120,6 +122,10 @@ export class ControladorModo {
   private suscriptores: ((modo: ModoVisor) => void)[] = [];
   private modoActual: ModoVisor;
   private exhibicionActual: EstadoExhibicion = { separacion: 1, convergencia: 1, zoom: 1 };
+  /** true mientras el modo vigente en memoria proviene de una elección que no pudo guardarse y no hay
+   *  ningún valor guardado que la contradiga (almacenamiento que rechaza toda escritura): las lecturas
+   *  no lo revierten. Cualquier escritura propia exitosa o valor guardado legible lo apaga. */
+  private sinPersistencia = false;
 
   constructor(opciones: OpcionesControladorModo = {}) {
     this.almacenamiento = opciones.almacenamiento !== undefined ? opciones.almacenamiento : almacenamientoDelNavegador();
@@ -131,21 +137,35 @@ export class ControladorModo {
   }
 
   /** Modo vigente. Con persistencia, se relee del almacenamiento para respetar cambios externos
-   *  (otras pestañas u otra herramienta que escriba la clave unificada). */
+   *  (otras pestañas u otra herramienta que escriba la clave unificada). Si no queda ningún valor
+   *  guardado (por ejemplo, la clave se borró en otra pestaña), vuelve el modo inicial, igual que
+   *  en una lectura fresca; el modo en memoria solo se conserva mientras rige una elección que no
+   *  pudo guardarse (sinPersistencia) y nada guardado la contradice. */
   get modo(): ModoVisor {
     if (this.persistir && this.almacenamiento) {
       const guardado = this.leerGuardado();
-      if (guardado !== null && guardado !== this.modoActual) this.modoActual = guardado;
+      if (guardado !== null) { this.sinPersistencia = false; this.modoActual = guardado; }
+      else if (!this.sinPersistencia && this.modoActual !== this.inicial) this.modoActual = this.inicial;
     }
     return this.modoActual;
   }
 
   /** Fija el modo (vocabulario unificado: los valores del portal y las variantes del visor valen).
-   *  Guarda si hay persistencia y notifica siempre a suscriptores y, si hay DOM, con el evento 'estereo-modo'. */
+   *  Guarda si hay persistencia y notifica a suscriptores y, si hay DOM, con el evento 'estereo-modo'.
+   *  Si la escritura falla y el almacenamiento conserva una preferencia distinta, el modo nuevo no se
+   *  aplica ni se anuncia (la próxima lectura lo habría revertido): se devuelve false. Si no hay valor
+   *  guardado, el modo se aplica igual en memoria, como siempre con el almacenamiento no disponible. */
   fijar(modo: ModoVisor | string): boolean {
     if (!esPortal(modo) && !esVisor(modo)) { console.warn('Modo estéreo inválido:', modo); return false; }
     this.modoActual = modo;
-    if (this.persistir) this.guardar(modo);
+    if (this.persistir && this.almacenamiento) {
+      if (this.guardar(modo)) this.sinPersistencia = false;
+      else {
+        const vigente = this.leerGuardado();
+        if (vigente !== null) { this.modoActual = vigente; return false; }
+        this.sinPersistencia = true;
+      }
+    }
     this.notificar(modo);
     return true;
   }
@@ -159,11 +179,20 @@ export class ControladorModo {
     };
   }
 
-  /** Relee la preferencia del almacenamiento y notifica si cambió (otras pestañas vía `storage`). */
-  sincronizarDesdeAlmacenamiento(): void {
+  /** Relee la preferencia del almacenamiento y notifica si cambió (otras pestañas vía `storage`).
+   *  Si no queda ningún valor guardado, el modo vuelve al inicial (igual que el getter) y también
+   *  se notifica. Con notificarCambio en false solo actualiza el estado interno: para quien ya va
+   *  a informar el modo por su cuenta (alCambiarModo con un evento `storage`), evita el aviso doble. */
+  sincronizarDesdeAlmacenamiento(notificarCambio = true): void {
     if (!this.persistir || !this.almacenamiento) return;
     const guardado = this.leerGuardado();
-    if (guardado !== null && guardado !== this.modoActual) { this.modoActual = guardado; this.notificar(guardado); }
+    if (guardado !== null) this.sinPersistencia = false;
+    else if (this.sinPersistencia) return; // la elección sin persistir sigue mandando en memoria
+    const objetivo = guardado ?? this.inicial;
+    if (objetivo !== this.modoActual) {
+      this.modoActual = objetivo;
+      if (notificarCambio) this.notificar(objetivo);
+    }
   }
 
   get separacion(): number { return this.exhibicionActual.separacion; }
@@ -182,9 +211,11 @@ export class ControladorModo {
     this.fijar(this.inicial);
   }
 
-  private guardar(modo: ModoVisor): void {
-    if (!this.almacenamiento) return;
-    try { this.almacenamiento.setItem(this.clave, modo); } catch { /* sin almacenamiento: igual se aplica */ }
+  /** Escribe el modo en la clave propia. Devuelve true si no hay nada que escribir (sin
+   *  almacenamiento) o si la escritura salió bien, y false si el almacenamiento la rechazó. */
+  private guardar(modo: ModoVisor): boolean {
+    if (!this.almacenamiento) return true;
+    try { this.almacenamiento.setItem(this.clave, modo); return true; } catch { return false; }
   }
 
   private notificar(modo: ModoVisor): void {
@@ -234,21 +265,26 @@ export function fijarModo(m: string): boolean {
   return controladorCompartido().fijar(m);
 }
 
-/** Escucha cambios de modo (esta pestaña y otras pestañas vía `storage`). Devuelve desuscriptor. */
+/** Escucha cambios de modo (esta pestaña y otras pestañas vía `storage`). Devuelve desuscriptor.
+ *  En los eventos `storage` de 'estereo-modo' o 'taller-modo' no se informa el valor entrante, sino
+ *  el modo que resulta de releer la preferencia por el mismo camino que leerModo(): así el modo
+ *  informado y el que devuelve la lectura coinciden (la clave unificada borrada cae en el respaldo
+ *  del Taller o en el inicial, y mientras rige el respaldo un cambio de 'taller-modo' también se informa). */
 export function alCambiarModo(fn: (m: ModoPortal) => void): () => void {
   const handler = (ev: Event): void => {
     const evDetalle = ev as CustomEvent | null;
     const evStorage = ev as StorageEvent | null;
-    let m: string | undefined;
     const detalle = evDetalle && evDetalle.detail;
     if (ev && detalle && typeof detalle.modo === 'string') {
-      m = detalle.modo;
-    } else if (evStorage && evStorage.key === CLAVE) {
-      m = resolverGuardado(evStorage.newValue); // clave borrada o desconocida → cruzado
-    } else {
+      if (esPortal(detalle.modo)) fn(detalle.modo);
       return;
     }
-    if (esPortal(m)) fn(m);
+    if (ev && evStorage && (evStorage.key === CLAVE || evStorage.key === CLAVE_TALLER)) {
+      // El controlador compartido se actualiza primero (sin avisar, para no duplicar) y el modo
+      // informado sale de la misma lectura que hace el resto del portal.
+      controladorCompartido().sincronizarDesdeAlmacenamiento(false);
+      fn(leerModo());
+    }
   };
   window.addEventListener('estereo-modo', handler);
   window.addEventListener('storage', handler);

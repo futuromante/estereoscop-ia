@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { cargarCatalogo, cargarModelo, completarCamara, urlLicencia, pieImpresion, combinarCatalogos, guardarMostrarNC, leerMostrarNC, etiquetaUso, type Catalogo, type Objeto } from './catalogo';
 import { Visor3D, type Ojos } from './escena';
-import { ControladorModo, esVisor, type ModoVisor } from './modo';
+import { ControladorModo, esVisor } from './modo';
 import { parametrosEstereo, rangoProfundidad, rangoVisible, fovVerticalGrados, tanHAjustado, fovVerticalDesdeTanH, distanciaVistaInicial, distanciaMinimaLibre, distanciaSuperficie } from './camara';
 import { DUBOIS_ROJO_CIAN, DUBOIS_VERDE_MAGENTA } from './anaglifo';
 import { armarDisposicion, dibujar, tocar, sobreInterfaz, corrimiento, FUENTE, type Disposicion, type EstadoHud, type FilaFicha, type Ojo } from './hud';
@@ -616,7 +616,12 @@ async function generar(modoI: Modo = impresion.modo, tamano: Tamano = impresion.
 
 async function accion(a: string): Promise<void> {
   const [k, val] = a.split(/:(.*)/s);
-  if (k === 'modo') { modoCtl.fijar(val as ModoVisor); impresion.modo = modoCtl.modo; const u = new URL(location.href); u.searchParams.set('modo', modoCtl.modo); history.replaceState(null, '', u); }
+  if (k === 'modo') {
+    // El visor solo acepta sus cinco modos (mono, cruzado, paralelo, rojo-cian, verde-magenta):
+    // los valores del portal (por ejemplo 'anaglifo') no se aceptan ni por la URL ni por acá.
+    if (!esVisor(val)) { console.warn('Modo de visor inválido:', val); }
+    else { modoCtl.fijar(val); impresion.modo = modoCtl.modo; const u = new URL(location.href); u.searchParams.set('modo', modoCtl.modo); history.replaceState(null, '', u); }
+  }
   else if (k === 'anterior') await elegir(indice - 1);
   else if (k === 'siguiente') await elegir(indice + 1);
   else if (k === 'objeto') { paneles.objetos = false; paneles.ficha = true; const i = catalogo.objetos.findIndex((o) => o.id === val); if (i < 0) avisar('Objeto no encontrado.'); else await elegir(i); }

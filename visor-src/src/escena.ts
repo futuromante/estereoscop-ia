@@ -60,7 +60,9 @@ export interface Ojos { base: number; convergencia: number; tanH: number; aspect
 
 /** Intensidades parciales de las luces por omisión (hemisferio + clave + relleno) y/o luces personalizadas.
  *  Las intensidades faltantes conservan el valor del visor (1,2 / 2,5 / 0,8). Si se dan luces personalizadas,
- *  no se crean las de omisión: ponerModelo y montar siguen funcionando (no exigen que existan 'clave' ni 'relleno'). */
+ *  no se crean las de omisión (y si el constructor las había creado, se retiran de la escena): ponerModelo
+ *  y montar siguen funcionando (no exigen que existan 'clave' ni 'relleno') y solo tocan las luces por
+ *  omisión, nunca las personalizadas ni las luces que traiga el contenido. */
 export interface OpcionesLuces {
   hemisferio?: number;
   clave?: number;
@@ -190,9 +192,11 @@ export class Visor3D {
     if (luces?.personalizadas && luces.personalizadas.length) {
       this.ponerLucesPersonalizadas(luces.personalizadas);
     } else {
-      this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d0c0, 1.2));
-      const clave = new THREE.DirectionalLight(0xffffff, 2.5); clave.name = 'clave'; this.scene.add(clave);
-      const relleno = new THREE.DirectionalLight(0xffffff, 0.8); relleno.name = 'relleno'; this.scene.add(relleno);
+      const hemisferio = new THREE.HemisphereLight(0xffffff, 0xd8d0c0, 1.2);
+      const clave = new THREE.DirectionalLight(0xffffff, 2.5); clave.name = 'clave';
+      const relleno = new THREE.DirectionalLight(0xffffff, 0.8); relleno.name = 'relleno';
+      this.scene.add(hemisferio, clave, relleno);
+      this.lucesOmision = { hemisferio, clave, relleno };
     }
     // Las intensidades por opciones persisten en el montaje de objetos (hasta que un montaje indique otras).
     if (luces?.hemisferio !== undefined) this.luzBase.hemisferio = luces.hemisferio;
@@ -261,11 +265,12 @@ export class Visor3D {
   }
 
   /** Recoloca y escala el trío a la caja del objeto mostrado; no altera su visibilidad.
-   *  Con trioCartesiano: false el trío no se crea al montar (queda apuntada la caja para setEjes). */
+   *  Con trioCartesiano: false el trío no se crea al montar (queda apuntada la caja para setEjes),
+   *  pero si ya existe (por ejemplo lo creó setEjes), sí se recoloca con la caja nueva. */
   private actualizarTrio(caja: THREE.Box3, diagonal: number): void {
     this.cajaTrio = caja.clone(); this.diagonalTrio = diagonal;
-    if (this.trioModo === false) return;
     if (!this.trio) {
+      if (this.trioModo === false) return;
       this.crearTrio();
       // Con trioCartesiano: true el trío arranca visible; en el resto de los casos, oculto (como siempre).
       if (this.trioModo === true) this.trio!.visible = true;
@@ -329,11 +334,22 @@ export class Visor3D {
 
   private entornoEstudio: THREE.Texture | null = null;
   private luzBase = { hemisferio: 1.2, clave: 2.5, relleno: 0.8 };
+  /** Luces por omisión del visor (hemisferio + clave + relleno), guardadas por referencia: las
+   *  intensidades y posiciones se aplican solo a estas, sin buscarlas por tipo o nombre en toda
+   *  la escena (así no se toca una luz personalizada ni una luz del contenido llamada 'clave' o
+   *  'relleno'). Es null si se creó el visor con luces personalizadas o si estas las reemplazaron. */
+  private lucesOmision: { hemisferio: THREE.HemisphereLight; clave: THREE.DirectionalLight; relleno: THREE.DirectionalLight } | null = null;
 
   /** Luces personalizadas: reemplazan a las pedidas por el constructor o por un montaje anterior
-   *  (se quitan de la escena sin liberarlas, porque pueden pertenecer a quien las creó). */
+   *  (se quitan de la escena sin liberarlas, porque pueden pertenecer a quien las creó). Las luces
+   *  por omisión, si existían, salen de la escena en el mismo momento: no quedan activas debajo de
+   *  las personalizadas, y a partir de ahí aplicarLuz no vuelve a tocarlas. */
   private ponerLucesPersonalizadas(nuevas: THREE.Light[]): void {
     if (this.lucesPersonalizadas) for (const l of this.lucesPersonalizadas) this.scene.remove(l);
+    if (this.lucesOmision) {
+      this.scene.remove(this.lucesOmision.hemisferio, this.lucesOmision.clave, this.lucesOmision.relleno);
+      this.lucesOmision = null;
+    }
     this.lucesPersonalizadas = [...nuevas];
     for (const l of this.lucesPersonalizadas) if (l) this.scene.add(l);
   }
@@ -360,6 +376,9 @@ export class Visor3D {
     const arriba = aVector(c2.arriba);
     if (arriba) cam.up.copy(arriba);
     if (p) cam.position.copy(p);
+    // El fov pedido rige también para el encuadre automático: se aplica antes de calcular la
+    // distancia a la caja (antes se usaba el fov anterior y un fov chico podía recortar el objeto).
+    if (c2.fov !== undefined && Number.isFinite(c2.fov) && c2.fov > 0) cam.fov = c2.fov;
     let mira: THREE.Vector3 | null = objetivo;
     if (!mira && dir) mira = (p ? p.clone() : new THREE.Vector3()).add(dir);
     // Solo se encuadra una caja finita y no vacía (cajaSegura devuelve otra instancia si la caja no sirve).
@@ -375,18 +394,22 @@ export class Visor3D {
       mira = centro;
     }
     if (mira) cam.lookAt(mira);
-    if (c2.fov !== undefined && Number.isFinite(c2.fov) && c2.fov > 0) cam.fov = c2.fov;
     if (c2.cerca !== undefined && Number.isFinite(c2.cerca) && c2.cerca > 0) cam.near = c2.cerca;
     if (c2.lejos !== undefined && Number.isFinite(c2.lejos) && c2.lejos > 0) cam.far = c2.lejos;
     cam.updateProjectionMatrix();
   }
 
-  /** Luz de la pieza: por defecto la de siempre (hemisferio + clave + relleno); una pieza puede pedir entorno de estudio (metales). */
+  /** Luz de la pieza: por defecto la de siempre (hemisferio + clave + relleno); una pieza puede pedir entorno de estudio (metales).
+   *  Las intensidades se aplican solo a las luces por omisión, por referencia: si hay luces
+   *  personalizadas (o el contenido trae una luz de hemisferio o llamada 'clave' o 'relleno'),
+   *  no se les cambia la intensidad. Sin luces de omisión (personalizadas), no se toca nada. */
   aplicarLuz(l?: LuzVisor): void {
-    const hemi = this.scene.children.find((o) => { const luz = o as THREE.HemisphereLight; return luz.isHemisphereLight; }) as THREE.HemisphereLight | undefined;
-    if (hemi) hemi.intensity = l?.hemisferio ?? this.luzBase.hemisferio;
-    const clave = this.scene.getObjectByName('clave') as THREE.DirectionalLight | undefined; if (clave) clave.intensity = l?.clave ?? this.luzBase.clave;
-    const relleno = this.scene.getObjectByName('relleno') as THREE.DirectionalLight | undefined; if (relleno) relleno.intensity = l?.relleno ?? this.luzBase.relleno;
+    const omision = this.lucesOmision;
+    if (omision) {
+      omision.hemisferio.intensity = l?.hemisferio ?? this.luzBase.hemisferio;
+      omision.clave.intensity = l?.clave ?? this.luzBase.clave;
+      omision.relleno.intensity = l?.relleno ?? this.luzBase.relleno;
+    }
     if (l?.entorno === 'estudio') {
       if (!this.entornoEstudio) {
         const pm = new THREE.PMREMGenerator(this.renderer);
@@ -425,12 +448,14 @@ export class Visor3D {
   private montarInterno(modelo: THREE.Object3D, luz: LuzVisor | undefined, liberarAnterior: boolean, cajaDada: THREE.Box3 | null): Encuadre {
     this.aplicarLuz(luz);
     if (this.modelo) {
-      // liberar geometría, materiales y texturas del modelo anterior (si no, la GPU acumula memoria en cada cambio)
+      // liberar geometría, materiales y texturas del modelo anterior (si no, la GPU acumula memoria en cada cambio).
+      // Cualquier objeto con geometría o material se libera (mallas, líneas y puntos: montar los admite todos).
       this.scene.remove(this.modelo);
       if (liberarAnterior) {
         this.modelo.traverse((o) => {
-          const m = o as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose();
-          const materiales = Array.isArray(m.material) ? m.material : [m.material];
+          const m = o as THREE.Mesh;
+          if (m.geometry) m.geometry.dispose();
+          const materiales = m.material === undefined ? [] : Array.isArray(m.material) ? m.material : [m.material];
           for (const mat of materiales as unknown as Record<string, unknown>[]) {
             for (const k of Object.keys(mat)) { const t = mat[k] as THREE.Texture | undefined; if (t && t.isTexture) t.dispose(); }
             const material = mat as unknown as THREE.Material;
@@ -466,11 +491,12 @@ export class Visor3D {
     const diagonal = tamano.length();
     this.diagonal = diagonal;
     this.actualizarTrio(caja, diagonal);
-    // Luces en tamaños de objeto (Blender (x,y,z) → glTF (x,z,−y)), como en F0. Sin luces de omisión (personalizadas), no se toca nada.
-    const clave = this.scene.getObjectByName('clave') as THREE.DirectionalLight | undefined;
-    if (clave) clave.position.set(-0.9, 2.3, 1.1).multiplyScalar(diagonal);
-    const relleno = this.scene.getObjectByName('relleno') as THREE.DirectionalLight | undefined;
-    if (relleno) relleno.position.set(1.3, 0.7, 0.6).multiplyScalar(diagonal);
+    // Luces en tamaños de objeto (Blender (x,y,z) → glTF (x,z,−y)), como en F0. Solo las de omisión,
+    // por referencia: las personalizadas y las del contenido (aunque se llamen 'clave' o 'relleno') no se mueven.
+    if (this.lucesOmision) {
+      this.lucesOmision.clave.position.set(-0.9, 2.3, 1.1).multiplyScalar(diagonal);
+      this.lucesOmision.relleno.position.set(1.3, 0.7, 0.6).multiplyScalar(diagonal);
+    }
     return { caja, centro: caja.getCenter(new THREE.Vector3()), tamano, diagonal };
   }
 

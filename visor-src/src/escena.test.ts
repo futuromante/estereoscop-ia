@@ -166,6 +166,27 @@ describe('trioCartesiano por opciones', () => {
     expect(trio.position.z).toBeCloseTo(7, 10);
   });
 
+  it('false: un trío creado con setEjes se recoloca también al montar el objeto siguiente', () => {
+    const v = new Visor3D(canvasFalso(), { trioCartesiano: false });
+    const grupoA = new THREE.Group();
+    const piezaA = malla(1, 1, 1);
+    piezaA.position.set(2, 0, 0);
+    grupoA.add(piezaA);
+    v.montar(grupoA);
+    v.setEjes(true); // el trío se crea y queda en la caja de A
+    const grupoB = new THREE.Group();
+    const piezaB = malla(1, 1, 1);
+    piezaB.position.set(-4, 1, -2);
+    grupoB.add(piezaB);
+    v.montar(grupoB);
+    // el trío no queda en la caja anterior de A: se recoloca con la caja de B
+    const trio = v.scene.getObjectByName('__trio')!;
+    expect(trio.position.x).toBeCloseTo(-4, 10);
+    expect(trio.position.y).toBeCloseTo(1, 10);
+    expect(trio.position.z).toBeCloseTo(-2, 10);
+    expect(v.ejesVisibles).toBe(true); // y conserva la visibilidad que le dio setEjes
+  });
+
   it('true: el trío se crea al montar y arranca visible', () => {
     const v = new Visor3D(canvasFalso(), { trioCartesiano: true });
     v.montar(malla(1, 1, 1));
@@ -226,6 +247,47 @@ describe('opciones de luces', () => {
     expect(v.scene.getObjectByName('luz-b')).toBeTruthy();
     expect(a.parent).toBeNull(); // no se liberó: sigue disponible para quien la creó
   });
+
+  it('montar con luces personalizadas retira las de omisión que el constructor había creado', () => {
+    const v = new Visor3D(canvasFalso()); // sin opciones: crea hemisferio + clave + relleno
+    expect(luzHemisferio(v.scene)).toBeTruthy();
+    const personalizada = new THREE.DirectionalLight(0xffffff, 3); personalizada.name = 'mi-luz';
+    v.montar(malla(2, 2, 2), { luces: { personalizadas: [personalizada] } });
+    expect(v.scene.getObjectByName('mi-luz')).toBeTruthy();
+    expect(luzHemisferio(v.scene)).toBeUndefined();
+    expect(v.scene.getObjectByName('clave')).toBeUndefined();
+    expect(v.scene.getObjectByName('relleno')).toBeUndefined();
+    // la personalizada conserva su intensidad: el montaje no la toca
+    expect(personalizada.intensity).toBe(3);
+  });
+
+  it('aplicarLuz y montar solo tocan las luces de omisión, no las del contenido (tipo o nombre)', () => {
+    const v = new Visor3D(canvasFalso());
+    // el contenido trae una luz de hemisferio y dos direccionales llamadas 'clave' y 'relleno'
+    const grupo = new THREE.Group();
+    grupo.add(malla(2, 2, 2)); // para que la caja y la diagonal sean las de la malla
+    const hemiContenido = new THREE.HemisphereLight(0xffffff, 0x000000, 0.25);
+    const claveContenido = new THREE.DirectionalLight(0xffffff, 5); claveContenido.name = 'clave';
+    const rellenoContenido = new THREE.DirectionalLight(0xffffff, 5); rellenoContenido.name = 'relleno';
+    claveContenido.position.set(1, 1, 1);
+    grupo.add(hemiContenido, claveContenido, rellenoContenido);
+    const diag = Math.sqrt(2 * 2 + 2 * 2 + 2 * 2);
+    v.montar(grupo, { luces: { clave: 9, hemisferio: 9 } });
+    // las luces del contenido quedan intactas (intensidad y posición)
+    expect(hemiContenido.intensity).toBe(0.25);
+    expect(claveContenido.intensity).toBe(5);
+    expect(rellenoContenido.intensity).toBe(5);
+    expect(claveContenido.position.x).toBeCloseTo(1, 10);
+    // las de omisión sí reciben las intensidades y la clave se recoloca con la diagonal
+    expect(luzHemisferio(v.scene)?.intensity).toBe(9);
+    expect(luzDe(v.scene, 'clave')?.intensity).toBe(9);
+    expect(luzDe(v.scene, 'clave')!.position.y).toBeCloseTo(2.3 * diag, 6);
+    // y con luces personalizadas: las del contenido tampoco se tocan
+    const v2 = new Visor3D(canvasFalso(), { luces: { personalizadas: [new THREE.DirectionalLight(0xffffff, 1)] } });
+    v2.montar(grupo);
+    expect(hemiContenido.intensity).toBe(0.25);
+    expect(claveContenido.intensity).toBe(5);
+  });
 });
 
 describe('opciones de cámara', () => {
@@ -271,6 +333,23 @@ describe('opciones de cámara', () => {
     const adelante = new THREE.Vector3();
     v.camara.getWorldDirection(adelante);
     expect(adelante.z).toBeCloseTo(-1, 6); // mira hacia −Z, hacia la caja
+  });
+
+  it('el fov de camaraInicial rige para el encuadre automático (no queda el fov anterior)', () => {
+    const caja = new THREE.Box3(new THREE.Vector3(-1, -1, -1), new THREE.Vector3(1, 1, 1));
+    const centro = caja.getCenter(new THREE.Vector3());
+    const diagonal = caja.getSize(new THREE.Vector3()).length();
+    // constructor: con fov 5 la distancia se calcula con 5°, no con el fov anterior (20°)
+    const v = new Visor3D(canvasFalso(), { caja, camaraInicial: { fov: 5 } });
+    const dist5 = (diagonal / 2) / Math.tan(THREE.MathUtils.degToRad(5) / 2);
+    expect(v.camara.position.distanceTo(centro)).toBeCloseTo(dist5, 6);
+    expect(v.camara.fov).toBe(5);
+    // montar: ídem, la distancia a la caja respeta el fov pedido
+    const v2 = new Visor3D(canvasFalso());
+    const e = v2.montar(malla(2, 4, 6), { camaraInicial: { fov: 10 }, caja: caja.clone() });
+    const dist10 = (e.diagonal / 2) / Math.tan(THREE.MathUtils.degToRad(10) / 2);
+    expect(v2.camara.position.distanceTo(e.centro)).toBeCloseTo(dist10, 6);
+    expect(v2.camara.fov).toBe(10);
   });
 
   it('caja vacía o degenerada: sin NaN ni Infinity', () => {
@@ -392,6 +471,30 @@ describe('montaje genérico: cualquier Object3D y casos límite', () => {
     v.montar(malla(3, 3, 3));
     expect(espiaSegundo).toHaveBeenCalled();
     expect(espiaPrimero).not.toHaveBeenCalled(); // el anterior sigue en memoria
+  });
+
+  it('liberar también libera las geometrías, materiales y texturas de líneas y puntos', () => {
+    const v = new Visor3D(canvasFalso());
+    const geoLinea = new THREE.BufferGeometry();
+    geoLinea.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 2, 0, 0]), 3));
+    const geoPunto = new THREE.BufferGeometry();
+    geoPunto.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 3, 4]), 3));
+    const grupo = new THREE.Group();
+    const matLinea = new THREE.LineBasicMaterial();
+    const matPunto = new THREE.PointsMaterial();
+    grupo.add(new THREE.LineSegments(geoLinea, matLinea));
+    grupo.add(new THREE.Points(geoPunto, matPunto));
+    const espiaGeoLinea = vi.spyOn(geoLinea, 'dispose');
+    const espiaGeoPunto = vi.spyOn(geoPunto, 'dispose');
+    const espiaMatLinea = vi.spyOn(matLinea, 'dispose');
+    const espiaMatPunto = vi.spyOn(matPunto, 'dispose');
+    v.montar(grupo);
+    v.montar(malla(1, 1, 1));
+    expect(espiaGeoLinea).toHaveBeenCalled();
+    expect(espiaGeoPunto).toHaveBeenCalled();
+    expect(espiaMatLinea).toHaveBeenCalled();
+    expect(espiaMatPunto).toHaveBeenCalled();
+    expect(grupo.parent).toBeNull();
   });
 
   it('montar informa el encuadre completo', () => {

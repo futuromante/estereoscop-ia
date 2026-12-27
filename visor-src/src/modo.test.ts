@@ -27,6 +27,7 @@ import {
 
 interface AlmacenamientoFalso extends Almacenamiento {
   datos: Record<string, string | null>;
+  removeItem(clave: string): void;
 }
 
 function almacenamientoFalso(inicial: Record<string, string> = {}): AlmacenamientoFalso {
@@ -37,6 +38,12 @@ function almacenamientoFalso(inicial: Record<string, string> = {}): Almacenamien
     setItem(clave: string, valor: string): void { datos[clave] = valor; },
     removeItem(clave: string): void { delete datos[clave]; },
   };
+}
+
+/** Almacenamiento que permite leer pero rechaza toda escritura (por ejemplo, cuota agotada). */
+function almacenamientoSoloLectura(inicial: Record<string, string> = {}): AlmacenamientoFalso {
+  const alm = almacenamientoFalso(inicial);
+  return { ...alm, setItem(): void { throw new Error('denegado'); } };
 }
 
 function sinVentanaNiDocumento(): void {
@@ -191,6 +198,28 @@ describe('persistencia configurable', () => {
     const c = new ControladorModo({ almacenamiento: roto });
     expect(c.fijar('mono')).toBe(true);
     expect(c.modo).toBe('mono');
+    // sin ningún valor guardado, la elección queda en memoria (el getter no la revierte)
+    expect(c.modo).toBe('mono');
+  });
+
+  it('una escritura fallida con valor guardado revierte: no aplica ni notifica el modo nuevo', () => {
+    const alm = almacenamientoSoloLectura({ [CLAVE]: 'paralelo' });
+    const c = new ControladorModo({ almacenamiento: alm });
+    expect(c.modo).toBe('paralelo');
+    const vistos: string[] = [];
+    c.suscribir((m) => vistos.push(m));
+    expect(c.fijar('mono')).toBe(false);
+    expect(c.modo).toBe('paralelo'); // la próxima lectura no revierte a 'mono'
+    expect(vistos).toEqual([]); // y 'mono' no se anunció
+    expect(alm.datos[CLAVE]).toBe('paralelo'); // el guardado quedó intacto
+  });
+
+  it('la misma reversión vale cuando el valor anterior viene de taller-modo', () => {
+    const alm = almacenamientoSoloLectura({ [CLAVE_TALLER]: 'mono' });
+    const c = new ControladorModo({ almacenamiento: alm });
+    expect(c.modo).toBe('mono');
+    expect(c.fijar('paralelo')).toBe(false);
+    expect(c.modo).toBe('mono');
   });
 
   it('una lectura que falla se trata como sin valor', () => {
@@ -220,6 +249,30 @@ describe('persistencia configurable', () => {
     expect(vistos).toEqual(['mono']);
     c.sincronizarDesdeAlmacenamiento();
     expect(vistos).toEqual(['mono']); // sin cambio, no notifica de nuevo
+  });
+
+  it('si la preferencia se borra en otra pestaña, el modo vuelve al inicial (o al respaldo del Taller)', () => {
+    const alm = almacenamientoFalso({ [CLAVE]: 'paralelo' });
+    const c = new ControladorModo({ almacenamiento: alm });
+    expect(c.modo).toBe('paralelo');
+    alm.removeItem(CLAVE);
+    // sin valor guardado: el inicial, no el último modo en memoria (igual que una lectura fresca)
+    expect(c.modo).toBe('cruzado');
+    // si reaparece el respaldo del Taller, ese manda
+    alm.setItem(CLAVE_TALLER, 'mono');
+    expect(c.modo).toBe('mono');
+  });
+
+  it('sincronizarDesdeAlmacenamiento notifica también cuando la preferencia desaparece (vuelve al inicial)', () => {
+    const alm = almacenamientoFalso({ [CLAVE]: 'paralelo' });
+    const c = new ControladorModo({ almacenamiento: alm });
+    expect(c.modo).toBe('paralelo');
+    const vistos: string[] = [];
+    c.suscribir((m) => vistos.push(m));
+    alm.removeItem(CLAVE);
+    c.sincronizarDesdeAlmacenamiento();
+    expect(c.modo).toBe('cruzado');
+    expect(vistos).toEqual(['cruzado']);
   });
 });
 
@@ -288,8 +341,12 @@ describe('evento DOM estereo-modo (ventana falsa)', () => {
   interface Oyentes extends Map<string, ((ev: unknown) => void)[]> {}
   let oyentes: Oyentes;
   let eventos: { tipo: string; detalle?: unknown }[];
+  // Módulo fresco en cada prueba (vi.resetModules): así el controlador compartido arranca de cero
+  // y toma el localStorage falso instalado acá, como el navegador toma window.localStorage.
+  let modoFresco: typeof import('./modo');
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    vi.resetModules();
     oyentes = new Map();
     eventos = [];
     class EventoFalso {
@@ -313,37 +370,70 @@ describe('evento DOM estereo-modo (ventana falsa)', () => {
         if (lista) oyentes.set(tipo, lista.filter((f) => f !== fn));
       },
     };
+    (globalThis as { localStorage?: unknown }).localStorage = almacenamientoFalso();
+    modoFresco = await import('./modo');
   });
 
-  afterEach(() => { sinVentanaNiDocumento(); });
+  afterEach(() => {
+    sinVentanaNiDocumento();
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+  });
 
   it('fijarModo dispara el evento estereo-modo con el modo en detail y alCambiarModo lo recibe', () => {
-    controladorCompartido().fijar('cruzado');
+    modoFresco.controladorCompartido().fijar('cruzado');
     eventos.length = 0; // descarta el evento del modo limpio
     const vistos: string[] = [];
-    const desuscribir = alCambiarModo((m) => vistos.push(m));
-    fijarModo('mono');
+    const desuscribir = modoFresco.alCambiarModo((m) => vistos.push(m));
+    modoFresco.fijarModo('mono');
     expect(vistos).toEqual(['mono']);
     const evento = eventos.find((e) => e.tipo === 'estereo-modo');
     expect(evento).toBeTruthy();
     expect((evento!.detalle as { modo: string }).modo).toBe('mono');
     desuscribir();
-    fijarModo('paralelo');
+    modoFresco.fijarModo('paralelo');
     expect(vistos).toEqual(['mono']);
-    fijarModo('cruzado');
+    modoFresco.fijarModo('cruzado');
   });
 
-  it('alCambiarModo reacciona a eventos storage de la clave unificada y traduce valores viejos', () => {
+  it('alCambiarModo reacciona a eventos storage informando el mismo modo que leerModo', () => {
+    const { alCambiarModo, leerModo, fijarModo, controladorCompartido, CLAVE: K, CLAVE_TALLER: KT } = modoFresco;
+    const alm = (globalThis as unknown as { localStorage: AlmacenamientoFalso }).localStorage;
+    controladorCompartido().fijar('cruzado'); // estado limpio del singleton
     const vistos: string[] = [];
     const desuscribir = alCambiarModo((m) => vistos.push(m));
-    const storage = oyentes.get('storage')![0];
+    const storage = oyentes.get('storage')![0]!;
     expect(storage).toBeTruthy();
-    storage({ key: CLAVE, newValue: 'paralelo' });
-    storage({ key: CLAVE, newValue: 'rojo-cian' });
+    // la clave unificada manda: el aviso y la lectura coinciden
+    alm.setItem(K, 'paralelo');
+    storage({ key: K, newValue: 'paralelo' });
+    expect(vistos).toEqual(['paralelo']);
+    expect(leerModo()).toBe('paralelo');
+    // los valores viejos se traducen igual que antes
+    alm.setItem(K, 'rojo-cian');
+    storage({ key: K, newValue: 'rojo-cian' });
+    expect(vistos).toEqual(['paralelo', 'anaglifo']);
+    expect(leerModo()).toBe('anaglifo');
+    // otras claves se ignoran
     storage({ key: 'otra-clave', newValue: 'mono' });
-    storage({ key: CLAVE, newValue: null });
-    expect(vistos).toEqual(['paralelo', 'anaglifo', 'cruzado']);
+    expect(vistos).toEqual(['paralelo', 'anaglifo']);
+    // la clave unificada borrada con respaldo del Taller: el aviso y la lectura coinciden (mono)
+    alm.removeItem(K);
+    alm.setItem(KT, 'mono');
+    storage({ key: K, newValue: null });
+    expect(vistos).toEqual(['paralelo', 'anaglifo', 'mono']);
+    expect(leerModo()).toBe('mono');
+    // mientras rige el respaldo, un evento de la clave del Taller también se informa
+    alm.setItem(KT, 'cruzado');
+    storage({ key: KT, newValue: 'cruzado' });
+    expect(vistos).toEqual(['paralelo', 'anaglifo', 'mono', 'cruzado']);
+    expect(leerModo()).toBe('cruzado');
+    // sin ninguna clave: el modo vuelve al inicial y la lectura coincide
+    alm.removeItem(KT);
+    storage({ key: KT, newValue: null });
+    expect(vistos).toEqual(['paralelo', 'anaglifo', 'mono', 'cruzado', 'cruzado']);
+    expect(leerModo()).toBe('cruzado');
     desuscribir();
+    fijarModo('cruzado'); // se deja como estaba
   });
 
   it('movimientoReducido con matchMedia disponible refleja la preferencia del usuario', () => {

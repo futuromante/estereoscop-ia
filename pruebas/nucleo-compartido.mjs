@@ -431,6 +431,8 @@ const pares = ['anaglifo', 'camara', 'escena', 'modo'];
 //   en escena.ts) se eliminan al emitir: no aparecen en los tokens, así que no necesitan fila.
 // - Las importaciones dinámicas (import('x')) no están presentes en estos módulos: si alguien
 //   agregara una con rutas distintas, la comparación fallaría (no se normalizan).
+// - Un «from» fuera de una declaración de import/export no se toma por un import: no se reescribe
+//   ni obliga a declarar nada (por ejemplo, la llamada con plantilla etiquetada obj.from`./x`).
 const TABLA_IMPORTS = {
   anaglifo: [],
   camara: [],
@@ -453,15 +455,34 @@ function esCadena(t) {
 }
 
 // Especificadores de import/export reales en una secuencia de tokens: el literal que sigue a «from»
-// (import/export con cláusula from, incluido «export * from») y el literal que sigue a «import»
-// directamente (importación de efectos secundarios «import 'x';»). Devuelve { indice, especificador }.
+// dentro de una declaración real de import o export con cláusula from (incluido «export * from») y
+// el literal que sigue a «import» directamente (importación de efectos secundarios «import 'x'»).
+// El contexto importa: se busca cada palabra clave «import» o «export» y, entre ella y un «from»
+// seguido de literal solo puede haber nombres, llaves de la lista de importación, comas, «*» y «as»
+// (en particular, «;», «=» o un paréntesis cortan la cláusula). Así, un «from» en otro contexto no
+// se toma por una cláusula de importación: ni el «from» de un acceso a propiedad (obj.from), ni una
+// llamada válida con plantilla etiquetada como obj.from`./camara`, ni import.meta. Devuelve { indice, especificador }.
+const DENTRO_DE_CLAUSULA = new Set([',', '{', '}', '*', 'as']);
 function especificadoresImport(tokens) {
   const lista = [];
   for (let i = 0; i < tokens.length; i++) {
-    if (tokens[i] === 'from' && esCadena(tokens[i + 1])) {
-      lista.push({ indice: i + 1, especificador: tokens[i + 1].slice(1, -1) });
-    } else if (tokens[i] === 'import' && esCadena(tokens[i + 1])) {
-      lista.push({ indice: i + 1, especificador: tokens[i + 1].slice(1, -1) });
+    const clave = tokens[i];
+    if (clave !== 'import' && clave !== 'export') continue;
+    let j = i + 1;
+    if (clave === 'import' && esCadena(tokens[j])) {
+      lista.push({ indice: j, especificador: tokens[j].slice(1, -1) });
+      continue;
+    }
+    while (j < tokens.length) {
+      const t = tokens[j];
+      if (t === 'from' && esCadena(tokens[j + 1])) {
+        lista.push({ indice: j + 1, especificador: tokens[j + 1].slice(1, -1) });
+        break;
+      }
+      // Un «from» sin literal a continuación es un nombre importado («import { from } from 'x'»):
+      // la cláusula puede seguir; cualquier otro token ajeno a la cláusula la corta.
+      if (t === ';' || !(DENTRO_DE_CLAUSULA.has(t) || esIdentificador(t))) break;
+      j++;
     }
   }
   return lista;
