@@ -19,6 +19,11 @@ const EXT_NATIVAS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif']);
 // Extensiones aceptables para la versión rasterizada (nunca devolver un TIFF como url_archivo).
 const EXT_RASTERIZADAS = new Set(['jpg', 'jpeg', 'png']);
 const ANCHO_ALTA = '2048';
+// Lote de alta resolución: a lo sumo 50 títulos por GET y, además, una URL codificada
+// que no supere este largo (títulos largos se expanden al codificarse y un GET gigante
+// puede ser rechazado por el servidor o los proxies intermedios).
+const LOTE_TITULOS = 50;
+const LARGO_MAX_URL = 2000;
 
 /** Texto plano de un campo de extmetadata (viene con HTML). */
 function texto(x: unknown): string | null {
@@ -146,17 +151,53 @@ async function buscarEnCommons(fetch: Fetch, filtro: string, consulta: string, l
   return paginas.sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
 }
 
+/** ¿Este error es de cancelación? (DOMException AbortError, o un mensaje que lo indique). */
+function esErrorAborto(e: unknown): boolean {
+  const nombre = (e as { name?: unknown } | null)?.name;
+  const mensaje = (e as { message?: unknown } | null)?.message;
+  return nombre === 'AbortError' || (typeof mensaje === 'string' && /abort/i.test(mensaje));
+}
+
 /**
- * Consulta a Commons los thumburl de ~2048 px (JPEG/PNG) para los títulos dados, en lotes de 50.
- * El ancho real del thumb no coincide con el pedido (Commons usa su escalonado estándar), así que
- * se usa la URL tal cual la API la entrega, sin reescribir el tamaño. Se descarta el parámetro
- * de seguimiento de la consulta, igual que con el resto de las URLs de archivo.
+ * Parte los títulos en lotes para las consultas de alta resolución: a lo sumo 50 títulos por
+ * lote y sin superar el largo máximo de URL codificada, para que títulos largos con caracteres
+ * que se expanden al codificarse no terminen en un GET demasiado largo. Nunca pierde títulos:
+ * el primer título de cada lote entra aunque por sí solo exceda el presupuesto.
+ */
+function armarLotes(titulos: string[]): string[][] {
+  const base = new URLSearchParams({
+    action: 'query', format: 'json', origin: '*', titles: '',
+    prop: 'imageinfo', iiprop: 'url|size|mime', iiurlwidth: ANCHO_ALTA,
+  }).toString();
+  const largoFijo = `${API}?${base}`.length;
+  const lotes: string[][] = [];
+  for (let i = 0; i < titulos.length; ) {
+    const lote: string[] = [];
+    let largo = largoFijo;
+    while (i < titulos.length && lote.length < LOTE_TITULOS) {
+      const extra = encodeURIComponent(titulos[i]).length + 3; // + «%7C», el separador de títulos
+      if (lote.length > 0 && largo + extra > LARGO_MAX_URL) break;
+      lote.push(titulos[i]);
+      largo += extra;
+      i++;
+    }
+    lotes.push(lote);
+  }
+  return lotes;
+}
+
+/**
+ * Consulta a Commons los thumburl de ~2048 px (JPEG/PNG) para los títulos dados, en lotes de
+ * a lo sumo 50 títulos y con la URL codificada acotada. El ancho real del thumb no coincide con
+ * el pedido (Commons usa su escalonado estándar), así que se usa la URL tal cual la API la
+ * entrega, sin reescribir el tamaño. Se descarta el parámetro de seguimiento de la consulta,
+ * igual que con el resto de las URLs de archivo.
  */
 async function altaResolucion(fetch: Fetch, titulos: string[], senal?: AbortSignal): Promise<Map<string, string>> {
   const salidas = new Map<string, string>();
-  for (let i = 0; i < titulos.length; i += 50) {
+  for (const lote of armarLotes(titulos)) {
     const params = new URLSearchParams({
-      action: 'query', format: 'json', origin: '*', titles: titulos.slice(i, i + 50).join('|'),
+      action: 'query', format: 'json', origin: '*', titles: lote.join('|'),
       prop: 'imageinfo', iiprop: 'url|size|mime', iiurlwidth: ANCHO_ALTA,
     });
     try {
@@ -169,8 +210,11 @@ async function altaResolucion(fetch: Fetch, titulos: string[], senal?: AbortSign
         salidas.set(p.title, thumb.split('?')[0]);
         salidas.set(p.title.replace(/ /g, '_'), thumb.split('?')[0]);
       }
-    } catch {
-      // Si la consulta falla queda el respaldo que ya puso resultadoDe (miniatura 320 o Special:Redirect).
+    } catch (e) {
+      // Un aborto no es un fallo de red: se propaga para que la búsqueda no termine con el
+      // respaldo degradado (miniatura de 320 px) como si fuera bueno, ni lo guarde en caché.
+      // Los fallos reales de la API o de la red sí caen al respaldo que ya puso resultadoDe.
+      if (senal?.aborted || esErrorAborto(e)) throw e;
     }
   }
   return salidas;

@@ -35,7 +35,10 @@ function falso(respuestas: Record<string, unknown>) {
   const f = (async (url: string) => {
     pedidos.push(String(url));
     const clave = Object.keys(respuestas).find((k) => decodeURIComponent(String(url)).includes(k)) ?? '';
-    return new Response(JSON.stringify(respuestas[clave] ?? {}), { status: 200, headers: { 'content-type': 'application/json' } });
+    const valor = respuestas[clave];
+    if (valor instanceof Error) throw valor; // rechazo de red crudo
+    if (valor instanceof Response) return valor; // respuesta con estado a medida (500, etc.)
+    return new Response(JSON.stringify(valor ?? {}), { status: 200, headers: { 'content-type': 'application/json' } });
   }) as unknown as typeof fetch;
   return { f, pedidos };
 }
@@ -157,7 +160,7 @@ describe('commons', () => {
     });
   });
 
-  it('si falla la consulta de alta resolución, cae a la miniatura JPEG y no al TIFF crudo', async () => {
+  it('si la consulta de alta resolución no trae thumburl (respuesta vacía), cae a la miniatura JPEG y no al TIFF crudo', async () => {
     // Sin respuesta para iiurlwidth=2048: el fetch falso devuelve {} y no hay thumburl.
     const { f, pedidos } = falso({
       'deepcat:Anaglyphs': { query: { pages: {} } },
@@ -166,6 +169,68 @@ describe('commons', () => {
     const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('lake');
     expect(pedidos.some((p) => p.includes('iiurlwidth=2048'))).toBe(true);
     expect(rs[0].url_archivo).toBe(THUMB_320_NYPL.split('?')[0]); // JPEG de 320 px, no el TIFF
+  });
+
+  it('si la consulta de alta resolución rechaza o responde 500, cae a la miniatura JPEG de 320 y no al TIFF', async () => {
+    const fallas: unknown[] = [new Error('red cortada'), new Response('boom', { status: 500 })];
+    for (const falla of fallas) {
+      const { f, pedidos } = falso({
+        'deepcat:Anaglyphs': { query: { pages: {} } },
+        'deepcat:Stereo_cards': { query: { pages: { 1: paginaFoto(TITULO_NYPL, { url: TIFF_NYPL, mime: 'image/tiff', thumburl: THUMB_320_NYPL }) } } },
+        'iiurlwidth=2048': falla,
+      });
+      const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('lake');
+      expect(pedidos.some((p) => p.includes('iiurlwidth=2048'))).toBe(true);
+      expect(rs[0].url_archivo).toBe(THUMB_320_NYPL.split('?')[0]); // JPEG de 320 px, no el TIFF
+      expect(rs[0].url_archivo).not.toMatch(/\.tiff?$/);
+    }
+  });
+
+  it('si la señal se aborta durante la consulta de alta resolución, buscar se rechaza y no cachea el respaldo degradado', async () => {
+    const control = new AbortController();
+    const pedidos: string[] = [];
+    const normal = (cuerpo: unknown) => new Response(JSON.stringify(cuerpo), { status: 200, headers: { 'content-type': 'application/json' } });
+    const f = (async (url: string) => {
+      pedidos.push(String(url));
+      if (String(url).includes('iiurlwidth=2048')) {
+        // La señal se corta justo durante la consulta de alta resolución: el fetch rechaza con aborto.
+        control.abort();
+        throw new DOMException('This operation was aborted', 'AbortError');
+      }
+      if (decodeURIComponent(String(url)).includes('deepcat:Anaglyphs')) return normal({ query: { pages: {} } });
+      // Stereo_cards (búsqueda) y la consulta por título de resolver() devuelven el mismo TIFF.
+      return normal({ query: { pages: { 1: paginaFoto(TITULO_NYPL, { url: TIFF_NYPL, mime: 'image/tiff', thumburl: THUMB_320_NYPL }) } } });
+    }) as unknown as typeof fetch;
+    const ad = crearAdaptadorCommonsFotos({ fetch: f, ahora: () => new Date('2026-12-27T00:00:00Z') });
+    // La búsqueda no termina «bien» con la miniatura degradada: se rechaza.
+    await expect(ad.buscar('lake', { senal: control.signal })).rejects.toThrow();
+    // Y como se rechazó, no quedó nada en el caché: resolver() vuelve a consultar en lugar de
+    // devolver el resultado degradado de 320 px guardado por una búsqueda abortada.
+    const antes = pedidos.length;
+    await expect(ad.resolver(TITULO_NYPL, { senal: control.signal })).rejects.toThrow();
+    expect(pedidos.length).toBeGreaterThan(antes);
+  });
+
+  it('reparte las consultas de alta resolución también por largo de URL, sin perder títulos', async () => {
+    // Títulos largos: codificados ocupan ~210 c/u, así que no pueden viajar todos en un solo GET.
+    const titulos = Array.from({ length: 20 }, (_, i) => `File:Lago_${'a'.repeat(200)}_${i}.tiff`);
+    const paginas: Record<string, unknown> = {};
+    titulos.forEach((t, i) => { paginas[i + 1] = paginaFoto(t, { url: `https://upload.wikimedia.org/${i}.tiff`, mime: 'image/tiff', thumburl: `https://thumb.wikimedia.org/${i}/320px.jpg` }); });
+    const raster: Record<string, unknown> = {};
+    titulos.forEach((t, i) => { raster[i + 1] = { title: t, imageinfo: [{ thumburl: `https://thumb.wikimedia.org/${i}-2048px.jpg` }] }; });
+    const { f, pedidos } = falso({
+      'deepcat:Anaglyphs': { query: { pages: paginas } },
+      'deepcat:Stereo_cards': { query: { pages: {} } },
+      'iiurlwidth=2048': { query: { pages: raster } },
+    });
+    const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('lago');
+    const alta = pedidos.filter((p) => p.includes('iiurlwidth=2048'));
+    expect(alta.length).toBeGreaterThan(1); // ningún GET de alta resolución gigante
+    for (const p of alta) expect(p.length).toBeLessThanOrEqual(2000);
+    expect(rs).toHaveLength(20);
+    rs.forEach((r, i) => expect(r.url_archivo).toBe(`https://thumb.wikimedia.org/${i}-2048px.jpg`));
+    // Sin perder títulos: cada uno viajó en algún pedido de alta resolución.
+    for (const t of titulos) expect(alta.some((p) => decodeURIComponent(p).includes(t))).toBe(true);
   });
 
   it('si la miniatura no sirve ni Commons trae alta resolución, usa Special:Redirect', async () => {
