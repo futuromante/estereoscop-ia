@@ -110,6 +110,12 @@ export function redimensionarRect(par: ParRecorte, lado: LadoRecorte, asa: AsaRe
     : { izq: acotada, der: redimensionado };
 }
 
+/** Indica si dos pares tienen exactamente los mismos rectángulos (x, y, w, h en ambos lados). */
+export function paresIguales(a: ParRecorte, b: ParRecorte): boolean {
+  return a.izq.x === b.izq.x && a.izq.y === b.izq.y && a.izq.w === b.izq.w && a.izq.h === b.izq.h &&
+    a.der.x === b.der.x && a.der.y === b.der.y && a.der.w === b.der.w && a.der.h === b.der.h;
+}
+
 /** Intercambia los rectángulos izquierdo y derecho. */
 export function intercambiarLados(par: ParRecorte): ParRecorte {
   return { izq: { ...par.der }, der: { ...par.izq } };

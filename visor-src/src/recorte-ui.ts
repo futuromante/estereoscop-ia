@@ -239,8 +239,17 @@ export function abrirModalRecorte(opts: OpcionesModalRecorte): ModalRecorteAbier
   const ajustar = (): void => {
     if (cerrado) return;
     const aw = area.clientWidth, ah = area.clientHeight;
-    if (aw <= 0 || ah <= 0) return;
-    const escala = Math.min(aw / W, ah / H);
+    if (aw <= 0) return;
+    // En móvil el diálogo tiene alto automático: el área puede depender del contenido (o medir 0),
+    // así que el alto máximo se calcula desde la ventana menos la cabecera, la info, las acciones y márgenes.
+    const enMovil = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 520px)').matches;
+    // Piso operable: si la ventana es más baja que cabecera + info + acciones + márgenes,
+    // el diálogo hace scroll (overflow-y: auto) en vez de colapsar el lienzo a 1 px.
+    const ahVentana = Math.max(140, (window.visualViewport?.height ?? window.innerHeight) -
+      cabecera.offsetHeight - info.offsetHeight - acciones.offsetHeight - 64);
+    const ahDisponible = enMovil ? ahVentana : ah;
+    if (ahDisponible <= 0) return;
+    const escala = Math.min(aw / W, ahDisponible / H);
     cw = Math.max(1, Math.floor(W * escala));
     ch = Math.max(1, Math.floor(H * escala));
     dpr = Math.min(window.devicePixelRatio || 1, 2);

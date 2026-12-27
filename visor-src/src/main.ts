@@ -19,7 +19,7 @@ import { resultadoAObjeto } from './fuentes/externo';
 import { buscarEnWikidata } from './fuentes/wikidata';
 import { crearFederacion, enlaceDirecto, idCanonico, leerEnlace } from './fuentes/federacion';
 import { aGris, cortarTarjeta, pareceAnaglifo, separarAnaglifo, type Rect } from './fuentes/par-estereo';
-import { normalizarPar, recorteInicial, type ParRecorte } from './recorte-manual';
+import { normalizarPar, recorteInicial, paresIguales, type ParRecorte } from './recorte-manual';
 import { abrirModalRecorte } from './recorte-ui';
 import { montarBuscador } from './fuentes/buscador';
 import type { Adaptador } from './fuentes/adaptador';
@@ -613,14 +613,20 @@ function restaurarAnaglifoOriginal(f: FotoAbierta): void {
 function aplicarRecorteManual(f: FotoAbierta, par: ParRecorte): void {
   if (fotoActual !== f) return;
   const parN = normalizarPar(par, f.W, f.H);
+  const esAutomatico = f.formaOriginal === 'tarjeta' && f.corteAuto !== null && paresIguales(parN, f.corteAuto);
   f.parActual = parN;
   const izq = lienzoDe(f.base, parN.izq);
   const der = lienzoDe(f.base, parN.der);
   const { tamano } = aplicarFotoEnEscena(izq, der, obj.luz?.visor);
+  obj = resultadoAObjeto(f.r, f.veredicto, tamano, {
+    foto: esAutomatico
+      ? { forma: 'tarjeta', confianza: f.confianzaAuto, manual: false }
+      : { forma: 'tarjeta', confianza: null, manual: true },
+  });
   obj.camara_blender = camaraAutomatica(tamano, { azimutGrados: 0, elevacionGrados: 0, margen: 1.02 });
   actualizarCajaModelo();
   vistaBlender(); actualizarEstereo(); actualizarInterfaz();
-  avisar('Recorte manual aplicado.');
+  avisar(esAutomatico ? 'Se usa el corte automático.' : 'Recorte manual aplicado.');
   redibujarHud();
   sucio = true; hudSucio = true;
 }
@@ -651,7 +657,7 @@ function aplicarRecorteRescate(f: FotoRechazada, par: ParRecorte): void {
   const der = lienzoDe(f.base, parN.der);
   const aspecto = izq.width / izq.height;
   const tamano: [number, number, number] = [aspecto, 1, 0.001];
-  obj = resultadoAObjeto(f.r, f.veredicto, tamano, { foto: { forma: 'tarjeta', confianza: null } });
+  obj = resultadoAObjeto(f.r, f.veredicto, tamano, { foto: { forma: 'tarjeta', confianza: null, manual: true } });
   obj.camara_blender = camaraAutomatica(tamano, { azimutGrados: 0, elevacionGrados: 0, margen: 1.02 });
   modoMover = false; aplicarModoInteraccion();
   aplicarFotoEnEscena(izq, der, obj.luz?.visor);
@@ -1075,7 +1081,14 @@ window.__visor = {
     return muestrasAnaglifo;
   },
   ocultarFicha: () => { paneles.ficha = false; aplicarFicha(); },
-  recorte: () => ({ disponible: Boolean(fotoActual), rescatable: Boolean(fotoRechazada), abierto: Boolean(modalRecorte) }),
+  recorte: () => ({
+    disponible: Boolean(fotoActual),
+    rescatable: Boolean(fotoRechazada),
+    abierto: Boolean(modalRecorte),
+    par: fotoActual ? fotoActual.parActual : null,
+    corteAuto: fotoActual ? fotoActual.corteAuto : null,
+    manual: Boolean(obj?.externo?.foto?.manual),
+  }),
   medir: (ms = 3000, girar = true) => {
     const gl = v.renderer.getContext() as WebGLRenderingContext;
     const buf = new Uint8Array(4);

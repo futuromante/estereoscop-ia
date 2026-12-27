@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  normalizarPar, recorteInicial, moverRect, redimensionarRect, intercambiarLados, minLado,
+  normalizarPar, recorteInicial, moverRect, redimensionarRect, intercambiarLados, paresIguales, minLado,
   type ParRecorte, type AsaRecorte,
 } from './recorte-manual';
 
@@ -168,5 +168,22 @@ describe('recorte manual: lógica pura', () => {
     expect(cambiado.izq).not.toBe(par.der);
     expect(cambiado.der).not.toBe(par.izq);
     expect(intercambiarLados(cambiado)).toEqual(par);
+  });
+
+  it('paresIguales compara x, y, w y h de ambos lados', () => {
+    const base: ParRecorte = {
+      izq: { x: 10, y: 20, w: 100, h: 80 },
+      der: { x: 200, y: 30, w: 100, h: 80 },
+    };
+    expect(paresIguales(base, { izq: { ...base.izq }, der: { ...base.der } })).toBe(true);
+    expect(paresIguales(base, { izq: { ...base.izq, x: 11 }, der: { ...base.der } })).toBe(false);
+    expect(paresIguales(base, { izq: { ...base.izq, y: 21 }, der: { ...base.der } })).toBe(false);
+    expect(paresIguales(base, { izq: { ...base.izq, w: 101 }, der: { ...base.der } })).toBe(false);
+    expect(paresIguales(base, { izq: { ...base.izq, h: 81 }, der: { ...base.der } })).toBe(false);
+    expect(paresIguales(base, { izq: { ...base.izq }, der: { ...base.der, x: 201 } })).toBe(false);
+    expect(paresIguales(base, { izq: { ...base.izq }, der: { ...base.der, y: 31 } })).toBe(false);
+    expect(paresIguales(base, { izq: { ...base.izq }, der: { ...base.der, w: 101 } })).toBe(false);
+    expect(paresIguales(base, { izq: { ...base.izq }, der: { ...base.der, h: 81 } })).toBe(false);
+    expect(paresIguales(base, intercambiarLados(base))).toBe(false);
   });
 });
