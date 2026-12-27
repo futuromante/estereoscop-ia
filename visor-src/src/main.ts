@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { cargarCatalogo, cargarModelo, completarCamara, urlLicencia, pieImpresion, combinarCatalogos, guardarMostrarNC, leerMostrarNC, etiquetaUso, type Catalogo, type Objeto } from './catalogo';
 import { Visor3D, type Ojos } from './escena';
+import { ajustarOjosCatalogo } from './ojos-catalogo';
 import { ControladorModo, esVisor } from './modo';
 import { parametrosEstereo, rangoProfundidad, rangoVisible, fovVerticalGrados, tanHAjustado, fovVerticalDesdeTanH, distanciaVistaInicial, distanciaMinimaLibre, distanciaSuperficie } from './camara';
 import { DUBOIS_ROJO_CIAN, DUBOIS_VERDE_MAGENTA } from './anaglifo';
@@ -167,7 +168,8 @@ function ojosCatalogo(): Ojos {
   const { H, ew } = tam(); const cb = obj.camara_blender;
   const tanH = tanHCatalogo(), aspecto = ew / H;
   const p = parametrosEstereo(rangoCompleto.zCercano, rangoCompleto.zLejano, tanH, { disparidadMax: cb.disparidad_max_fraccion_ancho, margenVentana: cb.margen_ventana });
-  return { base: p.base, convergencia: p.convergencia, tanH, aspecto, cerca: Math.min(v.diagonal * 0.02, rangoCompleto.zCercano * 0.5), lejos: rangoCompleto.zLejano + v.diagonal * 4 };
+  const ojos = { base: p.base, convergencia: p.convergencia, tanH, aspecto, cerca: Math.min(v.diagonal * 0.02, rangoCompleto.zCercano * 0.5), lejos: rangoCompleto.zLejano + v.diagonal * 4 };
+  return ajustarOjosCatalogo(ojos, Boolean(obj.externo?.foto), camara.position.distanceTo(controles.target));
 }
 
 function actualizarEstereo(): void {
