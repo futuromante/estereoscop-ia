@@ -240,6 +240,22 @@ describe('resultadoAObjeto', () => {
     expect(o.atribucion.nota).toBe('Cualquier derivada se comparte con la misma licencia.');
   });
 
+  it('con foto manual la nota no dice que la tarjeta se cortó automáticamente', () => {
+    const r = resultado();
+    const v = evaluarLicencia(r.licencia);
+    const manual = resultadoAObjeto(r, v, TAMANO, {
+      foto: { forma: 'tarjeta', confianza: null, manual: true },
+    });
+    expect(manual.externo.foto).toEqual({ forma: 'tarjeta', confianza: null, manual: true });
+    expect(manual.atribucion.nota).toBe('Foto estéreo real: las dos vistas se recortaron manualmente.');
+    expect(manual.atribucion.nota).not.toMatch(/automáticamente/);
+
+    const automatico = resultadoAObjeto(r, v, TAMANO, {
+      foto: { forma: 'tarjeta', confianza: 0.8, manual: false },
+    });
+    expect(automatico.atribucion.nota).toContain('la tarjeta se cortó automáticamente');
+  });
+
   it('lanza si la compuerta excluyó el modelo', () => {
     const r = resultado({
       licencia: {
