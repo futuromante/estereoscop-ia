@@ -6,7 +6,7 @@ import { Visor3D, type Ojos } from './escena';
 import { ajustarOjosCatalogo } from './ojos-catalogo';
 import { ControladorModo, esVisor } from './modo';
 import { parametrosEstereo, rangoProfundidad, rangoVisible, fovVerticalGrados, tanHAjustado, fovVerticalDesdeTanH, distanciaVistaInicial, distanciaMinimaLibre, distanciaSuperficie, type AjustesObjeto3D } from './camara';
-import { AJUSTES_FOTO_INICIAL, camposAjustesVista, limitarAjustesFoto, type AjustesFoto } from './ajustes';
+import { AJUSTES_FOTO_INICIAL, camposAjustesVista, cerrarAjustesPorFicha, limitarAjustesFoto, type AjustesFoto } from './ajustes';
 import { DUBOIS_ROJO_CIAN, DUBOIS_VERDE_MAGENTA } from './anaglifo';
 import { armarDisposicion, dibujar, tocar, sobreInterfaz, corrimiento, valorDeDeslizadorEnX, xRelativaAlOjo, rectangulosElementosHud, elementoBajoPuntero, FUENTE, type Disposicion, type EstadoHud, type FilaFicha, type Ojo } from './hud';
 import { calcularOpacidadesHud, proyectarCajaARect2D, type CoberturaHud, type Punto2D, type Rect2D } from './transparencia-hud';
@@ -1286,30 +1286,31 @@ async function accion(a: string): Promise<void> {
   }
   else if (k === 'anterior') await elegir(indice - 1);
   else if (k === 'siguiente') await elegir(indice + 1);
-  else if (k === 'objeto') { paneles.objetos = false; paneles.ficha = true; const i = catalogo.objetos.findIndex((o) => o.id === val); if (i < 0) avisar('Objeto no encontrado.'); else await elegir(i); }
+  else if (k === 'objeto') { paneles.objetos = false; paneles.ficha = true; cerrarAjustesPorFicha(paneles); refrescarClaseAjustes(); const i = catalogo.objetos.findIndex((o) => o.id === val); if (i < 0) avisar('Objeto no encontrado.'); else await elegir(i); }
   else if (k === 'panel') {
     const p = val as keyof typeof paneles | 'expandir';
     if (p === 'ficha') {
       const mostrar = !paneles.ficha;
       paneles.objetos = false; paneles.imprimir = false; paneles.ficha = mostrar;
       if (mostrar) fichaEst.expandida = false;
+      cerrarAjustesPorFicha(paneles); refrescarClaseAjustes(); // abrir la ficha cierra Ajustes
     } else if (p === 'expandir') {
       if (!paneles.ficha) { paneles.objetos = false; paneles.imprimir = false; paneles.ficha = true; fichaEst.expandida = true; }
       else fichaEst.expandida = !fichaEst.expandida;
       if (fichaEst.expandida) { paneles.objetos = false; paneles.imprimir = false; paneles.ficha = true; }
+      cerrarAjustesPorFicha(paneles); refrescarClaseAjustes(); // expandir la ficha cierra Ajustes
     } else {
       const nuevo = !paneles[p];
       paneles.objetos = false; paneles.imprimir = false; paneles.ajustes = false; paneles.ficha = false;
       paneles[p] = nuevo;
       if (!nuevo) paneles.ficha = true;
-      // Pestaña «Fuentes ajenas»: oculta solo mientras el panel «Ajustes» esté abierto.
-      document.body.classList.toggle('panel-ajustes-abierto', Boolean(paneles.ajustes));
+      refrescarClaseAjustes();
     }
   } else if (k === 'acoplar') {
     const { W, H } = ventana();
     if (!puedeAcoplarCostado(W, H)) { fichaEst.lugar = 'abajo'; }
     else if (fichaEst.lugar === 'costado') fichaEst.lugar = 'abajo';
-    else { fichaEst.lugar = 'costado'; fichaEst.expandida = true; paneles.objetos = false; paneles.imprimir = false; paneles.ficha = true; }
+    else { fichaEst.lugar = 'costado'; fichaEst.expandida = true; paneles.objetos = false; paneles.imprimir = false; paneles.ficha = true; cerrarAjustesPorFicha(paneles); refrescarClaseAjustes(); } // acoplar al costado expande la ficha: cierra Ajustes
     guardarFicha(fichaEst);
   }
   else if (k === 'nc') {
@@ -1516,7 +1517,7 @@ window.__visor = {
       if (s.lugar) fichaEst.lugar = s.lugar;
       if (typeof s.alto === 'number') fichaEst.alto = s.alto;
       if (typeof s.ancho === 'number') fichaEst.ancho = s.ancho;
-      paneles.objetos = false; paneles.imprimir = false; paneles.ficha = true;
+      paneles.objetos = false; paneles.imprimir = false; paneles.ficha = true; cerrarAjustesPorFicha(paneles); // el gancho abre la ficha: cierra Ajustes (actualizarInterfaz refresca la clase)
       actualizarInterfaz();
     }
     const vnt = ventana();
@@ -1661,12 +1662,16 @@ function aplicarTexteo(): void {
   }
 }
 
+function refrescarClaseAjustes(): void {
+  // Pestaña «Fuentes ajenas»: oculta solo mientras el panel «Ajustes» del HUD esté abierto
+  // (ahí es donde chocan); con el panel cerrado vuelve intacta a su posición original.
+  document.body.classList.toggle('panel-ajustes-abierto', Boolean(paneles.ajustes));
+}
+
 function actualizarInterfaz(): void {
   if (!obj) return;
   for (const copia of document.querySelectorAll<HTMLElement>('.ficha-copia')) rellenarCopia(copia);
-  // Pestaña «Fuentes ajenas»: se oculta solo mientras el panel «Ajustes» del HUD esté abierto
-  // (ahí es donde chocan); con el panel cerrado vuelve intacta a su posición original.
-  document.body.classList.toggle('panel-ajustes-abierto', Boolean(paneles.ajustes));
+  refrescarClaseAjustes();
   aplicarFicha();
 }
 
@@ -1687,7 +1692,7 @@ function montarManija(manija: HTMLElement): void {
     if (!arrastre && Math.abs(delta) < 5) return;
     arrastre = true;
     if (!fichaEst.expandida) fichaEst.expandida = true;
-    paneles.objetos = false; paneles.imprimir = false; paneles.ficha = true;
+    paneles.objetos = false; paneles.imprimir = false; paneles.ficha = true; cerrarAjustesPorFicha(paneles); // arrastrar el tirador expande la ficha: cierra Ajustes
     const vnt = ventana();
     if (lugar === 'costado') fichaEst.ancho = acotarAncho(iniTam + delta, vnt.W);
     else fichaEst.alto = acotarAlto(iniTam + delta, vnt.H);
@@ -1710,7 +1715,7 @@ function montarManija(manija: HTMLElement): void {
     if (ev.key === 'End') { ev.preventDefault(); fichaEst.expandida = true; if (lugar === 'costado') fichaEst.ancho = acotarAncho(1e9, vnt.W); else fichaEst.alto = acotarAlto(1e9, vnt.H); guardarFicha(fichaEst); actualizarInterfaz(); return; }
     const teclas = lugar === 'costado' ? { mas: 'ArrowLeft', menos: 'ArrowRight' } : { mas: 'ArrowUp', menos: 'ArrowDown' };
     if (ev.key === teclas.mas || ev.key === teclas.menos) {
-      ev.preventDefault(); fichaEst.expandida = true; paneles.ficha = true; paneles.objetos = false; paneles.imprimir = false;
+      ev.preventDefault(); fichaEst.expandida = true; paneles.ficha = true; paneles.objetos = false; paneles.imprimir = false; cerrarAjustesPorFicha(paneles); // teclado sobre el tirador expande la ficha: cierra Ajustes
       const sig = ev.key === teclas.mas ? paso : -paso;
       if (lugar === 'costado') fichaEst.ancho = acotarAncho(fichaEst.ancho + sig, vnt.W);
       else fichaEst.alto = acotarAlto(fichaEst.alto + sig, vnt.H);

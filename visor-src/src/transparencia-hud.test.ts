@@ -6,8 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   OPACIDAD_COMPLETA, OPACIDAD_ATENUADA, puntoEnRect, rectsSeSuperponen, proyectarCajaARect2D,
-  calcularOpacidadesHud, type ElementoHudRect, type Punto2D, type Rect2D,
+  calcularOpacidadesHud, type CoberturaHud, type ElementoHudRect, type Punto2D, type Rect2D,
 } from './transparencia-hud';
+import { armarDisposicion, rectangulosElementosHud, type EstadoHud } from './hud';
 
 describe('puntoEnRect', () => {
   const r: Rect2D = { x: 10, y: 20, w: 100, h: 50 };
@@ -179,11 +180,84 @@ describe('calcularOpacidadesHud: hover/toque y mono', () => {
     expect(Object.values(r).every((o) => o === OPACIDAD_COMPLETA)).toBe(true);
   });
 
-  it('la opacidad atenuada se puede ajustar (opacidadAtenuada) y el valor por omisión es 0,28', () => {
-    expect(OPACIDAD_ATENUADA).toBe(0.28);
+  it('la opacidad atenuada se puede ajustar (opacidadAtenuada) y el valor por omisión es 0,65', () => {
+    expect(OPACIDAD_ATENUADA).toBe(0.65);
     expect(OPACIDAD_COMPLETA).toBe(1);
     const r = calcularOpacidadesHud(elementos, cobertura, { esMono: false, opacidadAtenuada: 0.5 });
     expect(r['panel:opciones']).toBe(0.5);
     expect(r['exportar']).toBe(0.5); // los dos están cubiertos por esta cobertura
+  });
+});
+
+describe('opacidad 0,65 (tanda 5): mismo valor en ambos ojos y recuperación con hover/toque', () => {
+  it('OPACIDAD_ATENUADA es exactamente 0,65 y OPACIDAD_COMPLETA es 1', () => {
+    expect(OPACIDAD_ATENUADA).toBe(0.65);
+    expect(OPACIDAD_COMPLETA).toBe(1);
+  });
+
+  it('cubierto en alguno de los ojos → 0,65; el mapa es único: mismo valor para los dos ojos', () => {
+    const elementos: ElementoHudRect[] = [
+      { id: 'panel:credito', rect: { x: 10, y: 400, w: 580, h: 90 } },
+      { id: 'ejes', rect: { x: 100, y: 500, w: 60, h: 24 } },
+    ];
+    const fotoIzq: Rect2D = { x: 0, y: 300, w: 400, h: 250 };
+    const fotoDer: Rect2D = { x: 0, y: 300, w: 400, h: 250 };
+    const r = calcularOpacidadesHud(elementos, { tipo: 'rectangulos', rectsPorOjo: [fotoIzq, fotoDer] }, { esMono: false });
+    expect(r['panel:credito']).toBe(0.65);
+    expect(r['ejes']).toBe(0.65); // cubierto en los dos ojos: un solo mapa, un solo valor
+    expect(r['panel:credito']).toBe(r['ejes']);
+    // cubierto solo en el ojo derecho → el mismo 0,65 (no un valor por ojo)
+    const soloDer = calcularOpacidadesHud(elementos, { tipo: 'rectangulos', rectsPorOjo: [null, fotoDer] }, { esMono: false });
+    expect(soloDer['panel:credito']).toBe(0.65);
+  });
+
+  it('con hover o toque el elemento vuelve a 1 aunque siga cubierto', () => {
+    const elementos: ElementoHudRect[] = [{ id: 'ejes', rect: { x: 100, y: 500, w: 60, h: 24 } }];
+    const cobertura = { tipo: 'puntos' as const, puntosPorOjo: [[{ x: 120, y: 510 }], [{ x: 120, y: 510 }]] };
+    const r = calcularOpacidadesHud(elementos, cobertura, { esMono: false });
+    expect(r['ejes']).toBe(0.65);
+    const conHover = calcularOpacidadesHud(elementos, cobertura, { esMono: false, activosIds: new Set(['ejes']) });
+    expect(conHover['ejes']).toBe(OPACIDAD_COMPLETA);
+  });
+});
+
+describe('integración con hud.ts: panel:opciones queda fuera del mapa y siempre se dibuja opaco', () => {
+  /** Estado mínimo con el panel «Ajustes» abierto (espejo del helper de hud.test.ts). */
+  const estado = (ancho: number, alto: number, esFoto: boolean): EstadoHud => ({
+    ancho, alto,
+    modo: 'cruzado',
+    modos: [{ id: 'cruzado', nombre: 'Cruzado', corto: 'Cruz.' }],
+    titulo: '101955 Bennu',
+    filas: [],
+    indice: 0,
+    objetos: [{ id: 'bennu', titulo: '101955 Bennu' }],
+    paneles: { objetos: false, ficha: false, imprimir: false, ajustes: true },
+    paginaLista: 0,
+    impresion: { modo: 'cruzado', tamano: 'pantalla', tamanos: [{ id: 'pantalla', nombre: 'Pantalla' }], ocupado: false },
+    aviso: '', sugerencia: '',
+    esFoto,
+    credito: { texto: 'Fotografía: Ada Lovelace. Licencia CC BY 4.0.', avisos: [], nota: null },
+  });
+  const medir = (t: string): number => t.length * 6.2;
+
+  it('aun con cobertura sobre el panel «Ajustes», el mapa no trae panel:opciones (dibujo en 1) y el resto se atenúa a 0,65', () => {
+    for (const esFoto of [false, true]) {
+      const d = armarDisposicion(estado(600, 720, esFoto), medir);
+      const ajustes = d.items.find((i) => i.tipo === 'panel' && i.id === 'panel:opciones');
+      expect(ajustes, 'panel «Ajustes» abierto').toBeTruthy();
+      const banda = d.items.find((i) => i.tipo === 'panel' && i.id === 'panel:credito');
+      expect(banda, 'banda de crédito').toBeTruthy();
+      // cobertura que pisa el panel «Ajustes» y también la banda de crédito
+      const punto: Punto2D = { x: ajustes!.x + ajustes!.w / 2, y: ajustes!.y + ajustes!.h / 2 };
+      const puntoBanda: Punto2D = { x: banda!.x + banda!.w / 2, y: banda!.y + banda!.h / 2 };
+      const cobertura: CoberturaHud = { tipo: 'puntos', puntosPorOjo: [[punto, puntoBanda], [punto, puntoBanda]] };
+      const r = calcularOpacidadesHud(rectangulosElementosHud(d), cobertura, { esMono: false });
+      expect(r['panel:opciones']).toBeUndefined(); // sin clave → dibujar() aplica ?? 1: opaco siempre
+      expect(r['panel:credito']).toBe(0.65); // los demás paneles sí se atenúan
+      // los botones de la botonera superior están despejados (los puntos no los pisan): quedan en 1
+      expect(r['exportar']).toBe(OPACIDAD_COMPLETA);
+      // y el mapa solo trae valores válidos: atenuada o completa
+      expect(Object.values(r).every((o) => o === 0.65 || o === OPACIDAD_COMPLETA)).toBe(true);
+    }
   });
 });

@@ -13,6 +13,7 @@ import {
   rectanguloDesplazado,
   desplazarImagenCanvas,
   camposAjustesVista,
+  cerrarAjustesPorFicha,
   type AjustesFoto,
 } from './ajustes';
 import { limitarAjustesObjeto } from './camara';
@@ -206,5 +207,38 @@ describe('camposAjustesVista (campo nuevo «ajustes» de estereoscop-ia/vista@1)
       expect(camposAjustesVista(true, AJUSTES_OBJETO_INICIAL, { corrimientoH: h, corrimientoV: v }))
         .toEqual({ tipo: 'foto', corrimiento_h: h, corrimiento_v: v });
     }
+  });
+});
+
+describe('cerrarAjustesPorFicha (cierre de Ajustes al abrir o expandir la ficha)', () => {
+  /** Espejo del estado de paneles de main.ts (EstadoHud['paneles']). */
+  const paneles = (): { objetos: boolean; ficha: boolean; imprimir: boolean; ajustes?: boolean } =>
+    ({ objetos: false, ficha: false, imprimir: false, ajustes: true });
+
+  it('cierra paneles.ajustes y devuelve true cuando estaba abierto (hubo cierre real)', () => {
+    const p = paneles();
+    expect(cerrarAjustesPorFicha(p)).toBe(true);
+    expect(p.ajustes).toBe(false);
+  });
+
+  it('si Ajustes ya estaba cerrado deja el estado igual y devuelve false', () => {
+    const p = { objetos: true, ficha: false, imprimir: false, ajustes: false };
+    expect(cerrarAjustesPorFicha(p)).toBe(false);
+    expect(p).toEqual({ objetos: true, ficha: false, imprimir: false, ajustes: false });
+  });
+
+  it('acepta paneles sin el campo ajustes (opcional) y devuelve false', () => {
+    const p: { ajustes?: boolean } = {};
+    expect(cerrarAjustesPorFicha(p)).toBe(false);
+    expect(p.ajustes).toBe(false);
+  });
+
+  it('no toca los demás paneles: el llamador decide objetos/imprimir/ficha', () => {
+    const p = { objetos: true, ficha: false, imprimir: true, ajustes: true };
+    cerrarAjustesPorFicha(p);
+    expect(p.objetos).toBe(true);
+    expect(p.ficha).toBe(false);
+    expect(p.imprimir).toBe(true);
+    expect(p.ajustes).toBe(false);
   });
 });

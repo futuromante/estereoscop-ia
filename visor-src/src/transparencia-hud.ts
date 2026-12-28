@@ -6,8 +6,10 @@
 // con opacidades distintas en cada mitad y la fusión estéreo se rompería (parpadeo o doble imagen).
 
 export const OPACIDAD_COMPLETA = 1;
-/** Opacidad de un botón o panel cubierto por el contenido (fase C, tanda 4). */
-export const OPACIDAD_ATENUADA = 0.28;
+/** Opacidad de un botón o panel cubierto por el contenido (fase C, tanda 4). 0,65: sigue legible
+ *  de un vistazo (los paneles conservan casi todo su contraste) y la atenuación queda como un
+ *  aviso sutil de que el contenido pasa por debajo; con hover o toque vuelve a 1. */
+export const OPACIDAD_ATENUADA = 0.65;
 
 export type Punto2D = { x: number; y: number };
 export type Rect2D = { x: number; y: number; w: number; h: number };

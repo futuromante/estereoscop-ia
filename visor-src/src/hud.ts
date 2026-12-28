@@ -274,6 +274,7 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
       sub.push({ tipo: 'texto', x: m + pad, y: yy, w: iw, h: fs * 1.6, nivel: 'titulo', texto: esFotoA ? 'Ajustes de foto' : 'Ajustes estéreo', tam: fs * 1.15, negrita: true });
       yy += d.mTit;
       const wB = bh;
+      const riel: { izq: number; der: number } = { izq: 0, der: 0 }; // extremos del riel, para los rótulos
       for (const dz of deslizadores) {
         const txt = txtValor(dz.campo, dz.valor);
         const wTxt = Math.round(medir(txt, fs * 0.9));
@@ -284,6 +285,7 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
           const xMas = m + pad + iw - wTxt - g - wB;
           const xRiel = xMenos + wB + g;
           const wRiel = xMas - g - xRiel;
+          riel.izq = xRiel; riel.der = xRiel + Math.max(0, wRiel);
           sub.push({ tipo: 'texto', x: m + pad, y: yy, w: wEtq, h: wB, nivel: 'etiqueta', texto: dz.etq, tam: tamE, color: COLOR.tenue });
           sub.push({ tipo: 'texto', x: m + pad + iw - wTxt, y: yy, w: wTxt, h: wB, nivel: 'valor', texto: txt, tam: fs * 0.9, color: COLOR.acento });
           sub.push({ tipo: 'boton', x: xMenos, y: yy, w: wB, h: wB, nivel: 'valor', texto: '−', accion: `ajuste:${dz.campo}:${-dz.paso}` });
@@ -297,8 +299,31 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
           sub.push({ tipo: 'boton', x: m + pw - pad - wB, y: yy, w: wB, h: wB, nivel: 'valor', texto: '+', accion: `ajuste:${dz.campo}:${dz.paso}` });
           // Riel entre los dos botones, con área de toque que desborda un poco la fila.
           sub.push({ tipo: 'deslizador', x: m + pad + wB + g, y: yy - g / 2, w: pw - 2 * (pad + wB + g), h: wB + g, nivel: 'valor', min: dz.min, max: dz.max, valor: dz.valor, tam: fs, accion: 'deslizar:' + dz.campo });
+          riel.izq = m + pad + wB + g; riel.der = m + pw - pad - wB - g;
         }
-        yy += wB + d.gap;
+        yy += wB + d.gap; // ya por debajo del área de toque del riel (que desborda g/2 la fila)
+        // Rótulos del corrimiento horizontal (solo fotos): «más cerca» al extremo izquierdo del
+        // riel (signo negativo, min = −0,08) y «más lejos» al derecho (signo positivo, max = +0,08).
+        // Van en una fila propia debajo del riel, con espacio reservado (yy avanzado), así no pisan
+        // el riel, los botones −/+ ni la etiqueta del deslizador siguiente. Comparten la opacidad
+        // del panel (panel:opciones, que nunca se atenúa) vía el mapeo final de este armar().
+        if (dz.campo === 'corrimientoH') {
+          const tamR = Math.max(9, fs * 0.75);
+          const hR = Math.round(tamR * 1.4);
+          const wCerca = Math.ceil(medir('más cerca', tamR));
+          const wLejos = Math.ceil(medir('más lejos', tamR));
+          let xCerca = riel.izq;
+          let xLejos = riel.der - wLejos;
+          if (xLejos < xCerca + wCerca + g) {
+            // Riel (o medición) que no alcanza para los dos rótulos sin pisarse: se pegan a los
+            // bordes internos del panel, que siempre tienen ancho de sobra.
+            xCerca = m + pad;
+            xLejos = m + pw - pad - wLejos;
+          }
+          sub.push({ tipo: 'texto', x: xCerca, y: yy, w: wCerca, h: hR, nivel: 'etiqueta', texto: 'más cerca', tam: tamR, color: COLOR.tenue });
+          sub.push({ tipo: 'texto', x: xLejos, y: yy, w: wLejos, h: hR, nivel: 'etiqueta', texto: 'más lejos', tam: tamR, color: COLOR.tenue });
+          yy += hR + d.gap; // espacio reservado: la fila siguiente arranca más abajo
+        }
       }
       sub.push({ tipo: 'boton', x: m + pad, y: yy, w: iw, h: bh, nivel: 'valor', texto: 'Restablecer', accion: 'ajustes:restablecer' });
       yy += bh + pad;
@@ -439,11 +464,16 @@ export function sobreInterfaz(d: Disposicion, x: number, y: number, ojo: Ojo): b
  *  (0..d.ancho × 0..d.alto, sin el corrimiento estéreo, que mueve cada elemento menos de un 0,2 %
  *  del ancho). Cada panel abierto sale con su id y cada botón FUERA de paneles con su acción como
  *  id: son las mismas claves que dibujar() busca en el mapa de opacidades. Los botones internos de
- *  un panel no llevan entrada propia: comparten la opacidad de su panel (clave `panel`). */
+ *  un panel no llevan entrada propia: comparten la opacidad de su panel (clave `panel`).
+ *  El panel «Ajustes» (panel:opciones) se excluye a propósito: nunca se atenúa — queda siempre
+ *  opaco (opacidad 1) mientras está abierto, incluso con el objeto 3D o la foto debajo — porque es
+ *  la superficie de control activa: si el usuario está moviendo un deslizador, todo su contenido
+ *  (fondo, borde, textos y botones) debe seguir legible. La atenuación sigue intacta para el resto
+ *  (botonera superior, panel:credito, panel:lista, panel:impresion, panel:aviso y ejes). */
 export function rectangulosElementosHud(d: Disposicion): ElementoHudRect[] {
   const out: ElementoHudRect[] = [];
   for (const it of d.items) {
-    if (it.tipo === 'panel' && it.id) out.push({ id: it.id, rect: { x: it.x, y: it.y, w: it.w, h: it.h } });
+    if (it.tipo === 'panel' && it.id && it.id !== 'panel:opciones') out.push({ id: it.id, rect: { x: it.x, y: it.y, w: it.w, h: it.h } });
     else if (it.tipo === 'boton' && it.accion && !it.panel) out.push({ id: it.accion, rect: { x: it.x, y: it.y, w: it.w, h: it.h } });
   }
   return out;

@@ -98,6 +98,17 @@ export function rectanguloDesplazado(ancho: number, alto: number, dxPx: number, 
   return { x: x0, y: y0, ancho: Math.max(0, x1 - x0), alto: Math.max(0, y1 - y0) };
 }
 
+/** Cierra el panel «Ajustes» del HUD cuando la ficha se abre, expande o acopla (fase C): muta el
+ *  estado de paneles dado (paneles.ajustes = false) y devuelve true si estaba abierto (hubo cierre
+ *  real). Pura y testeable en Node: no toca el DOM ni el HUD; el llamador refresca después la clase
+ *  «panel-ajustes-abierto» del body (vía actualizarInterfaz() o toggle explícito) para que la
+ *  pestaña «Fuentes ajenas» vuelva a verse de inmediato. No toca ningún otro panel. */
+export function cerrarAjustesPorFicha(paneles: { ajustes?: boolean }): boolean {
+  const estaba = Boolean(paneles.ajustes);
+  paneles.ajustes = false;
+  return estaba;
+}
+
 /** Copia `origen` (imagen, canvas, video…) en un lienzo nuevo de ancho×alto desplazado (dxPx, dyPx)
  *  píxeles, con `fondo` (color CSS) opcional detrás; solo se dibuja la parte que queda dentro del
  *  lienzo (rectanguloDesplazado). Helper para la vista 2D y la impresión, que necesitan DOM: sin

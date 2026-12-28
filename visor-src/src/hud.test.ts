@@ -6,6 +6,7 @@
 // ojo); y el mapeo puro valorDeDeslizadorEnX de la X tocada o arrastrada al valor acotado del riel.
 import { describe, expect, it } from 'vitest';
 import { armarDisposicion, corrimiento, dibujar, elementoBajoPuntero, PROFUNDIDAD, rectangulosElementosHud, tocar, sobreInterfaz, valorDeDeslizadorEnX, xRelativaAlOjo, type Disposicion, type EstadoHud, type Item } from './hud';
+import { calcularOpacidadesHud, OPACIDAD_ATENUADA, OPACIDAD_COMPLETA } from './transparencia-hud';
 
 /** Medición determinista sin DOM: ancho proporcional a la cantidad de caracteres. */
 const medirFalsa = (t: string): number => t.length * 6.2;
@@ -316,17 +317,18 @@ describe('rectangulosElementosHud (tanda 4)', () => {
     expect(botonesSueltos.length).toBeGreaterThan(0);
     expect(paneles.length).toBeGreaterThan(0);
     expect(botonesInternos.length).toBeGreaterThan(0); // los deslizadores del panel de ajustes traen − y +
+    const panelesAtenuables = paneles.filter((p) => p.id !== 'panel:opciones'); // «Ajustes» nunca se atenúa
     for (const b of botonesSueltos) {
       const el = elementos.find((e) => e.id === b.accion);
       expect(el, `falta el botón ${b.accion}`).toBeTruthy();
       expect(el!.rect).toEqual({ x: b.x, y: b.y, w: b.w, h: b.h });
     }
-    for (const p of paneles) {
+    for (const p of panelesAtenuables) {
       const el = elementos.find((e) => e.id === p.id);
       expect(el, `falta el panel ${p.id}`).toBeTruthy();
       expect(el!.rect).toEqual({ x: p.x, y: p.y, w: p.w, h: p.h });
     }
-    expect(elementos.length).toBe(botonesSueltos.length + paneles.length);
+    expect(elementos.length).toBe(botonesSueltos.length + panelesAtenuables.length);
     // los botones internos de un panel NO llevan entrada propia: comparten la opacidad de su panel
     for (const b of botonesInternos) {
       expect(elementos.some((e) => e.id === b.accion), `el botón interno ${b.accion} no debería tener entrada propia`).toBe(false);
@@ -339,13 +341,10 @@ describe('rectangulosElementosHud (tanda 4)', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('los paneles presentes salen con su id: banda de crédito y panel «Ajustes» abierto', () => {
+  it('la banda de crédito sale con su id, pero panel:opciones NO (siempre opaco, nunca atenuado)', () => {
     const elementos = rectangulosElementosHud(d);
     expect(elementos.some((e) => e.id === 'panel:credito')).toBe(true);
-    const ajustes = elementos.find((e) => e.id === 'panel:opciones');
-    expect(ajustes, 'panel de ajustes').toBeTruthy();
-    const panel = panelDeAjustes(d.items);
-    expect(ajustes!.rect).toEqual({ x: panel.x, y: panel.y, w: panel.w, h: panel.h });
+    expect(elementos.some((e) => e.id === 'panel:opciones'), 'el panel «Ajustes» está excluido de la atenuación').toBe(false);
   });
 
   it('con «Objetos» o «Imprimir» abiertos salen sus ids, y con aviso el suyo', () => {
@@ -539,5 +538,108 @@ describe('xRelativaAlOjo (arrastre del deslizador sin saltar de ojo)', () => {
     expect(valorDeDeslizadorEnX(riel, xDer, 1, 400)).toBe(0);
     // En vista única no cambia nada: la X es la cruda.
     expect(xRelativaAlOjo(650, 0, 800, 'unica')).toBe(650);
+  });
+});
+
+describe('panel «Ajustes» siempre opaco (excluido de la atenuación, fase C tanda 5)', () => {
+  const abiertos = { objetos: false, ficha: false, imprimir: false, ajustes: true };
+
+  it('rectangulosElementosHud no trae panel:opciones aunque el panel esté abierto, y sí los demás elementos', () => {
+    for (const esFoto of [false, true]) {
+      const d = armarDisposicion(estadoBase(600, 720, { esFoto, paneles: abiertos }), medirFalsa);
+      const ids = rectangulosElementosHud(d).map((e) => e.id);
+      expect(ids).toContain('panel:credito');
+      expect(ids).toContain('exportar'); // botonera superior: sigue atenuable
+      expect(ids).toContain('ejes');
+      expect(ids, 'el panel «Ajustes» queda fuera del mapa: dibujar() lo deja en opacidad 1').not.toContain('panel:opciones');
+    }
+  });
+
+  it('con cobertura debajo, calcularOpacidadesHud atenúa los demás paneles pero no trae clave para panel:opciones', () => {
+    const d = armarDisposicion(estadoBase(600, 720, { paneles: abiertos }), medirFalsa);
+    const panel = panelDeAjustes(d.items);
+    const banda = bandaDeCredito(d.items);
+    const cobertura = {
+      tipo: 'puntos' as const,
+      puntosPorOjo: [
+        [{ x: panel.x + panel.w / 2, y: panel.y + panel.h / 2 }, { x: banda.x + banda.w / 2, y: banda.y + banda.h / 2 }],
+        [],
+      ],
+    };
+    const opac = calcularOpacidadesHud(rectangulosElementosHud(d), cobertura, { esMono: false });
+    expect(opac['panel:opciones']).toBeUndefined(); // sin clave → dibujar() usa ?? 1: siempre opaco
+    expect(opac['panel:credito']).toBe(OPACIDAD_ATENUADA); // el resto sí se atenúa
+    for (const b of d.items.filter((i): i is Item & { tipo: 'boton' } => i.tipo === 'boton' && Boolean(i.accion) && !i.panel)) {
+      expect(opac[b.accion!]).toBe(cubierto(cobertura, b) ? OPACIDAD_ATENUADA : OPACIDAD_COMPLETA);
+    }
+  });
+
+  function cubierto(cobertura: { tipo: 'puntos'; puntosPorOjo: { x: number; y: number }[][] }, b: Item): boolean {
+    return cobertura.puntosPorOjo.some((puntos) => puntos.some((p) =>
+      p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h));
+  }
+});
+
+describe('rótulos «más cerca» y «más lejos» del corrimiento horizontal', () => {
+  const abiertos = { objetos: false, ficha: false, imprimir: false, ajustes: true };
+
+  const rotulosDe = (items: Item[]): { cerca: Item; lejos: Item; riel: Item } => {
+    const cerca = items.find((i) => i.texto === 'más cerca');
+    const lejos = items.find((i) => i.texto === 'más lejos');
+    expect(cerca, 'falta el rótulo «más cerca»').toBeTruthy();
+    expect(lejos, 'falta el rótulo «más lejos»').toBeTruthy();
+    const riel = items.find((i): i is Item & { tipo: 'deslizador' } => i.tipo === 'deslizador' && i.accion === 'deslizar:corrimientoH');
+    expect(riel, 'falta el riel de corrimientoH').toBeTruthy();
+    return { cerca: cerca!, lejos: lejos!, riel: riel! };
+  };
+
+  const superponen = (a: Item, b: Item): boolean =>
+    a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+  it('existen con panel:opciones, pegados a los extremos del riel: «más cerca» a la izquierda (negativo), «más lejos» a la derecha (positivo)', () => {
+    const d = armarDisposicion(estadoBase(600, 720, { esFoto: true, paneles: abiertos }), medirFalsa);
+    const { cerca, lejos, riel } = rotulosDe(d.items);
+    expect(cerca.panel).toBe('panel:opciones');
+    expect(lejos.panel).toBe('panel:opciones');
+    expect(cerca.x).toBeCloseTo(riel.x); // alineado al extremo izquierdo del riel (min = −0,08)
+    expect(lejos.x + lejos.w).toBeCloseTo(riel.x + riel.w); // alineado al extremo derecho (max = +0,08)
+    expect(cerca.x).toBeLessThan(lejos.x);
+    // debajo del riel (no encima ni adentro de su fila)
+    expect(cerca.y).toBeGreaterThanOrEqual(riel.y + riel.h);
+    expect(lejos.y).toBeGreaterThanOrEqual(riel.y + riel.h);
+  });
+
+  it('en escritorio (600×720) y celular vertical (195×844) no se superponen con el riel, los botones −/+, la fila siguiente ni entre sí', () => {
+    for (const [ancho, alto] of [[600, 720], [195, 844]] as const) {
+      const d = armarDisposicion(estadoBase(ancho, alto, { esFoto: true, paneles: abiertos }), medirFalsa);
+      const { cerca, lejos, riel } = rotulosDe(d.items);
+      const menos = d.items.find((i) => i.tipo === 'boton' && i.accion === 'ajuste:corrimientoH:-0.005')!;
+      const mas = d.items.find((i) => i.tipo === 'boton' && i.accion === 'ajuste:corrimientoH:0.005')!;
+      expect(menos && mas, 'faltan los botones −/+ de corrimientoH').toBeTruthy();
+      // contra el riel (área de toque incluida) y los botones −/+
+      expect(superponen(cerca, riel), `ojo ${ancho}×${alto}: rótulo cerca vs riel`).toBe(false);
+      expect(superponen(lejos, riel), `ojo ${ancho}×${alto}: rótulo lejos vs riel`).toBe(false);
+      expect(superponen(cerca, menos), `ojo ${ancho}×${alto}: rótulo cerca vs −`).toBe(false);
+      expect(superponen(cerca, mas), `ojo ${ancho}×${alto}: rótulo cerca vs +`).toBe(false);
+      expect(superponen(lejos, menos), `ojo ${ancho}×${alto}: rótulo lejos vs −`).toBe(false);
+      expect(superponen(lejos, mas), `ojo ${ancho}×${alto}: rótulo lejos vs +`).toBe(false);
+      // contra la etiqueta del deslizador siguiente («Corrimiento vertical» / «Vertical»)
+      const etqV = d.items.find((i) => i.tipo === 'texto' && (i.texto === 'Corrimiento vertical' || i.texto === 'Vertical'));
+      expect(etqV, 'falta la etiqueta del deslizador vertical').toBeTruthy();
+      const abajo = Math.max(cerca.y + cerca.h, lejos.y + lejos.h);
+      expect(etqV!.y, `ojo ${ancho}×${alto}: la fila siguiente arranca debajo de los rótulos`).toBeGreaterThanOrEqual(abajo);
+      // y los dos rótulos tampoco se pisan entre sí
+      expect(superponen(cerca, lejos), `ojo ${ancho}×${alto}: los rótulos se pisan`).toBe(false);
+      // con el rótulo «Restablecer» tampoco
+      const restablecer = d.items.find((i) => i.accion === 'ajustes:restablecer')!;
+      expect(superponen(cerca, restablecer), `ojo ${ancho}×${alto}: rótulo cerca vs Restablecer`).toBe(false);
+      expect(superponen(lejos, restablecer), `ojo ${ancho}×${alto}: rótulo lejos vs Restablecer`).toBe(false);
+    }
+  });
+
+  it('en objetos 3D no aparecen rótulos (solo en el panel «Ajustes de foto»)', () => {
+    const d = armarDisposicion(estadoBase(600, 720, { esFoto: false, paneles: abiertos }), medirFalsa);
+    expect(d.items.some((i) => i.texto === 'más cerca')).toBe(false);
+    expect(d.items.some((i) => i.texto === 'más lejos')).toBe(false);
   });
 });
