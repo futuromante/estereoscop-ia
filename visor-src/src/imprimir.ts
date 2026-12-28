@@ -1,5 +1,6 @@
 // «Imprimir»: renderiza la vista actual fuera de pantalla, por mosaicos, y arma la hoja con la ficha en estéreo.
 import { mosaicos } from './camara';
+import { desplazamientoOjoFoto, type AjustesFoto } from './ajustes';
 import { DUBOIS_ROJO_CIAN, DUBOIS_VERDE_MAGENTA, mezclarAnaglifo } from './anaglifo';
 import { corrimiento, COLOR, FUENTE, PROFUNDIDAD, type Nivel, type Ojo, type FilaFicha } from './hud';
 import { tieneAtribucion, type Objeto } from './catalogo';
@@ -13,6 +14,17 @@ export const TAMANOS = {
   a4: { w: 3508, h: 2480, nombre: 'A4 300 dpi (3508 × 2480)' },
 } as const;
 export type Tamano = keyof typeof TAMANOS;
+
+/** Desplazamiento de los planos de la foto montada durante la impresión, por ojo. En estéreo es
+ *  exactamente el corrimiento de pantalla (desplazamientoOjoFoto: cada ojo la mitad, hacia afuera,
+ *  diferencia derecha − izquierda = corrimiento·ancho). En mono la única vista es el ojo 0, que ve
+ *  la capa 1 (ojo izquierdo): los planos quedan centrados (0, 0) para que la hoja no salga corrida;
+ *  con ajustes (0, 0) los dos caminos dan (0, 0) y el resultado es idéntico al de antes. Puro y sin
+ *  DOM: testeable en Node. */
+export function desplazamientoImpresionFoto(ojo: -1 | 0 | 1, ajustes: AjustesFoto, ancho: number, mono: boolean): { dx: number; dy: number } {
+  if (mono) return { dx: 0, dy: 0 };
+  return desplazamientoOjoFoto(ojo, ajustes, ancho);
+}
 
 export interface ResultadoImpresion {
   canvas: HTMLCanvasElement;
