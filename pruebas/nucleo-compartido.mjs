@@ -445,7 +445,9 @@ const TABLA_IMPORTS = {
     ['./camara', './camara.js'],
     ['./anaglifo', './anaglifo.js'],
   ],
-  modo: [],
+  modo: [
+    ['./camara', './camara.js'],
+  ],
 };
 
 // Un token de cadena empieza y termina con la misma comilla (el tokenizador no parte las cadenas).

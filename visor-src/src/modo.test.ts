@@ -166,10 +166,178 @@ describe('ControladorModo en Node (sin DOM, sin almacenamiento)', () => {
     expect(vistos).toEqual(['mono', 'paralelo']);
   });
 
+  it('restablecerAjustes vuelve separación y convergencia a 1 sin tocar el modo ni el zoom', () => {
+    const c = new ControladorModo({ almacenamiento: null, inicial: 'paralelo' });
+    c.fijar('mono');
+    c.setSeparacion(1.4);
+    c.setConvergencia(0.6);
+    c.setZoom(3);
+    c.restablecerAjustes();
+    expect(c.separacion).toBe(1);
+    expect(c.convergencia).toBe(1);
+    expect(c.modo).toBe('mono'); // el modo queda como estaba
+    expect(c.zoom).toBe(3); // el zoom queda como estaba
+    expect(c.exhibicion).toEqual({ separacion: 1, convergencia: 1, zoom: 3 });
+    // el contraste con reset(), que sí cambia modo y zoom, sigue igual que siempre
+    c.reset();
+    expect(c.modo).toBe('paralelo');
+    expect(c.exhibicion).toEqual({ separacion: 1, convergencia: 1, zoom: 1 });
+  });
+
+  it('restablecerAjustes no notifica suscriptores ni escribe en el almacenamiento', () => {
+    const alm = almacenamientoFalso({ [CLAVE]: 'mono' });
+    const c = new ControladorModo({ almacenamiento: alm });
+    const vistos: string[] = [];
+    c.suscribir((m) => vistos.push(m));
+    c.setSeparacion(2);
+    c.setConvergencia(1.5);
+    c.restablecerAjustes();
+    expect(c.separacion).toBe(1);
+    expect(c.convergencia).toBe(1);
+    expect(vistos).toEqual([]);
+    expect(alm.datos[CLAVE]).toBe('mono'); // la preferencia guardada queda intacta
+  });
+
+  it('restablecerAjustes sobre factores ya neutros no cambia nada (y sin zoom tocado)', () => {
+    const c = new ControladorModo({ almacenamiento: null });
+    c.setZoom(2.5);
+    c.restablecerAjustes();
+    expect(c.exhibicion).toEqual({ separacion: 1, convergencia: 1, zoom: 2.5 });
+  });
+
   it('sincronizarDesdeAlmacenamiento sin almacenamiento es un no-op', () => {
     const c = new ControladorModo({ almacenamiento: null });
     c.sincronizarDesdeAlmacenamiento();
     expect(c.modo).toBe('cruzado');
+  });
+});
+
+describe('ajustes de los objetos 3D en el controlador (ventana y relieve)', () => {
+  it('los ajustes empiezan neutros (ventana 0, relieve 1) y ajustesObjeto devuelve una copia', () => {
+    const c = new ControladorModo({ almacenamiento: null });
+    expect(c.ventana).toBe(0);
+    expect(c.relieve).toBe(1);
+    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1 });
+    const copia = c.ajustesObjeto;
+    copia.ventana = 0.9; copia.relieve = 1.4;
+    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1 }); // mutar la copia no toca el estado
+  });
+
+  it('setVentana y setRelieve acotan con limitarAjustesObjeto y no tocan factores, modo ni zoom', () => {
+    const c = new ControladorModo({ almacenamiento: null });
+    c.setVentana(0.3);
+    expect(c.ventana).toBe(0.3);
+    expect(c.relieve).toBe(1); // solo cambió la ventana
+    c.setVentana(7);
+    expect(c.ventana).toBe(1); // acota arriba
+    c.setVentana(-3);
+    expect(c.ventana).toBe(0); // acota abajo
+    c.setVentana(Number.NaN);
+    expect(c.ventana).toBe(0); // no finito → neutro
+    c.setRelieve(1.2);
+    expect(c.relieve).toBe(1.2);
+    c.setRelieve(9);
+    expect(c.relieve).toBe(1.5);
+    c.setRelieve(-1);
+    expect(c.relieve).toBe(0);
+    c.setRelieve(Number.POSITIVE_INFINITY);
+    expect(c.relieve).toBe(1); // no finito → neutro
+    // ni los factores de exhibición, ni el modo, ni el zoom se tocan al escribir los ajustes
+    c.setZoom(4);
+    c.fijar('mono');
+    c.setVentana(1);
+    c.setRelieve(1.4);
+    expect(c.exhibicion).toEqual({ separacion: 1, convergencia: 1, zoom: 4 });
+    expect(c.modo).toBe('mono');
+  });
+
+  it('setAjustesObjeto fusiona lo parcial, acota y devuelve el estado resultante (copia)', () => {
+    const c = new ControladorModo({ almacenamiento: null });
+    c.setVentana(0.3);
+    const r = c.setAjustesObjeto({ relieve: 1.2 });
+    expect(r).toEqual({ ventana: 0.3, relieve: 1.2 }); // lo que no viene queda
+    expect(c.ajustesObjeto).toEqual({ ventana: 0.3, relieve: 1.2 });
+    expect(c.setAjustesObjeto({ ventana: 5, relieve: -2 })).toEqual({ ventana: 1, relieve: 0 });
+    expect(c.setAjustesObjeto({ ventana: Number.NaN, relieve: Number.NaN })).toEqual({ ventana: 0, relieve: 1 });
+    expect(c.setAjustesObjeto({})).toEqual({ ventana: 0, relieve: 1 });
+    const devuelto = c.setAjustesObjeto({ ventana: 0.4 });
+    devuelto.ventana = 0.9;
+    expect(c.ventana).toBe(0.4); // lo devuelto es una copia
+  });
+
+  it('factoresObjeto deriva los factores de la fase C sin modificar el estado', () => {
+    const c = new ControladorModo({ almacenamiento: null });
+    // Neutros: exactamente los factores (1, 1) de siempre.
+    expect(c.factoresObjeto(1, 3, 1)).toEqual({ separacion: 1, convergencia: 1 });
+    // Solo relieve: la separación sube, la convergencia queda en 1 (ventana 0).
+    c.setRelieve(1.4);
+    expect(c.factoresObjeto(1, 3, 1)).toEqual({ separacion: 1.4, convergencia: 1 });
+    // Solo ventana: el plano de convergencia se adelanta interpolando en 1/C.
+    c.setRelieve(1);
+    c.setVentana(1);
+    // zMaxVentana = 1 + 0,7·(3 − 1) = 2,4; con ventana 1 el plano llega a 2,4: factor 2,4/1.
+    expect(c.factoresObjeto(1, 3, 1)).toEqual({ separacion: 1, convergencia: 2.4 });
+    // Ventana y relieve juntos.
+    c.setRelieve(1.2);
+    c.setVentana(0.5);
+    const f = c.factoresObjeto(1, 3, 1);
+    expect(f.separacion).toBe(1.2);
+    expect(f.convergencia).toBeCloseTo(1.4117647, 6);
+    // La derivación no escribe nada en la exhibición.
+    expect(c.exhibicion).toEqual({ separacion: 1, convergencia: 1, zoom: 1 });
+  });
+
+  it('aplicarAjustesObjeto deriva una vez y deja los factores vigentes (zoom y modo intactos)', () => {
+    const c = new ControladorModo({ almacenamiento: null, inicial: 'paralelo' });
+    c.setZoom(2);
+    c.setRelieve(1.4);
+    const f1 = c.aplicarAjustesObjeto(1, 3, 1);
+    expect(f1).toEqual({ separacion: 1.4, convergencia: 1 });
+    expect(c.exhibicion).toEqual({ separacion: 1.4, convergencia: 1, zoom: 2 });
+    c.setAjustesObjeto({ ventana: 1 });
+    const f2 = c.aplicarAjustesObjeto(1, 3, 1);
+    expect(f2).toEqual({ separacion: 1.4, convergencia: 2.4 });
+    expect(c.separacion).toBe(1.4);
+    expect(c.convergencia).toBe(2.4);
+    expect(c.zoom).toBe(2); // el zoom queda como estaba
+    expect(c.modo).toBe('paralelo'); // el modo queda como estaba
+  });
+
+  it('restablecerAjustes vuelve ventana 0 y relieve 1 sin tocar el modo ni el zoom', () => {
+    const c = new ControladorModo({ almacenamiento: null, inicial: 'paralelo' });
+    c.fijar('mono');
+    c.setVentana(0.6);
+    c.setRelieve(1.3);
+    c.setSeparacion(1.3);
+    c.setConvergencia(2);
+    c.setZoom(3);
+    c.restablecerAjustes();
+    expect(c.ventana).toBe(0);
+    expect(c.relieve).toBe(1);
+    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1 });
+    expect(c.exhibicion).toEqual({ separacion: 1, convergencia: 1, zoom: 3 });
+    expect(c.modo).toBe('mono'); // el modo queda como estaba
+    // el contraste con reset(), que sí vuelve modo, zoom y ajustes al inicial, sigue igual que siempre
+    c.setVentana(0.5);
+    c.setRelieve(1.2);
+    c.setConvergencia(2);
+    c.reset();
+    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1 });
+    expect(c.exhibicion).toEqual({ separacion: 1, convergencia: 1, zoom: 1 });
+    expect(c.modo).toBe('paralelo');
+  });
+
+  it('restablecerAjustes sigue sin notificar suscriptores ni escribir en el almacenamiento', () => {
+    const alm = almacenamientoFalso({ [CLAVE]: 'mono' });
+    const c = new ControladorModo({ almacenamiento: alm });
+    const vistos: string[] = [];
+    c.suscribir((m) => vistos.push(m));
+    c.setVentana(0.7);
+    c.setRelieve(1.5);
+    c.restablecerAjustes();
+    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1 });
+    expect(vistos).toEqual([]);
+    expect(alm.datos[CLAVE]).toBe('mono'); // la preferencia guardada queda intacta
   });
 });
 
