@@ -8,7 +8,8 @@ import { ControladorModo, esVisor } from './modo';
 import { parametrosEstereo, rangoProfundidad, rangoVisible, fovVerticalGrados, tanHAjustado, fovVerticalDesdeTanH, distanciaVistaInicial, distanciaMinimaLibre, distanciaSuperficie, factoresAjusteEstereo, limitarAjustesObjeto, type AjustesObjeto3D } from './camara';
 import { AJUSTES_FOTO_INICIAL, AJUSTES_OBJETO_INICIAL, camposAjustesVista, limitarAjustesFoto, type AjustesFoto } from './ajustes';
 import { DUBOIS_ROJO_CIAN, DUBOIS_VERDE_MAGENTA } from './anaglifo';
-import { armarDisposicion, dibujar, tocar, sobreInterfaz, corrimiento, valorDeDeslizadorEnX, FUENTE, type Disposicion, type EstadoHud, type FilaFicha, type Ojo } from './hud';
+import { armarDisposicion, dibujar, tocar, sobreInterfaz, corrimiento, valorDeDeslizadorEnX, rectangulosElementosHud, elementoBajoPuntero, FUENTE, type Disposicion, type EstadoHud, type FilaFicha, type Ojo } from './hud';
+import { calcularOpacidadesHud, proyectarCajaARect2D, type CoberturaHud, type Punto2D, type Rect2D } from './transparencia-hud';
 import { acotarObjetivoPaneo, configurarInteraccion, esTeclaPaneo, pasoPaneo, type Vec3 } from './paneo';
 import { puedeAcoplarCostado, esHojaInferior, acotarAlto, acotarAncho, leerFicha, guardarFicha, ALTO_LINEA, ojoDeCopia, desplazamientoTexteo, type EstadoFicha } from './ficha';
 import { imprimir, TAMANOS, desplazamientoImpresionFoto, type Modo, type Tamano, type ResultadoImpresion } from './imprimir';
@@ -156,6 +157,24 @@ let disp: Disposicion;
 // stopImmediatePropagation antes de que el control la empiece (botones, paneles y deslizadores).
 /** Deslizador en arrastre: la acción del ítem ('deslizar:<campo>') mientras dura el gesto. */
 let deslizadorActivo: string | null = null;
+// Tanda 4: transparencia del HUD cuando el objeto 3D o la foto queda debajo de botones y paneles.
+// `hudActivoId` es el botón o panel bajo el puntero (mouse) o el último toque (táctil: se mantiene
+// activo 1500 ms o hasta otro toque) y recupera opacidad 1. `opacidadesHud` es el mapa único que se
+// pasa a dibujar() para los dos ojos; `coberturaHud` cachea lo que cubre al HUD por ojo.
+let hudActivoId: string | null = null;
+let hudActivoHasta = 0; // performance.now() hasta el que un toque táctil mantiene su elemento activo (0 = sin temporizador)
+let opacidadesHud: Record<string, number> = {};
+let coberturaHud: CoberturaHud | null = null;
+const COBERTURA_VACIA: CoberturaHud = { tipo: 'puntos', puntosPorOjo: [[], []] };
+
+/** Marca el elemento activo del HUD (hover con mouse o toque). Solo marca hudSucio cuando cambió:
+ *  mover el puntero dentro del mismo elemento no recalcula ni redibuja nada. */
+function marcarHudActivo(id: string | null, tactil = false): void {
+  const cambio = hudActivoId !== id;
+  hudActivoId = id;
+  hudActivoHasta = id && tactil ? performance.now() + 1500 : 0;
+  if (cambio) hudSucio = true;
+}
 canvas.addEventListener('pointerdown', (ev) => {
   if (!disp) return;
   const p = ubicar(ev);
@@ -163,20 +182,33 @@ canvas.addEventListener('pointerdown', (ev) => {
   if (it?.tipo === 'deslizador' && it.accion) {
     ev.stopImmediatePropagation(); ev.preventDefault();
     deslizadorActivo = it.accion;
+    marcarHudActivo(elementoBajoPuntero(disp, p.x, p.y, p.ojo), ev.pointerType === 'touch'); // el panel del deslizador vuelve a opacidad 1
     try { canvas.setPointerCapture(ev.pointerId); } catch { /* sin captura: igual funciona dentro del lienzo */ }
     deslizarA(ev);
     return;
   }
-  if (it?.accion) { ev.stopImmediatePropagation(); ev.preventDefault(); void accion(it.accion); return; }
-  if (sobreInterfaz(disp, p.x, p.y, p.ojo)) { ev.stopImmediatePropagation(); ev.preventDefault(); }
+  if (it?.accion) {
+    ev.stopImmediatePropagation(); ev.preventDefault();
+    marcarHudActivo(it.accion, ev.pointerType === 'touch'); // toque: el botón queda legible 1500 ms
+    void accion(it.accion);
+    return;
+  }
+  if (sobreInterfaz(disp, p.x, p.y, p.ojo)) {
+    ev.stopImmediatePropagation(); ev.preventDefault();
+    marcarHudActivo(elementoBajoPuntero(disp, p.x, p.y, p.ojo), ev.pointerType === 'touch');
+  }
 }, { capture: true });
 canvas.addEventListener('pointermove', (ev) => {
   if (!disp) return;
   if (deslizadorActivo) { deslizarA(ev); return; }
   const p = ubicar(ev);
+  if (ev.pointerType !== 'touch') marcarHudActivo(elementoBajoPuntero(disp, p.x, p.y, p.ojo)); // mouse o lápiz: hover al vuelo
   if (tocar(disp, p.x, p.y, p.ojo)) canvas.style.cursor = 'pointer';
   else canvas.style.cursor = (Boolean(obj?.externo?.foto) || modoMover) ? 'move' : 'grab';
 }, { capture: true });
+canvas.addEventListener('pointerleave', (ev) => {
+  if (ev.pointerType !== 'touch') marcarHudActivo(null); // el toque táctil conserva su temporizador aunque el dedo levante
+});
 const soltarDeslizador = (ev: PointerEvent): void => {
   if (!deslizadorActivo) return;
   deslizadorActivo = null;
@@ -502,14 +534,92 @@ function estadoHud(ancho: number, alto: number): EstadoHud {
   };
 }
 
+/** Tanda 4: cobertura del HUD por ojo — lo que se dibuja detrás de la interfaz. En objetos 3D
+ *  proyecta una muestra liviana de v.muestra con la cámara de cada ojo (−1 y 1) y la baja a
+ *  coordenadas de vista (0..ew × 0..H): x = (ndc.x·0,5 + 0,5)·ew, y = (−ndc.y·0,5 + 0,5)·H,
+ *  descartando los puntos fuera del rango de profundidad (ndc.z fuera de −1..1). En fotos estéreo
+ *  (obj.externo?.foto con grupo montado) usa el rectángulo de los planos por ojo. En mono no se
+ *  calcula: calcularOpacidadesHud devuelve 1 para todo y proyectar sería trabajo al viento. */
+function calcularCoberturaHud(ojosVista: Ojos): CoberturaHud {
+  const { H, ew } = tam();
+  const grupo = grupoFotoActual;
+  if (obj?.externo?.foto && grupo) {
+    grupo.updateMatrixWorld(true); // el corrimiento de los ajustes movió los planos: matrices al día
+    return { tipo: 'rectangulos', rectsPorOjo: [rectFotoEnVista(grupo, -1, ojosVista, ew, H), rectFotoEnVista(grupo, 1, ojosVista, ew, H)] };
+  }
+  const muestra = v.muestra;
+  const n = muestra.length / 3;
+  const paso = Math.max(1, Math.ceil(n / 1000)); // muestra liviana: la cobertura solo decide opacidades
+  const puntosPorOjo: Punto2D[][] = [];
+  const p = new THREE.Vector3();
+  for (const ojo of [-1, 1] as const) {
+    const cam = v.camaraOjo(ojo, ojosVista); // ojoCam es una instancia compartida: proyectar este ojo antes de pedir el otro
+    cam.updateMatrixWorld();
+    const proy: Punto2D[] = [];
+    for (let i = 0; i < n; i += paso) {
+      p.set(muestra[i * 3], muestra[i * 3 + 1], muestra[i * 3 + 2]).project(cam);
+      if (p.z < -1 || p.z > 1) continue;
+      proy.push({ x: (p.x * 0.5 + 0.5) * ew, y: (-p.y * 0.5 + 0.5) * H });
+    }
+    puntosPorOjo.push(proy);
+  }
+  return { tipo: 'puntos', puntosPorOjo };
+}
+
+/** Rectángulo en coordenadas de vista del plano de la foto para un ojo (capa 1 = ojo −1, capa 2 = ojo 1):
+ *  sus 4 esquinas locales (±ancho/2, ±alto/2, 0) van a mundo con localToWorld, se proyectan con la
+ *  cámara del ojo y quedan envueltas por proyectarCajaARect2D (null si el plano no está en esa vista). */
+function rectFotoEnVista(grupo: THREE.Group, ojo: -1 | 1, ojosVista: Ojos, ew: number, H: number): Rect2D | null {
+  const planos: THREE.Mesh[] = [];
+  grupo.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) planos.push(m); });
+  const plano = planos.find((m) => (ojo === -1 ? m.layers.mask & 2 : m.layers.mask & 4) !== 0);
+  if (!plano) return null;
+  const geo = plano.geometry as THREE.PlaneGeometry;
+  const ancho = geo.parameters.width, alto = geo.parameters.height;
+  const cam = v.camaraOjo(ojo, ojosVista);
+  cam.updateMatrixWorld();
+  const esquinas: Punto2D[] = [];
+  const p = new THREE.Vector3();
+  for (const [lx, ly] of [[-ancho / 2, -alto / 2], [ancho / 2, -alto / 2], [ancho / 2, alto / 2], [-ancho / 2, alto / 2]] as const) {
+    p.set(lx, ly, 0);
+    plano.localToWorld(p);
+    p.project(cam);
+    if (p.z < -1 || p.z > 1) continue;
+    esquinas.push({ x: (p.x * 0.5 + 0.5) * ew, y: (-p.y * 0.5 + 0.5) * H });
+  }
+  return proyectarCajaARect2D(esquinas, ew, H);
+}
+
+/** Recalcula la cobertura del contenido detrás del HUD (mono: vacía, todo queda opaco). */
+function actualizarCoberturaHud(): void {
+  coberturaHud = modoCtl.modo === 'mono' ? COBERTURA_VACIA : calcularCoberturaHud(ojos);
+}
+
+/** Opacidades actuales del HUD con la cobertura cacheada y el elemento activo de este momento. */
+function calcularOpacidadesHudActuales(d: Disposicion): Record<string, number> {
+  return calcularOpacidadesHud(rectangulosElementosHud(d), coberturaHud ?? COBERTURA_VACIA, {
+    esMono: modoCtl.modo === 'mono',
+    activosIds: hudActivoId ? new Set([hudActivoId]) : undefined,
+  });
+}
+
+/** ¿Los dos mapas de opacidad tienen exactamente las mismas claves y valores? */
+function mismasOpacidades(a: Record<string, number>, b: Record<string, number>): boolean {
+  const ka = Object.keys(a);
+  return ka.length === Object.keys(b).length && ka.every((k) => b[k] === a[k]);
+}
+
 function redibujarHud(): void {
   const { H, ew } = tam(); const dpr = v.renderer.getPixelRatio();
   disp = armarDisposicion(estadoHud(ew, H), medir);
+  // Tanda 4: cobertura y opacidades al día justo antes de dibujar, con un único mapa para los dos ojos.
+  actualizarCoberturaHud();
+  opacidadesHud = calcularOpacidadesHudActuales(disp);
   const ojosHud: Ojo[] = modoCtl.modo === 'mono' ? [0] : [-1, 1];
   for (const ojo of ojosHud) {
     const h = huds.get(ojo)!; const w = Math.round(ew * dpr), hh = Math.round(H * dpr);
     if (h.c.width !== w || h.c.height !== hh) { h.c.width = w; h.c.height = hh; h.t.dispose(); }
-    dibujar(h.c.getContext('2d')!, disp, ojo, dpr); h.t.needsUpdate = true;
+    dibujar(h.c.getContext('2d')!, disp, ojo, dpr, opacidadesHud); h.t.needsUpdate = true;
   }
   hudSucio = false; ultimoHud = performance.now(); sucio = true;
 }
@@ -552,6 +662,17 @@ function bucle(): void {
   if (!obj || !v.modelo) return;
   if (sucio) actualizarEstereo();
   if (aviso && Date.now() > avisoHasta) { aviso = ''; hudSucio = true; }
+  // Tanda 4: el toque táctil activo expira a su tiempo, y en cada cuadro donde cambió la cámara o el
+  // HUD se recalculan las opacidades: si alguna cambió respecto del cuadro anterior, el HUD se marca
+  // sucio y se redibuja. Así orbitar o hacer zoom actualiza la transparencia, que antes quedaba
+  // congelada porque girar pone sucio pero no hudSucio. El redibujo periódico de siempre (textos que
+  // cambian al girar) se conserva: acá se agregan disparadores, no se quita ninguno.
+  if (hudActivoHasta && performance.now() > hudActivoHasta) { hudActivoId = null; hudActivoHasta = 0; hudSucio = true; }
+  if ((sucio || hudSucio) && disp) {
+    if (sucio || !coberturaHud) actualizarCoberturaHud();
+    const nuevas = calcularOpacidadesHudActuales(disp);
+    if (!mismasOpacidades(nuevas, opacidadesHud)) { opacidadesHud = nuevas; hudSucio = true; }
+  }
   if (hudSucio || (sucio && performance.now() - ultimoHud > 250)) redibujarHud();
   if (sucio) {
     const t0 = performance.now();
@@ -1287,6 +1408,8 @@ window.__visor = {
   }),
   estereo: () => ({ ...ojos, ...rango, escalaObservador, vista: vistaActual(), distanciaBlender: obj.camara_blender.distancia, minDistance: controles.minDistance, maxDistance: controles.maxDistance }),
   hud: () => ({ disp, niveles: Object.fromEntries(['etiqueta', 'valor', 'titulo'].map((n) => [n, corrimiento(n as 'valor', 1, disp?.ancho ?? 0) * 2])) }),
+  /** Tanda 4: opacidades actuales del HUD (mapa único compartido por los dos ojos). */
+  opacidadesHud: () => ({ ...opacidadesHud }),
   exportar: () => exportarVista(),
   imprimir: async (m: Modo, t: Tamano) => { const r = await generar(m, t); return { png: r.canvas.toDataURL('image/png'), disposicion: r.disposicion }; },
   orbitar: (dAz: number, dEl: number, factor = 1) => {

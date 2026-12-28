@@ -2,6 +2,8 @@
 // Mismos niveles que las tarjetas impresas: título −0,71 %, valores −0,36 %, etiquetas 0 (plano de la pantalla).
 // d = x_der − x_izq como fracción del ancho de la vista; negativo = delante de la ventana.
 
+import { puntoEnRect, type ElementoHudRect } from './transparencia-hud';
+
 export type Nivel = 'etiqueta' | 'valor' | 'titulo';
 export const PROFUNDIDAD: Record<Nivel, number> = { etiqueta: 0, valor: -0.0036, titulo: -0.0071 };
 const ORDEN: Nivel[] = ['etiqueta', 'valor', 'titulo']; // de atrás hacia adelante
@@ -158,7 +160,7 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
   const yCred = H - m - hCred;
   const suelo = banda ? yCred - g : H - m; // los paneles no pisan el crédito
 
-  if (banda) items.push({ tipo: 'panel', x: m, y: yCred, w: W - 2 * m, h: hCred, nivel: 'etiqueta' });
+  if (banda) items.push({ tipo: 'panel', id: 'panel:credito', x: m, y: yCred, w: W - 2 * m, h: hCred, nivel: 'etiqueta' });
   let yC = yCred + pad;
   if (banda) {
     items.push({ tipo: 'texto', x: m + pad, y: yC, w: iwCred, h: fs * 1.1, nivel: 'etiqueta', texto: 'CRÉDITO', tam: Math.max(10, fs * 0.72), color: COLOR.tenue });
@@ -180,7 +182,7 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
     const pag = Math.min(e.paginaLista, paginas - 1);
     const vis = e.objetos.slice(pag * porPag, pag * porPag + porPag);
     const ph = cab + vis.length * (rh + 2) + (paginas > 1 ? rh + g : 0) + (filaNC ? rh + g : 0) + pad * 2;
-    items.push({ tipo: 'panel', x: m, y: yPanel, w: pw, h: ph, nivel: 'etiqueta' });
+    items.push({ tipo: 'panel', id: 'panel:lista', x: m, y: yPanel, w: pw, h: ph, nivel: 'etiqueta' });
     items.push({ tipo: 'texto', x: m + pad, y: yPanel + pad, w: pw - 2 * pad, h: cab, nivel: 'titulo', texto: `Objetos del catálogo (${e.objetos.length})`, tam: fs * 1.15, negrita: true });
     vis.forEach((o, i) => {
       const yy = yPanel + pad + cab + i * (rh + 2);
@@ -213,7 +215,7 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
     const tg = e.impresion.ocupado ? 'Generando…' : 'Generar PNG';
     sub.push({ tipo: 'boton', x: m + pad, y: yy, w: Math.round(medir(tg, fs, true) + pad * 2.4), h: bh, nivel: 'valor', texto: tg, accion: e.impresion.ocupado ? undefined : 'generar', primario: true, negrita: true }); yy += bh + g;
     sub.push({ tipo: 'texto', x: m + pad, y: yy, w: iw, h: fs * 1.3, nivel: 'etiqueta', texto: recortar(medir, 'Incluye la ficha y el crédito completo (autor, licencia y avisos de marca) al pie.', iw, fs * 0.8), tam: fs * 0.8, color: COLOR.tenue }); yy += fs * 1.4;
-    items.push({ tipo: 'panel', x: m, y: ph0, w: pw, h: yy - ph0 + pad, nivel: 'etiqueta' }, ...sub);
+    items.push({ tipo: 'panel', id: 'panel:impresion', x: m, y: ph0, w: pw, h: yy - ph0 + pad, nivel: 'etiqueta' }, ...sub);
   } else if (e.paneles.ajustes) {
     // Panel «Ajustes»: deslizadores que el HUD dibuja duplicados en cada ojo. En objetos 3D controla
     // ventana y relieve; en fotos estéreo, el corrimiento horizontal y vertical del par.
@@ -289,13 +291,13 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
       if (prueba.ph <= dispMax) { elegida = prueba; break; }
     }
     if (!elegida) elegida = armar(densidades[densidades.length - 1]);
-    items.push({ tipo: 'panel', x: m, y: yPanel, w: pw, h: elegida.ph, nivel: 'etiqueta' }, ...elegida.sub);
+    items.push({ tipo: 'panel', id: 'panel:opciones', x: m, y: yPanel, w: pw, h: elegida.ph, nivel: 'etiqueta' }, ...elegida.sub);
   }
   if (e.aviso) {
     const t = recortar(medir, e.aviso, W - 2 * m - 2 * pad, fs * 0.9);
     const w = medir(t, fs * 0.9) + pad * 2;
     const yAv = Math.max(yPanel, yCred - g - bh);
-    items.push({ tipo: 'panel', x: W - m - w, y: yAv, w, h: bh, nivel: 'etiqueta' });
+    items.push({ tipo: 'panel', id: 'panel:aviso', x: W - m - w, y: yAv, w, h: bh, nivel: 'etiqueta' });
     items.push({ tipo: 'texto', x: W - m - w + pad, y: yAv, w: w - 2 * pad, h: bh, nivel: 'valor', texto: t, tam: fs * 0.9, color: COLOR.acento });
   }
   // Botón «Ejes»: esquina inferior derecha, fuera de la botonera, por encima del
@@ -313,8 +315,11 @@ function redondeado(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
 
-/** Dibuja la interfaz para un ojo (−1 izq., 1 der., 0 sin estéreo). */
-export function dibujar(ctx: CanvasRenderingContext2D, d: Disposicion, ojo: Ojo, escala: number): void {
+/** Dibuja la interfaz para un ojo (−1 izq., 1 der., 0 sin estéreo). `opacidades` (tanda 4) trae la
+ *  opacidad de cada botón (por su acción) y de cada panel abierto (por su id) cuando el objeto 3D o
+ *  la foto queda debajo: es un único mapa para los dos ojos, así ambos se dibujan con el mismo valor.
+ *  La opacidad solo afecta el dibujo: tocar() y sobreInterfaz() no cambian, todo sigue clicable. */
+export function dibujar(ctx: CanvasRenderingContext2D, d: Disposicion, ojo: Ojo, escala: number, opacidades?: Readonly<Record<string, number>>): void {
   ctx.setTransform(escala, 0, 0, escala, 0, 0);
   ctx.clearRect(0, 0, d.ancho, d.alto);
   ctx.textBaseline = 'middle';
@@ -326,9 +331,14 @@ export function dibujar(ctx: CanvasRenderingContext2D, d: Disposicion, ojo: Ojo,
       const tam = it.tam ?? d.fs;
       ctx.font = `${it.negrita ? '600 ' : ''}${tam}px ${FUENTE}`;
       if (it.tipo === 'panel') {
+        ctx.save();
+        if (it.id) ctx.globalAlpha = opacidades?.[it.id] ?? 1;
         ctx.fillStyle = COLOR.panel; redondeado(ctx, it.x, it.y, it.w, it.h, d.fs * 0.6); ctx.fill();
         ctx.strokeStyle = COLOR.borde; ctx.lineWidth = 1; ctx.stroke();
+        ctx.restore();
       } else if (it.tipo === 'boton') {
+        ctx.save();
+        if (it.accion) ctx.globalAlpha = opacidades?.[it.accion] ?? 1;
         const lleno = it.activo || it.primario;
         redondeado(ctx, it.x, it.y, it.w, it.h, it.h / 2);
         ctx.fillStyle = lleno ? COLOR.acento : 'rgba(251,247,236,0.97)'; ctx.fill();
@@ -337,6 +347,7 @@ export function dibujar(ctx: CanvasRenderingContext2D, d: Disposicion, ojo: Ojo,
         const izq = it.alinear === 'izq';
         ctx.textAlign = izq ? 'left' : 'center';
         ctx.fillText(it.texto ?? '', izq ? it.x + d.fs * 0.8 : it.x + it.w / 2, it.y + it.h / 2 + 0.5);
+        ctx.restore();
       } else if (it.tipo === 'deslizador') {
         // Riel horizontal limpio con tramo relleno hasta la manija (desde el centro 0 si el riel
         // incluye negativos) y manija circular de acento, con el mismo mapeo que valorDeDeslizadorEnX.
@@ -403,4 +414,36 @@ export function valorDeDeslizadorEnX(item: Item, xOjo: number, ojo: Ojo, anchoOj
 export function sobreInterfaz(d: Disposicion, x: number, y: number, ojo: Ojo): boolean {
   return d.items.some((it) => (it.tipo === 'panel' || it.tipo === 'boton' || it.tipo === 'enlace' || it.tipo === 'deslizador') &&
     x - corrimiento(it.nivel, ojo, d.ancho) >= it.x && x - corrimiento(it.nivel, ojo, d.ancho) <= it.x + it.w && y >= it.y && y <= it.y + it.h);
+}
+
+/** Rectángulos de los elementos atenuables del HUD (tanda 4), en coordenadas de vista base
+ *  (0..d.ancho × 0..d.alto, sin el corrimiento estéreo, que mueve cada elemento menos de un 0,2 %
+ *  del ancho). Cada botón sale con su acción como id y cada panel abierto con su id de panel:
+ *  son las mismas claves que dibujar() busca en el mapa de opacidades. */
+export function rectangulosElementosHud(d: Disposicion): ElementoHudRect[] {
+  const out: ElementoHudRect[] = [];
+  for (const it of d.items) {
+    if (it.tipo === 'boton' && it.accion) out.push({ id: it.accion, rect: { x: it.x, y: it.y, w: it.w, h: it.h } });
+    else if (it.tipo === 'panel' && it.id) out.push({ id: it.id, rect: { x: it.x, y: it.y, w: it.w, h: it.h } });
+  }
+  return out;
+}
+
+/** Elemento del HUD bajo el punto (coordenadas de vista), para el hover y el toque de la tanda 4:
+ *  el id del botón (su acción) o del panel abierto que contiene (xVista, yVista), o null si afuera.
+ *  Como tocar(), compensa el corrimiento del ojo; revisa primero los botones (se dibujan encima del
+ *  fondo de los paneles) y después los paneles, y dentro de cada pasada de atrás hacia adelante.
+ *  No decide el toque real (eso lo hace tocar()): solo marca qué elemento recupera opacidad 1. */
+export function elementoBajoPuntero(d: Disposicion, xVista: number, yVista: number, ojo: Ojo = 0): string | null {
+  const contiene = (it: Item): boolean =>
+    puntoEnRect({ x: xVista - corrimiento(it.nivel, ojo, d.ancho), y: yVista }, { x: it.x, y: it.y, w: it.w, h: it.h });
+  for (let i = d.items.length - 1; i >= 0; i--) {
+    const it = d.items[i];
+    if (it.tipo === 'boton' && it.accion && contiene(it)) return it.accion;
+  }
+  for (let i = d.items.length - 1; i >= 0; i--) {
+    const it = d.items[i];
+    if (it.tipo === 'panel' && it.id && contiene(it)) return it.id;
+  }
+  return null;
 }

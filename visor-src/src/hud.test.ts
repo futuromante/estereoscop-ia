@@ -5,7 +5,7 @@
 // angosto 360×700); los toques sobre deslizadores (tocar y sobreInterfaz, con el corrimiento del
 // ojo); y el mapeo puro valorDeDeslizadorEnX de la X tocada o arrastrada al valor acotado del riel.
 import { describe, expect, it } from 'vitest';
-import { armarDisposicion, corrimiento, tocar, sobreInterfaz, valorDeDeslizadorEnX, type EstadoHud, type Item } from './hud';
+import { armarDisposicion, corrimiento, dibujar, elementoBajoPuntero, PROFUNDIDAD, rectangulosElementosHud, tocar, sobreInterfaz, valorDeDeslizadorEnX, type Disposicion, type EstadoHud, type Item } from './hud';
 
 /** Medición determinista sin DOM: ancho proporcional a la cantidad de caracteres. */
 const medirFalsa = (t: string): number => t.length * 6.2;
@@ -270,5 +270,175 @@ describe('valorDeDeslizadorEnX', () => {
     expect(valorDeDeslizadorEnX(sinTam, 291, 0, 1000)).toBeCloseTo(1);
     const raro: Item = { ...item, min: Number.NaN, max: Number.NaN };
     expect(Number.isFinite(valorDeDeslizadorEnX(raro, 200, 0, 1000))).toBe(true);
+  });
+});
+
+describe('PROFUNDIDAD intacta (tanda 4)', () => {
+  it('mantiene los niveles exactos de siempre: etiqueta 0, valor −0,0036 y título −0,0071', () => {
+    expect(PROFUNDIDAD).toEqual({ etiqueta: 0, valor: -0.0036, titulo: -0.0071 });
+  });
+});
+
+describe('rectangulosElementosHud (tanda 4)', () => {
+  const d = armarDisposicion(estadoBase(600, 800, {
+    paneles: { objetos: false, ficha: false, imprimir: false, ajustes: true },
+    ajustesEstado: { ventana: 0.5, relieve: 1, corrimientoH: 0, corrimientoV: 0 },
+  }), medirFalsa);
+
+  it('cada botón sale con su acción como id y su rect exacto, cada panel con su id, y nada de más', () => {
+    const elementos = rectangulosElementosHud(d);
+    const botones = d.items.filter((i): i is Item & { tipo: 'boton' } => i.tipo === 'boton' && Boolean(i.accion));
+    const paneles = d.items.filter((i) => i.tipo === 'panel' && i.id);
+    expect(botones.length).toBeGreaterThan(0);
+    expect(paneles.length).toBeGreaterThan(0);
+    for (const b of botones) {
+      const el = elementos.find((e) => e.id === b.accion);
+      expect(el, `falta el botón ${b.accion}`).toBeTruthy();
+      expect(el!.rect).toEqual({ x: b.x, y: b.y, w: b.w, h: b.h });
+    }
+    for (const p of paneles) {
+      const el = elementos.find((e) => e.id === p.id);
+      expect(el, `falta el panel ${p.id}`).toBeTruthy();
+      expect(el!.rect).toEqual({ x: p.x, y: p.y, w: p.w, h: p.h });
+    }
+    expect(elementos.length).toBe(botones.length + paneles.length);
+  });
+
+  it('los ids de todos los elementos son únicos (el mapa de opacidades se indexa por id)', () => {
+    const ids = rectangulosElementosHud(d).map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('los paneles presentes salen con su id: banda de crédito y panel «Ajustes» abierto', () => {
+    const elementos = rectangulosElementosHud(d);
+    expect(elementos.some((e) => e.id === 'panel:credito')).toBe(true);
+    const ajustes = elementos.find((e) => e.id === 'panel:opciones');
+    expect(ajustes, 'panel de ajustes').toBeTruthy();
+    const panel = panelDeAjustes(d.items);
+    expect(ajustes!.rect).toEqual({ x: panel.x, y: panel.y, w: panel.w, h: panel.h });
+  });
+
+  it('con «Objetos» o «Imprimir» abiertos salen sus ids, y con aviso el suyo', () => {
+    const objetos = rectangulosElementosHud(armarDisposicion(estadoBase(600, 800, { paneles: { objetos: true, ficha: false, imprimir: false, ajustes: false } }), medirFalsa));
+    expect(objetos.some((e) => e.id === 'panel:lista')).toBe(true);
+    const impresion = rectangulosElementosHud(armarDisposicion(estadoBase(600, 800, { paneles: { objetos: false, ficha: false, imprimir: true, ajustes: false } }), medirFalsa));
+    expect(impresion.some((e) => e.id === 'panel:impresion')).toBe(true);
+    const conAviso = rectangulosElementosHud(armarDisposicion(estadoBase(600, 800, { aviso: 'No se pudo cargar.' }), medirFalsa));
+    expect(conAviso.some((e) => e.id === 'panel:aviso')).toBe(true);
+  });
+});
+
+describe('elementoBajoPuntero (tanda 4)', () => {
+  const d = armarDisposicion(estadoBase(600, 800, {
+    paneles: { objetos: false, ficha: false, imprimir: false, ajustes: true },
+    ajustesEstado: { ventana: 0.5, relieve: 1, corrimientoH: 0, corrimientoV: 0 },
+  }), medirFalsa);
+  const botonDe = (disp: Disposicion, accion: string): Item & { tipo: 'boton' } => {
+    const b = disp.items.find((i): i is Item & { tipo: 'boton' } => i.tipo === 'boton' && i.accion === accion);
+    expect(b, `falta el botón ${accion}`).toBeTruthy();
+    return b!;
+  };
+
+  it('devuelve la acción del botón bajo el punto, y null afuera de todo', () => {
+    const exportar = botonDe(d, 'exportar');
+    expect(elementoBajoPuntero(d, exportar.x + exportar.w / 2, exportar.y + exportar.h / 2, 0)).toBe('exportar');
+    expect(elementoBajoPuntero(d, d.ancho - 1, 1, 0)).toBe(null); // esquina superior derecha, sin elementos
+    expect(elementoBajoPuntero(d, -1, exportar.y + 1, 0)).toBe(null);
+  });
+
+  it('devuelve el panel abierto cuando el punto cae en su fondo (no sobre un botón)', () => {
+    const panel = panelDeAjustes(d.items);
+    const xFondo = panel.x + 2; // entre el borde del panel y su relleno: no pisa botones ni deslizadores
+    const yFondo = panel.y + panel.h / 2;
+    expect(elementoBajoPuntero(d, xFondo, yFondo, 0)).toBe('panel:opciones');
+    expect(elementoBajoPuntero(d, panel.x + panel.w + 10, yFondo, 0)).toBe(null);
+  });
+
+  it('prioriza el botón sobre el panel que lo contiene (los botones se dibujan encima)', () => {
+    const restablecer = botonDe(d, 'ajustes:restablecer');
+    expect(elementoBajoPuntero(d, restablecer.x + restablecer.w / 2, restablecer.y + restablecer.h / 2, 0)).toBe('ajustes:restablecer');
+  });
+
+  it('la banda de crédito se identifica como panel:credito', () => {
+    const banda = bandaDeCredito(d.items);
+    expect(elementoBajoPuntero(d, banda.x + 2, banda.y + 2, 0)).toBe('panel:credito');
+  });
+
+  it('compensa el corrimiento del ojo: el punto pega donde el botón fue dibujado en ese ojo', () => {
+    const exportar = botonDe(d, 'exportar'); // el último de la barra: su alrededor está vacío
+    const dx = corrimiento('valor', 1, d.ancho);
+    expect(dx).toBeLessThan(0); // el ojo derecho dibuja los botones corridos a la izquierda
+    expect(elementoBajoPuntero(d, exportar.x - 0.5, exportar.y + exportar.h / 2, 1)).toBe('exportar');
+    expect(elementoBajoPuntero(d, exportar.x - 0.5, exportar.y + exportar.h / 2, 0)).toBe(null);
+    expect(elementoBajoPuntero(d, exportar.x + exportar.w + 0.5, exportar.y + exportar.h / 2, -1)).toBe('exportar');
+    expect(elementoBajoPuntero(d, exportar.x + exportar.w + 0.5, exportar.y + exportar.h / 2, 0)).toBe(null);
+  });
+});
+
+describe('dibujar con opacidades (tanda 4)', () => {
+  type Llamada = { m: string; a: unknown[] };
+  /** Contexto de canvas mínimo: registra llamadas y los valores asignados a globalAlpha. */
+  const contextoFalso = (): CanvasRenderingContext2D & { llamadas: Llamada[]; alphas: number[] } => {
+    const llamadas: Llamada[] = [];
+    const alphas: number[] = [];
+    let alpha = 1;
+    const base: Record<string, unknown> = {
+      llamadas, alphas,
+      font: '', textBaseline: '', textAlign: '', fillStyle: '', strokeStyle: '', lineWidth: 0,
+      setTransform: (...a: unknown[]) => { llamadas.push({ m: 'setTransform', a }); },
+      clearRect: (...a: unknown[]) => { llamadas.push({ m: 'clearRect', a }); },
+      save: () => { llamadas.push({ m: 'save', a: [] }); },
+      restore: () => { llamadas.push({ m: 'restore', a: [] }); },
+      translate: (...a: unknown[]) => { llamadas.push({ m: 'translate', a }); },
+      beginPath: () => { llamadas.push({ m: 'beginPath', a: [] }); },
+      moveTo: (...a: unknown[]) => { llamadas.push({ m: 'moveTo', a }); },
+      arcTo: (...a: unknown[]) => { llamadas.push({ m: 'arcTo', a }); },
+      closePath: () => { llamadas.push({ m: 'closePath', a: [] }); },
+      fill: () => { llamadas.push({ m: 'fill', a: [] }); },
+      stroke: () => { llamadas.push({ m: 'stroke', a: [] }); },
+      fillText: (...a: unknown[]) => { llamadas.push({ m: 'fillText', a }); },
+      fillRect: (...a: unknown[]) => { llamadas.push({ m: 'fillRect', a }); },
+      arc: (...a: unknown[]) => { llamadas.push({ m: 'arc', a }); },
+    };
+    Object.defineProperty(base, 'globalAlpha', { get: () => alpha, set: (v: number) => { alpha = v; alphas.push(v); } });
+    return base as unknown as CanvasRenderingContext2D & { llamadas: Llamada[]; alphas: number[] };
+  };
+  const disp: Disposicion = {
+    ancho: 600, alto: 800, fs: 15,
+    items: [
+      { tipo: 'panel', id: 'panel:credito', x: 10, y: 700, w: 580, h: 90, nivel: 'etiqueta' },
+      { tipo: 'texto', x: 22, y: 712, w: 100, h: 20, nivel: 'etiqueta', texto: 'CRÉDITO' },
+      { tipo: 'boton', x: 500, y: 21, w: 74, h: 31, nivel: 'valor', texto: 'Exportar', accion: 'exportar' },
+    ],
+  };
+
+  it('aplica la opacidad del mapa al panel y al botón (y deja el texto sin tocar)', () => {
+    const ctx = contextoFalso();
+    dibujar(ctx, disp, 0, 1, { 'exportar': 0.5, 'panel:credito': 0.25 });
+    expect(ctx.alphas).toEqual([0.25, 0.5]); // primero el nivel etiqueta (panel), después valor (botón)
+    // el estado queda balanceado: los save/restore del nivel y de cada elemento emparejados
+    const saves = ctx.llamadas.filter((l) => l.m === 'save').length;
+    const restores = ctx.llamadas.filter((l) => l.m === 'restore').length;
+    expect(saves).toBe(restores);
+    expect(saves).toBe(5); // 3 niveles + panel + botón
+  });
+
+  it('sin opacidades (o sin la clave del elemento) todo se dibuja en 1', () => {
+    const sinMapa = contextoFalso();
+    dibujar(sinMapa, disp, 0, 1);
+    expect(sinMapa.alphas).toEqual([1, 1]);
+    const sinClave = contextoFalso();
+    dibujar(sinClave, disp, 0, 1, { 'otro': 0.1 });
+    expect(sinClave.alphas).toEqual([1, 1]);
+  });
+
+  it('con el mapa compartido, ambos ojos reciben exactamente el mismo objeto de opacidades', () => {
+    // dibujar no altera el mapa: el mismo objeto sirve para el ojo −1 y el 1 (mismo valor garantizado)
+    const opacidades = { 'exportar': 0.5, 'panel:credito': 0.25 };
+    const izq = contextoFalso();
+    const der = contextoFalso();
+    dibujar(izq, disp, -1, 1, opacidades);
+    dibujar(der, disp, 1, 1, opacidades);
+    expect(izq.alphas).toEqual(der.alphas);
   });
 });
