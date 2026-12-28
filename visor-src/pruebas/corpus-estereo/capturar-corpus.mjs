@@ -236,6 +236,12 @@ function crearManejadorRutas(casosPorTitulo, casosPorId, dirCorpus) {
 
     // La API de Commons que consulta el visor al resolver el enlace directo.
     if (host === 'commons.wikimedia.org' && url.pathname === '/w/api.php') {
+      // Verificación acotada de pertenencia a deepcat:Anaglyphs (list=search): el corpus son
+      // tarjetas/dorsos/postales, ninguno pertenece a deepcat:Anaglyphs.
+      if (url.searchParams.get('list') === 'search') {
+        await ruta.fulfill({ status: 200, contentType: 'application/json', headers: ACAO, body: JSON.stringify({ query: { search: [] } }) });
+        return;
+      }
       let titulos = url.searchParams.get('titles') ?? '';
       // Si vinieran varios títulos separados por «|», el primero es el que nos interesa.
       let caso = casosPorTitulo.get(normalizarTitulo(titulos));
