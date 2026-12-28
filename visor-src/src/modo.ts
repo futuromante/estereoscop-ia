@@ -211,6 +211,14 @@ export class ControladorModo {
     this.fijar(this.inicial);
   }
 
+  /** Vuelve SOLO los ajustes de exhibición al neutro: separación y convergencia en 1. A diferencia
+   *  de reset(), no toca el modo ni el zoom, no escribe nada y no notifica (igual que los setters
+   *  de los factores). */
+  restablecerAjustes(): void {
+    this.exhibicionActual.separacion = 1;
+    this.exhibicionActual.convergencia = 1;
+  }
+
   /** Escribe el modo en la clave propia. Devuelve true si no hay nada que escribir (sin
    *  almacenamiento) o si la escritura salió bien, y false si el almacenamiento la rechazó. */
   private guardar(modo: ModoVisor): boolean {
