@@ -139,16 +139,75 @@ function resultadoDe(pagina: Obj, ahora: () => Date, tipo: 'modelo' | 'foto_este
   };
 }
 
-async function buscarEnCommons(fetch: Fetch, filtro: string, consulta: string, limite: number, senal?: AbortSignal): Promise<Obj[]> {
+/**
+ * Nombres de las categorías de una página de Commons: sin el prefijo «Category:»,
+ * sin vacíos y sin duplicados. Acepta la forma que entrega la API (objetos con title)
+ * y, por robustez, también strings sueltos.
+ */
+export function categoriasDePagina(pagina: Record<string, any> | null | undefined): string[] {
+  const crudo = pagina?.categories;
+  const lista = Array.isArray(crudo) ? crudo : [];
+  const salidas: string[] = [];
+  const vistas = new Set<string>();
+  for (const c of lista) {
+    const t = typeof c === 'string' ? c : c?.title;
+    if (typeof t !== 'string') continue;
+    const nombre = t.replace(/^Category:/, '').trim();
+    if (!nombre || vistas.has(nombre)) continue;
+    vistas.add(nombre);
+    salidas.push(nombre);
+  }
+  return salidas;
+}
+
+// Tope de seguridad para el seguimiento de la paginación de categorías: sin él, una
+// respuesta malintencionada (o una ronda de «continue» que nunca termina) podría colgar la búsqueda.
+const RONDAS_MAX = 15;
+
+/**
+ * Búsqueda por generator=search en Commons. Con incluirCategorias pide también las
+ * categorías de cada página (prop=imageinfo|categories, cllimit=max) y sigue la paginación
+ * vía continue.clcontinue: como cada ronda vuelve a traer las páginas ya vistas, se fusionan
+ * por pageid (o title si falta) conservando imageinfo, title e index, y acumulando las
+ * categorías sin duplicar por título. Sin clcontinue se corta: el gsroffset no se sigue
+ * (refrescaría la búsqueda desde otro desplazamiento y no aporta categorías nuevas).
+ * Se exporta para las pruebas: los resultados normalizados no exponen las categorías.
+ */
+export async function buscarEnCommons(fetch: Fetch, filtro: string, consulta: string, limite: number, senal?: AbortSignal, incluirCategorias = false): Promise<Obj[]> {
   const q = `${consulta.trim()} ${filtro}`.trim();
   const params = new URLSearchParams({
     action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: '6', gsrlimit: String(limite), gsrsearch: q,
-    prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '320',
+    prop: incluirCategorias ? 'imageinfo|categories' : 'imageinfo',
+    iiprop: 'url|size|mime|extmetadata', iiurlwidth: '320',
     iiextmetadatafilter: 'LicenseShortName|License|LicenseUrl|UsageTerms|Artist|ImageDescription|DateTimeOriginal|Credit',
   });
-  const datos = await leerJson<Obj>(fetch, `${API}?${params}`, { senal });
-  const paginas = Object.values(datos?.query?.pages ?? {}) as Obj[];
-  return paginas.sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+  if (incluirCategorias) params.set('cllimit', 'max');
+  const fusion = new Map<string, Obj>();
+  for (let ronda = 0; ronda < RONDAS_MAX; ronda++) {
+    const datos = await leerJson<Obj>(fetch, `${API}?${params}`, { senal });
+    const paginas = Object.values(datos?.query?.pages ?? {}) as Obj[];
+    for (const p of paginas) {
+      const clave = typeof p?.pageid === 'number' ? `id:${p.pageid}` : typeof p?.title === 'string' ? `t:${p.title}` : null;
+      if (!clave) continue;
+      const previa = fusion.get(clave);
+      if (!previa) { fusion.set(clave, Array.isArray(p.categories) ? { ...p, categories: [...p.categories] } : { ...p }); continue; }
+      // La página ya apareció en una ronda previa: se acumulan solo las categorías nuevas.
+      const previas = Array.isArray(previa.categories) ? previa.categories : [];
+      const titulos = new Set(previas.map((c: Obj) => (typeof c === 'string' ? c : c?.title)));
+      for (const c of Array.isArray(p.categories) ? p.categories : []) {
+        const t = typeof c === 'string' ? c : c?.title;
+        if (t != null && !titulos.has(t)) { titulos.add(t); previas.push(c); }
+      }
+      previa.categories = previas;
+      if (!Array.isArray(previa.imageinfo) && Array.isArray(p.imageinfo)) previa.imageinfo = p.imageinfo;
+    }
+    if (!incluirCategorias) break;
+    const clcontinue = datos?.continue?.clcontinue;
+    if (!clcontinue) break;
+    params.set('clcontinue', String(clcontinue));
+    params.set('continue', String(datos.continue.continue ?? '||'));
+  }
+  return [...fusion.values()].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
 }
 
 /** ¿Este error es de cancelación? (DOMException AbortError, o un mensaje que lo indique). */
@@ -280,8 +339,8 @@ export function crearAdaptadorCommonsFotos(op: OpcionesCommons): Adaptador {
   return adaptador('commons-fotos', 'Fotos estéreo (Commons)', op, async (consulta, limite, senal) => {
     const mitad = Math.max(1, Math.ceil(limite / 2));
     const [anaglifos, tarjetas] = await Promise.all([
-      buscarEnCommons(op.fetch, 'filetype:bitmap deepcat:Anaglyphs', consulta, mitad, senal),
-      buscarEnCommons(op.fetch, 'filetype:bitmap deepcat:Stereo_cards', consulta, mitad, senal),
+      buscarEnCommons(op.fetch, 'filetype:bitmap deepcat:Anaglyphs', consulta, mitad, senal, true),
+      buscarEnCommons(op.fetch, 'filetype:bitmap deepcat:Stereo_cards', consulta, mitad, senal, true),
     ]);
     const salida: ResultadoNormalizado[] = [];
     const pares: Array<[ResultadoNormalizado, Obj]> = [];

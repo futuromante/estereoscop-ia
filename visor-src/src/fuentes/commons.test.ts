@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crearAdaptadorCommons3D, crearAdaptadorCommonsFotos, spdxDeCommons } from './commons';
+import { buscarEnCommons, categoriasDePagina, crearAdaptadorCommons3D, crearAdaptadorCommonsFotos, spdxDeCommons } from './commons';
 import { validarResultado } from './resultado';
 
 const pagina = (titulo: string, indice: number, licencia: string, url: string) => ({
@@ -27,6 +27,18 @@ const paginaFoto = (titulo: string, ii: Record<string, unknown>) => ({
       Artist: { value: '<a href="x">Ana &amp; Luis</a>' },
     },
     ...ii,
+  }],
+});
+
+/** Página con categorías, como las entrega la API cuando se pide prop=imageinfo|categories. */
+const paginaCats = (pageid: number, titulo: string, indice: number, categorias: string[]) => ({
+  pageid, title: titulo, index: indice,
+  categories: categorias.map((c) => ({ ns: 14, title: c })),
+  imageinfo: [{
+    url: `https://upload.wikimedia.org/${pageid}.jpg`, size: 100, mime: 'image/jpeg',
+    thumburl: `https://upload.wikimedia.org/${pageid}/320px.jpg`,
+    descriptionurl: 'https://commons.wikimedia.org/wiki/' + titulo.replace(/^File:/, ''),
+    extmetadata: { LicenseShortName: { value: 'Public domain' }, License: { value: 'pd' }, Artist: { value: 'Ana' } },
   }],
 });
 
@@ -75,6 +87,121 @@ describe('commons', () => {
     const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('mars');
     expect(rs.map((r) => [r.tipo, r.foto?.forma])).toEqual([['foto_estereo', 'anaglifo_rojo_cian'], ['foto_estereo', 'tarjeta']]);
     expect(rs[0].licencia.texto_original).toContain('Public domain');
+  });
+
+  // ——— categorías ———
+
+  it('pide categorías en commons-fotos (prop=imageinfo|categories, cllimit=max) y no en commons-3d', async () => {
+    const fotos = falso({
+      'deepcat:Anaglyphs': { query: { pages: {} } },
+      'deepcat:Stereo_cards': { query: { pages: {} } },
+    });
+    await crearAdaptadorCommonsFotos({ fetch: fotos.f }).buscar('mars');
+    expect(fotos.pedidos).toHaveLength(2);
+    for (const p of fotos.pedidos) {
+      expect(decodeURIComponent(p)).toContain('prop=imageinfo|categories');
+      expect(p).toContain('cllimit=max');
+    }
+    const d3 = falso({ 'filetype:3d': { query: { pages: {} } } });
+    await crearAdaptadorCommons3D({ fetch: d3.f }).buscar('skull');
+    expect(d3.pedidos).toHaveLength(1);
+    expect(decodeURIComponent(d3.pedidos[0])).toMatch(/prop=imageinfo(&|$)/);
+    expect(decodeURIComponent(d3.pedidos[0])).not.toContain('categories');
+    expect(d3.pedidos[0]).not.toContain('cllimit');
+  });
+
+  it('sigue la paginación de categorías por clcontinue, fusiona las páginas y se detiene sin clcontinue', async () => {
+    // Ronda 1: dos páginas y un continue con clcontinue. Ronda 2: las mismas páginas
+    // reaparecen con categorías nuevas más una página extra, y el continue ya solo trae
+    // gsroffset: ahí se corta (el gsroffset no se sigue).
+    const ronda1 = {
+      continue: { clcontinue: 'Anaglyphs|NEXT', continue: '||' },
+      query: { pages: {
+        10: paginaCats(10, 'File:A.jpg', 1, ['Category:Anaglyphs', 'Category:Mars']),
+        20: paginaCats(20, 'File:B.jpg', 2, ['Category:Anaglyphs']),
+      } },
+    };
+    const ronda2 = {
+      continue: { gsroffset: 24 },
+      query: { pages: {
+        10: paginaCats(10, 'File:A.jpg', 1, ['Category:Anaglyphs', 'Category:Mars', 'Category:Rovers']),
+        20: paginaCats(20, 'File:B.jpg', 2, ['Category:Anaglyphs', 'Category:Cards']),
+        30: paginaCats(30, 'File:C.jpg', 3, ['Category:Cards']),
+      } },
+    };
+    // Orden de las claves: la ronda 2 lleva ambas marcas, gana la de clcontinue.
+    const { f, pedidos } = falso({ 'clcontinue=': ronda2, 'deepcat:Anaglyphs': ronda1 });
+    const paginas = await buscarEnCommons(f, 'filetype:bitmap deepcat:Anaglyphs', 'mars', 12, undefined, true);
+    // Dos rondas: la original y una sola con clcontinue; sin gsroffset en la URL de la segunda.
+    expect(pedidos).toHaveLength(2);
+    expect(decodeURIComponent(pedidos[1])).toContain('clcontinue=Anaglyphs|NEXT');
+    expect(decodeURIComponent(pedidos[1])).toContain('continue=||');
+    expect(decodeURIComponent(pedidos[1])).not.toContain('gsroffset');
+    // Los parámetros originales se mantienen en la continuación.
+    expect(decodeURIComponent(pedidos[1])).toContain('deepcat:Anaglyphs');
+    expect(decodeURIComponent(pedidos[1])).toContain('prop=imageinfo|categories');
+    // Fusión por pageid: una página por id, sin duplicar resultados, ordenadas por index.
+    expect(paginas.map((p) => p.title)).toEqual(['File:A.jpg', 'File:B.jpg', 'File:C.jpg']);
+    // Categorías acumuladas de ambas rondas, sin duplicar por título.
+    expect(categoriasDePagina(paginas[0])).toEqual(['Anaglyphs', 'Mars', 'Rovers']);
+    expect(categoriasDePagina(paginas[1])).toEqual(['Anaglyphs', 'Cards']);
+    expect(categoriasDePagina(paginas[2])).toEqual(['Cards']);
+  });
+
+  it('las fotos estéreo no duplican resultados cuando la búsqueda pagina categorías', async () => {
+    const ronda1 = {
+      continue: { clcontinue: 'A|B', continue: '||' },
+      query: { pages: { 10: paginaCats(10, 'File:A.jpg', 1, ['Category:Anaglyphs']) } },
+    };
+    const ronda2 = {
+      continue: { gsroffset: 12 },
+      query: { pages: {
+        10: paginaCats(10, 'File:A.jpg', 1, ['Category:Anaglyphs', 'Category:Mars']),
+        30: paginaCats(30, 'File:C.jpg', 3, ['Category:Cards']),
+      } },
+    };
+    const { f } = falso({ 'clcontinue=': ronda2, 'deepcat:Anaglyphs': ronda1 });
+    const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('mars');
+    expect(rs.map((r) => r.id)).toEqual(['File:A.jpg', 'File:C.jpg']);
+  });
+
+  it('pone un tope de 15 rondas al seguimiento de categorías y respeta la señal de aborto', async () => {
+    const siempre = { continue: { clcontinue: 'X', continue: '||' }, query: { pages: {} } };
+    const pedidos: string[] = [];
+    const f = (async (url: string) => {
+      pedidos.push(String(url));
+      return new Response(JSON.stringify(siempre), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as unknown as typeof fetch;
+    // Tope: aunque la API siempre devuelva clcontinue, a lo sumo 15 rondas.
+    const paginas = await buscarEnCommons(f, 'filetype:bitmap deepcat:Anaglyphs', 'x', 5, undefined, true);
+    expect(pedidos).toHaveLength(15);
+    expect(paginas).toEqual([]);
+    // Y el aborto interrumpe la paginación en la ronda en curso.
+    const pedidos2: string[] = [];
+    const control2 = new AbortController();
+    const f2 = (async (url: string) => {
+      pedidos2.push(String(url));
+      if (pedidos2.length === 2) { control2.abort(); throw new DOMException('aborted', 'AbortError'); }
+      return new Response(JSON.stringify(siempre), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as unknown as typeof fetch;
+    await expect(buscarEnCommons(f2, 'filetype:bitmap deepcat:Anaglyphs', 'x', 5, control2.signal, true)).rejects.toThrow();
+    expect(pedidos2).toHaveLength(2);
+  });
+
+  it('categoriasDePagina quita el prefijo, ignora vacíos y deduplica', () => {
+    expect(categoriasDePagina({
+      categories: [
+        { ns: 14, title: 'Category:Anaglyphs' },
+        { ns: 14, title: 'Category:Anaglyphs' }, // duplicada
+        { ns: 14, title: 'Category:' }, // vacía
+        { ns: 14, title: 'Category:Mars' },
+      ],
+    })).toEqual(['Anaglyphs', 'Mars']);
+    // Sin categories, o página ausente: lista vacía, nunca undefined.
+    expect(categoriasDePagina({})).toEqual([]);
+    expect(categoriasDePagina({ categories: [] })).toEqual([]);
+    expect(categoriasDePagina(null)).toEqual([]);
+    expect(categoriasDePagina(undefined)).toEqual([]);
   });
 
   // Caso real verificado en vivo: TIFF de la NYPL en Commons, no decodificable por el navegador.
