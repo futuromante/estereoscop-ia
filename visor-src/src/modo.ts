@@ -7,6 +7,8 @@
 // `storage` en `alCambiarModo`) siempre pasan por el mismo camino, así el modo informado y el modo
 // leído coinciden aunque la clave unificada falte y rija el respaldo del Taller.
 
+import { factoresAjusteEstereo, limitarAjustesObjeto, type AjustesObjeto3D } from './camara';
+
 /** Vocabulario del portal: el selector de js/app.js recorre exactamente este arreglo de 4 modos. */
 export type ModoPortal = 'mono' | 'paralelo' | 'cruzado' | 'anaglifo';
 /** Vocabulario completo del visor y del Taller: el anaglifo se abre en dos variantes de anteojos. */
@@ -112,7 +114,8 @@ export interface EstadoExhibicion {
 }
 
 /** Controlador único de modos de exhibición (capa 2): modo, separación ocular, convergencia, zoom,
- *  reset, suscripción a cambios y persistencia configurable. Usable en Node sin DOM. */
+ *  ajustes de los objetos 3D (ventana y relieve, con su derivación de factores), reset, suscripción
+ *  a cambios y persistencia configurable. Usable en Node sin DOM. */
 export class ControladorModo {
   private almacenamiento: Almacenamiento | null;
   private persistir: boolean;
@@ -122,6 +125,10 @@ export class ControladorModo {
   private suscriptores: ((modo: ModoVisor) => void)[] = [];
   private modoActual: ModoVisor;
   private exhibicionActual: EstadoExhibicion = { separacion: 1, convergencia: 1, zoom: 1 };
+  /** Ajustes de los objetos 3D (fase C): ventana (adelanto del plano de convergencia) y relieve
+   *  (factor de la base). Estado único: el visor ya no guarda una copia aparte; los factores de
+   *  exhibición se derivan solo de acá (factoresObjeto / aplicarAjustesObjeto). */
+  private objetoActual: AjustesObjeto3D = { ventana: 0, relieve: 1 };
   /** true mientras el modo vigente en memoria proviene de una elección que no pudo guardarse y no hay
    *  ningún valor guardado que la contradiga (almacenamiento que rechaza toda escritura): las lecturas
    *  no lo revierten. Cualquier escritura propia exitosa o valor guardado legible lo apaga. */
@@ -205,16 +212,62 @@ export class ControladorModo {
   /** Copia del estado de exhibición (para informar sin exponer el estado interno). */
   get exhibicion(): EstadoExhibicion { return { ...this.exhibicionActual }; }
 
-  /** Vuelve al estado inicial: modo inicial (guardado y notificado) y factores de exhibición en 1. */
+  /** Ajustes de los objetos 3D (fase C): ventana (0 = sin adelanto) y relieve (1 = base). */
+  get ventana(): number { return this.objetoActual.ventana; }
+  get relieve(): number { return this.objetoActual.relieve; }
+  /** Copia de los ajustes de objetos 3D (para informar sin exponer el estado interno). */
+  get ajustesObjeto(): AjustesObjeto3D { return { ...this.objetoActual }; }
+
+  /** Fija la ventana (adelanto del plano de convergencia), acotada con limitarAjustesObjeto al
+   *  rango [0, 1] (un valor no finito vuelve al neutro 0). No toca el modo ni el zoom ni los
+   *  factores de exhibición: los factores se derivan después, con aplicarAjustesObjeto. */
+  setVentana(v: number): void {
+    this.objetoActual = limitarAjustesObjeto({ ...this.objetoActual, ventana: v });
+  }
+
+  /** Fija el relieve (factor de la base), acotado con limitarAjustesObjeto al rango [0, 1,5] (un
+   *  valor no finito vuelve al neutro 1). No toca el modo ni el zoom ni los factores de exhibición. */
+  setRelieve(r: number): void {
+    this.objetoActual = limitarAjustesObjeto({ ...this.objetoActual, relieve: r });
+  }
+
+  /** Fusiona ajustes parciales de objetos 3D con los vigentes, los acota con limitarAjustesObjeto y
+   *  devuelve el estado acotado resultante (copia). No toca el modo ni el zoom. */
+  setAjustesObjeto(parcial: Partial<AjustesObjeto3D>): AjustesObjeto3D {
+    this.objetoActual = limitarAjustesObjeto({ ...this.objetoActual, ...parcial });
+    return { ...this.objetoActual };
+  }
+
+  /** Factores de exhibición que aplican los ajustes de objetos 3D sobre la cámara que calcula el
+   *  motor para este rango de profundidad (ventana y relieve). Derivación única: la pantalla, la
+   *  impresión y la exportación pasan todas por acá. No modifica el estado. */
+  factoresObjeto(zCercano: number, zLejano: number, convergenciaAuto: number): { separacion: number; convergencia: number } {
+    return factoresAjusteEstereo(zCercano, zLejano, convergenciaAuto, this.objetoActual);
+  }
+
+  /** Deriva los factores con factoresObjeto y los deja vigentes en la exhibición (como siempre
+   *  hicieron setSeparacion y setConvergencia, ahora en un solo lugar): el motor multiplica su base
+   *  y su convergencia por ellos. Devuelve los factores aplicados. */
+  aplicarAjustesObjeto(zCercano: number, zLejano: number, convergenciaAuto: number): { separacion: number; convergencia: number } {
+    const fact = this.factoresObjeto(zCercano, zLejano, convergenciaAuto);
+    this.setSeparacion(fact.separacion);
+    this.setConvergencia(fact.convergencia);
+    return fact;
+  }
+
+  /** Vuelve al estado inicial: modo inicial (guardado y notificado) y factores de exhibición en 1
+   *  (ajustes de objetos 3D incluidos: ventana 0 y relieve 1). */
   reset(): void {
+    this.objetoActual = { ventana: 0, relieve: 1 };
     this.exhibicionActual = { separacion: 1, convergencia: 1, zoom: 1 };
     this.fijar(this.inicial);
   }
 
-  /** Vuelve SOLO los ajustes de exhibición al neutro: separación y convergencia en 1. A diferencia
-   *  de reset(), no toca el modo ni el zoom, no escribe nada y no notifica (igual que los setters
-   *  de los factores). */
+  /** Vuelve SOLO los ajustes al neutro: ventana 0, relieve 1, separación y convergencia en 1.
+   *  A diferencia de reset(), no toca el modo ni el zoom, no escribe nada y no notifica (igual
+   *  que los setters de los factores). */
   restablecerAjustes(): void {
+    this.objetoActual = { ventana: 0, relieve: 1 };
     this.exhibicionActual.separacion = 1;
     this.exhibicionActual.convergencia = 1;
   }

@@ -5,8 +5,8 @@ import { cargarCatalogo, cargarModelo, completarCamara, urlLicencia, pieImpresio
 import { Visor3D, type Ojos } from './escena';
 import { ajustarOjosCatalogo } from './ojos-catalogo';
 import { ControladorModo, esVisor } from './modo';
-import { parametrosEstereo, rangoProfundidad, rangoVisible, fovVerticalGrados, tanHAjustado, fovVerticalDesdeTanH, distanciaVistaInicial, distanciaMinimaLibre, distanciaSuperficie, factoresAjusteEstereo, limitarAjustesObjeto, type AjustesObjeto3D } from './camara';
-import { AJUSTES_FOTO_INICIAL, AJUSTES_OBJETO_INICIAL, camposAjustesVista, limitarAjustesFoto, type AjustesFoto } from './ajustes';
+import { parametrosEstereo, rangoProfundidad, rangoVisible, fovVerticalGrados, tanHAjustado, fovVerticalDesdeTanH, distanciaVistaInicial, distanciaMinimaLibre, distanciaSuperficie, type AjustesObjeto3D } from './camara';
+import { AJUSTES_FOTO_INICIAL, camposAjustesVista, limitarAjustesFoto, type AjustesFoto } from './ajustes';
 import { DUBOIS_ROJO_CIAN, DUBOIS_VERDE_MAGENTA } from './anaglifo';
 import { armarDisposicion, dibujar, tocar, sobreInterfaz, corrimiento, valorDeDeslizadorEnX, rectangulosElementosHud, elementoBajoPuntero, FUENTE, type Disposicion, type EstadoHud, type FilaFicha, type Ojo } from './hud';
 import { calcularOpacidadesHud, proyectarCajaARect2D, type CoberturaHud, type Punto2D, type Rect2D } from './transparencia-hud';
@@ -97,9 +97,9 @@ const SOLO_LIBRE = import.meta.env.VITE_SOLO_LIBRE === '1';
 const modoUrl = q.get('modo');
 const modoCtl = new ControladorModo({ persistir: false, almacenamiento: null, inicial: esVisor(modoUrl) ? modoUrl : 'cruzado' });
 const paneles = { objetos: false, ficha: true, imprimir: false, ajustes: false };
-/** Ajustes de la fase C: ventana y relieve de los objetos 3D (empiezan neutros, 100 % idéntico a antes). */
-let ajustesObjeto: AjustesObjeto3D = { ...AJUSTES_OBJETO_INICIAL };
-/** Ajustes de la fase C para fotos estéreo: corrimiento del par (por foto, nunca se arrastra a la siguiente). */
+/** Ajustes de la fase C para fotos estéreo: corrimiento del par (por foto, nunca se arrastra a la
+ *  siguiente). Los ajustes de los objetos 3D (ventana y relieve) viven en modoCtl (ControladorModo,
+ *  su estado único), igual que los factores de exhibición que se derivan de ellos. */
 let ajustesFoto: AjustesFoto = { ...AJUSTES_FOTO_INICIAL };
 const fichaEst: EstadoFicha = leerFicha(window.innerHeight || 800, window.innerWidth || 1200);
 let paginaLista = 0, aviso = '', avisoHasta = 0;
@@ -301,7 +301,8 @@ function ojosCatalogo(): Ojos {
   const ojos = { base: p.base, convergencia: p.convergencia, tanH, aspecto, cerca: Math.min(v.diagonal * 0.02, rangoCompleto.zCercano * 0.5), lejos: rangoCompleto.zLejano + v.diagonal * 4 };
   // Mismos factores de exhibición que actualizarEstereo, pero sobre el rango completo (el que usa
   // la impresión y la exportación). Con ajustes neutros son (1, 1) y el resultado es idéntico al anterior.
-  const fact = factoresAjusteEstereo(rangoCompleto.zCercano, rangoCompleto.zLejano, p.convergencia, ajustesObjeto);
+  // Derivación única: la calcula el controlador de modos sobre su estado de ajustes de objetos 3D.
+  const fact = modoCtl.factoresObjeto(rangoCompleto.zCercano, rangoCompleto.zLejano, p.convergencia);
   return ajustarOjosCatalogo(ojos, Boolean(obj.externo?.foto), camara.position.distanceTo(controles.target), fact);
 }
 
@@ -323,10 +324,9 @@ function actualizarEstereo(): void {
   // Ajustes de la fase C (ventana y relieve) como factores de exhibición: con los neutros (ventana 0,
   // relieve 1) los factores son { separacion: 1, convergencia: 1 } y el resultado es 100 % idéntico
   // al anterior. En fotos no aplican: la disparidad ya está en las tomas y el par se corre aparte.
+  // Una sola derivación: el controlador calcula los factores y deja los suyos vigentes.
   if (!obj.externo?.foto) {
-    const fact = factoresAjusteEstereo(rango.zCercano, rango.zLejano, p.convergencia, ajustesObjeto);
-    modoCtl.setSeparacion(fact.separacion);
-    modoCtl.setConvergencia(fact.convergencia);
+    modoCtl.aplicarAjustesObjeto(rango.zCercano, rango.zLejano, p.convergencia);
   }
   // Factores de exhibición del controlador de modos (1 = sin cambio).
   ojos = { base: p.base * modoCtl.separacion, convergencia: p.convergencia * modoCtl.convergencia, tanH, aspecto, cerca: Math.min(v.diagonal * 0.02, rango.zCercano * 0.5), lejos: rango.zLejano + v.diagonal * 4 };
@@ -369,10 +369,11 @@ function aplicarCorrimientoFoto(mono = false): void {
 }
 
 /** Fija un ajuste por nombre de campo (ventana, relieve, corrimientoH, corrimientoV), acotado con su
- *  limitador; en fotos corre los planos al momento. Usado por los deslizadores del HUD y por «accion». */
+ *  limitador; en fotos corre los planos al momento. Usado por los deslizadores del HUD y por «accion».
+ *  Los ajustes de objetos 3D (ventana, relieve) viven en modoCtl: acá solo se los escribe. */
 function fijarAjuste(campo: string, valor: number): void {
-  if (campo === 'ventana') ajustesObjeto = limitarAjustesObjeto({ ...ajustesObjeto, ventana: valor });
-  else if (campo === 'relieve') ajustesObjeto = limitarAjustesObjeto({ ...ajustesObjeto, relieve: valor });
+  if (campo === 'ventana') modoCtl.setVentana(valor);
+  else if (campo === 'relieve') modoCtl.setRelieve(valor);
   else if (campo === 'corrimientoH') { ajustesFoto = limitarAjustesFoto({ ...ajustesFoto, corrimientoH: valor }); aplicarCorrimientoFoto(); }
   else if (campo === 'corrimientoV') { ajustesFoto = limitarAjustesFoto({ ...ajustesFoto, corrimientoV: valor }); aplicarCorrimientoFoto(); }
   else return;
@@ -528,7 +529,7 @@ function estadoHud(ancho: number, alto: number): EstadoHud {
     aviso: Date.now() < avisoHasta ? aviso : '', sugerencia: cargando ? 'Cargando el modelo…' : sug,
     ejes: v.ejesVisibles,
     esFoto: Boolean(obj.externo?.foto), modoMover,
-    ajustesEstado: { ventana: ajustesObjeto.ventana, relieve: ajustesObjeto.relieve, corrimientoH: ajustesFoto.corrimientoH, corrimientoV: ajustesFoto.corrimientoV },
+    ajustesEstado: { ventana: modoCtl.ventana, relieve: modoCtl.relieve, corrimientoH: ajustesFoto.corrimientoH, corrimientoV: ajustesFoto.corrimientoV },
     credito: { texto: obj.atribucion.texto, avisos: obj.atribucion.avisos_marca ?? [], nota: obj.atribucion.nota, etiqueta: etiquetaUso(obj) },
     nc: { hay: hayNC, mostrar: mostrarNC },
   };
@@ -1228,7 +1229,7 @@ function exportarVista(): Record<string, unknown> {
     // Campo nuevo de la fase C: los ajustes que la vista tiene aplicados (ventana y relieve en 3D,
     // corrimiento del par en fotos). Todos los campos anteriores quedan igual: eyeSep y focus ya
     // reflejan los factores porque salen de ojosCatalogo().
-    ajustes: camposAjustesVista(Boolean(obj.externo?.foto), ajustesObjeto, ajustesFoto),
+    ajustes: camposAjustesVista(Boolean(obj.externo?.foto), modoCtl.ajustesObjeto, ajustesFoto),
   };
 }
 
@@ -1320,8 +1321,8 @@ async function accion(a: string): Promise<void> {
     const [campo, crudo] = (val ?? '').split(':');
     const delta = Number(crudo);
     if (Number.isFinite(delta)) {
-      const actual = campo === 'ventana' ? ajustesObjeto.ventana
-        : campo === 'relieve' ? ajustesObjeto.relieve
+      const actual = campo === 'ventana' ? modoCtl.ventana
+        : campo === 'relieve' ? modoCtl.relieve
         : campo === 'corrimientoH' ? ajustesFoto.corrimientoH
         : campo === 'corrimientoV' ? ajustesFoto.corrimientoV : NaN;
       if (Number.isFinite(actual)) fijarAjuste(campo, actual + delta);
@@ -1329,7 +1330,7 @@ async function accion(a: string): Promise<void> {
   } else if (k === 'ajustes' && val === 'restablecer') {
     // «Restablecer» vuelve SOLO los ajustes: no toca el modo ni el zoom (nunca modoCtl.reset()).
     if (obj?.externo?.foto) ajustesFoto = { ...AJUSTES_FOTO_INICIAL };
-    else { ajustesObjeto = { ...AJUSTES_OBJETO_INICIAL }; modoCtl.restablecerAjustes(); }
+    else modoCtl.restablecerAjustes(); // ventana 0, relieve 1 y factores (1, 1): vive en modoCtl
     aplicarCorrimientoFoto();
   } else if (k === 'abrir') window.open(val, '_blank', 'noopener');
   hudSucio = true; sucio = true;
@@ -1372,13 +1373,14 @@ window.__visor = {
   modo: (m: Modo) => accion('modo:' + m),
   ejes: (valor?: boolean): boolean => { if (valor !== undefined) { v.setEjes(valor); hudSucio = true; sucio = true; } return v.ejesVisibles; },
   /** Ajustes de la fase C (ventana/relieve y corrimiento de fotos): lectura y control limpios para
-   *  la fase E (ejes) y las pruebas automatizadas, sin duplicar el estado del visor. */
+   *  la fase E (ejes) y las pruebas automatizadas, sin duplicar el estado del visor. Los ajustes de
+   *  objetos 3D se leen y escriben por modoCtl (estado único del controlador de modos). */
   ajustes: {
-    obtener: (): { objeto: AjustesObjeto3D; foto: AjustesFoto } => ({ objeto: { ...ajustesObjeto }, foto: { ...ajustesFoto } }),
+    obtener: (): { objeto: AjustesObjeto3D; foto: AjustesFoto } => ({ objeto: modoCtl.ajustesObjeto, foto: { ...ajustesFoto } }),
     fijarObjeto: (parcial: Partial<AjustesObjeto3D>): AjustesObjeto3D => {
-      ajustesObjeto = limitarAjustesObjeto({ ...ajustesObjeto, ...parcial });
+      const acotado = modoCtl.setAjustesObjeto(parcial);
       sucio = true; hudSucio = true;
-      return { ...ajustesObjeto };
+      return acotado;
     },
     fijarFoto: (parcial: Partial<AjustesFoto>): AjustesFoto => {
       ajustesFoto = limitarAjustesFoto({ ...ajustesFoto, ...parcial });
@@ -1387,9 +1389,8 @@ window.__visor = {
       return { ...ajustesFoto };
     },
     restablecer: (): void => {
-      ajustesObjeto = { ...AJUSTES_OBJETO_INICIAL };
+      modoCtl.restablecerAjustes(); // ventana y relieve de objetos 3D en neutro (viven en modoCtl)
       ajustesFoto = { ...AJUSTES_FOTO_INICIAL };
-      modoCtl.restablecerAjustes();
       aplicarCorrimientoFoto();
       sucio = true; hudSucio = true;
     },
