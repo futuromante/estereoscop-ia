@@ -21,6 +21,7 @@ import { buscarEnWikidata } from './fuentes/wikidata';
 import { crearFederacion, enlaceDirecto, idCanonico, leerEnlace } from './fuentes/federacion';
 import { aGris, cortarTarjeta, pareceAnaglifo, separarAnaglifo, type Rect } from './fuentes/par-estereo';
 import { validarParLocal } from './fuentes/validacion-local';
+import { tieneVerificacionAnaglifoPendiente } from './fuentes/commons';
 import { normalizarPar, recorteInicial, paresIguales, type ParRecorte } from './recorte-manual';
 import { abrirModalRecorte } from './recorte-ui';
 import { montarBuscador } from './fuentes/buscador';
@@ -564,8 +565,9 @@ function limpiarRechazo(): void {
   ocultarRescate();
 }
 
-/** Muestra una barra discreta para rescatar por recorte manual una foto rechazada por el corte automático. */
-function mostrarRescate(mensaje: string): void {
+/** Muestra una barra discreta para rescatar por recorte manual una foto rechazada por el corte automático.
+ *  Con `reintentar` agrega además un botón primario para volver a verificar el recurso en su fuente. */
+function mostrarRescate(mensaje: string, opciones?: { reintentar?: () => Promise<void> }): void {
   ocultarRescate();
   const barra = document.createElement('div');
   barra.id = 'rescate-recorte';
@@ -576,11 +578,20 @@ function mostrarRescate(mensaje: string): void {
   const acciones = document.createElement('div');
   acciones.className = 'rescate-acciones';
   const bManual = document.createElement('button');
-  bManual.type = 'button'; bManual.className = 'rescate-btn primario'; bManual.textContent = 'Recorte manual';
+  bManual.type = 'button'; bManual.className = opciones?.reintentar ? 'rescate-btn' : 'rescate-btn primario'; bManual.textContent = 'Recorte manual';
   const bCerrar = document.createElement('button');
   bCerrar.type = 'button'; bCerrar.className = 'rescate-btn'; bCerrar.textContent = 'Cerrar';
   bManual.addEventListener('click', () => abrirRecorteRescate());
   bCerrar.addEventListener('click', () => limpiarRechazo());
+  if (opciones?.reintentar) {
+    const bReintentar = document.createElement('button');
+    bReintentar.type = 'button'; bReintentar.className = 'rescate-btn primario'; bReintentar.textContent = 'Reintentar';
+    bReintentar.addEventListener('click', () => {
+      bReintentar.disabled = true;
+      void opciones.reintentar!().finally(() => { bReintentar.disabled = false; });
+    });
+    acciones.append(bReintentar);
+  }
   acciones.append(bManual, bCerrar);
   barra.append(texto, acciones);
   document.body.append(barra);
@@ -735,6 +746,13 @@ async function abrirFoto(r: ResultadoNormalizado, veredicto: Veredicto, t0: numb
       mostrarRescate(mensaje);
       throw new Error(mensaje);
     };
+    /** Fallback ante verificación deepcat fallida: aviso con botón de reintento, sin rechazo normal. */
+    const pedirReverificacion = (): never => {
+      const mensaje = 'No se pudo verificar si la imagen es un anaglifo en Commons. Podés reintentar la verificación.';
+      fotoRechazada = { r, veredicto, base, W, H, bytes: blob.size, corteAuto: null, mensaje };
+      mostrarRescate(mensaje, { reintentar: () => reintentarVerificacion(r, mensaje) });
+      throw new Error(mensaje);
+    };
     /** Decide la forma de la foto (anaglifo o tarjeta) y arma las dos vistas, o rechaza. */
     const decidir = (): { izq: HTMLCanvasElement; der: HTMLCanvasElement; forma: FormaFoto; corteAuto: ParRecorte | null; confianza: number | null } => {
       // La fuente ya sabe la forma: anaglifo directo; tarjeta pasa por la validación local antes de cortar.
@@ -748,7 +766,13 @@ async function abrirFoto(r: ResultadoNormalizado, veredicto: Veredicto, t0: numb
       }
       const val = validarParLocal(gris(), W, H);
       if (pista === 'tarjeta') {
-        if (!val.aceptar) return rechazar(val.inliers);
+        // Si la verificación deepcat falló en la fuente, la tarjeta confirmada se abre igual;
+        // la rechazada no se trata como anaglifo ni se muestra el rechazo normal: se ofrece
+        // reintentar la verificación (además del rescate por recorte manual).
+        if (!val.aceptar) {
+          if (tieneVerificacionAnaglifoPendiente(r)) return pedirReverificacion();
+          return rechazar(val.inliers);
+        }
         return { ...parTarjeta(), forma: 'tarjeta' };
       }
       // Sin pista: primero la validación local (tarjeta); si no, colores de anaglifo; si no, rechazo.
@@ -789,6 +813,37 @@ async function abrirFoto(r: ResultadoNormalizado, veredicto: Veredicto, t0: numb
   } catch (e) {
     if (sec === secuencia) { cargando = false; avisar(String((e as Error).message ?? e), 7000); }
     throw e;
+  }
+}
+
+/** Reintenta la verificación deepcat de una foto marcada con verificacion_pendiente: vuelve a
+ *  resolver el mismo recurso con su adaptador y lo abre. Si la resolución falla (p. ej. HTTP 429
+ *  o un error de red) avisa y restaura la barra con el botón Reintentar, para poder volver a
+ *  probar; abrirExterno/abrirFoto ya muestran sus propios avisos y barras (de reverificación,
+ *  rechazo o licencia), así que no se duplican acá. */
+async function reintentarVerificacion(r: ResultadoNormalizado, mensajeOriginal: string): Promise<void> {
+  ocultarRescate();
+  const secInicio = secuencia; // para detectar si mientras tanto el usuario abrió otra cosa
+  let resuelto: ResultadoNormalizado;
+  try {
+    const adaptador = adaptadoresFuentes.find((a) => a.id === r.fuente);
+    if (!adaptador) throw new Error(`Fuente desconocida: ${r.fuente}`);
+    resuelto = await adaptador.resolver(r.id);
+  } catch (e) {
+    // Falló la resolución: avisar y restaurar la barra de rescate con el reintento, pero solo
+    // si la búsqueda sigue siendo la actual (el usuario no abrió otra cosa mientras tanto).
+    if (secuencia === secInicio) {
+      avisar(`No se pudo reintentar la verificación: ${String((e as Error).message ?? e)}`, 7000);
+      mostrarRescate(mensajeOriginal, { reintentar: () => reintentarVerificacion(r, mensajeOriginal) });
+    }
+    return;
+  }
+  if (secuencia !== secInicio) return; // el usuario abrió otra cosa: no tocar la escena ni la barra
+  try {
+    await abrirExterno(resuelto);
+  } catch {
+    // abrirExterno/abrirFoto ya muestran su propio aviso y barra (de reverificación, rechazo o
+    // licencia); repetir el aviso acá lo duplicaría.
   }
 }
 
