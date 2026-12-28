@@ -172,10 +172,39 @@ export function categoriasDePagina(pagina: Record<string, any> | null | undefine
 
 // Tope de seguridad para el seguimiento de la paginación de categorías: sin él, una
 // respuesta malintencionada (o una ronda de «continue» que nunca termina) podría colgar la búsqueda.
-/** ¿Esta página de Commons corresponde a un anaglifo (por título o por categorías)? */
+/** ¿Esta página de Commons corresponde a un anaglifo (por título o por categorías directas)? */
 export function esPaginaAnaglifo(idRes: string, pagina: Obj | null | undefined): boolean {
   if (/anaglyph|anaglifo|3d /i.test(idRes)) return true;
   return categoriasDePagina(pagina).some((c) => /anaglyph|anaglifo/i.test(c));
+}
+
+/** ¿Alguna categoría directa identifica explícitamente una tarjeta estereoscópica (o su dorso)? */
+function esTarjetaExplicitaEnCategorias(pagina: Obj | null | undefined): boolean {
+  return categoriasDePagina(pagina).some((c) =>
+    c === 'Robert N. Dennis collection of stereoscopic views' ||
+    /^Stereo cards\b/i.test(c) ||
+    /^Backs of stereo cards/i.test(c));
+}
+
+/**
+ * Comprueba pertenencia real a deepcat:Anaglyphs mediante una búsqueda de CirrusSearch acotada
+ * al pageid exacto. Cubre subcategorías como «Stereoscopic 3D files (red-cyan)» sin mantener
+ * listas frágiles de palabras. Ante un fallo de red o 5xx degrada a false (tarjeta) sin romper
+ * el enlace directo; un AbortError sí se propaga.
+ */
+async function estaEnDeepcatAnaglyphs(fetch: Fetch, pageid: number, senal?: AbortSignal): Promise<boolean> {
+  const params = new URLSearchParams({
+    action: 'query', format: 'json', origin: '*', list: 'search', srnamespace: '6', srlimit: '3',
+    srsearch: `pageid:${pageid} deepcat:Anaglyphs`,
+  });
+  try {
+    const datos = await leerJson<Obj>(fetch, `${API}?${params}`, { senal });
+    const lista = Array.isArray(datos?.query?.search) ? (datos.query.search as Obj[]) : [];
+    return lista.some((s) => s?.pageid === pageid);
+  } catch (e) {
+    if (senal?.aborted || esErrorAborto(e)) throw e;
+    return false;
+  }
 }
 
 function fusionarPagina(fusion: Map<string, Obj>, p: Obj): void {
@@ -365,7 +394,24 @@ function adaptador(id: string, nombre: string, op: OpcionesCommons, buscar: (con
         params.set('continue', String(datos.continue.continue ?? '||'));
       }
       const pagina = fusion.values().next().value as Obj | undefined;
-      const forma = esFoto ? (esPaginaAnaglifo(idRes, pagina) ? 'anaglifo_rojo_cian' : 'tarjeta') : undefined;
+      // Clasificación de forma en enlace directo:
+      // 1) Si el título o una categoría directa ya dicen anaglifo → anaglifo sin consultas extra.
+      // 2) Si tiene categoría explícita de tarjeta (Stereo cards / Dennis / Backs) → tarjeta sin
+      //    consultas extra; esto también resuelve la intersección Anaglyphs ∩ Stereo_cards a favor
+      //    de tarjeta salvo que el archivo se declare explícitamente anaglifo (paso 1).
+      // 3) En otro caso, comprobar pertenencia real a deepcat:Anaglyphs por pageid exacto.
+      let forma: 'anaglifo_rojo_cian' | 'tarjeta' | undefined;
+      if (esFoto && pagina) {
+        if (esPaginaAnaglifo(idRes, pagina)) {
+          forma = 'anaglifo_rojo_cian';
+        } else if (esTarjetaExplicitaEnCategorias(pagina)) {
+          forma = 'tarjeta';
+        } else if (typeof pagina.pageid === 'number') {
+          forma = (await estaEnDeepcatAnaglyphs(op.fetch, pagina.pageid, o.senal)) ? 'anaglifo_rojo_cian' : 'tarjeta';
+        } else {
+          forma = 'tarjeta';
+        }
+      }
       const r = pagina ? resultadoDe(pagina, op.ahora ?? (() => new Date()), esFoto ? 'foto_estereo' : 'modelo', forma) : null;
       if (!r) throw new Error(`No se encontró «${idRes}» en Wikimedia Commons.`);
       if (id === 'commons-fotos') await rasterizarFotos(op.fetch, [[r, pagina]], o.senal);

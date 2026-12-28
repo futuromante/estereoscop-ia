@@ -543,4 +543,50 @@ describe('commons', () => {
     const rs = await crearAdaptadorCommonsFotos({ fetch: f, decodificarGris }).buscar('argentina');
     expect(rs.map((r) => r.id)).toEqual(['File:Postal_estereo.jpg', 'File:Tarjeta_normal.jpg']);
   });
+
+  it('resolver comprueba pertenencia real a deepcat:Anaglyphs por pageid para subcategorías como (red-cyan)', async () => {
+    const titulo = 'File:PIA21135 Schiaparelli Impact Site on Mars, Stereo.jpg';
+    const { f, pedidos } = falso({
+      'list=search': { query: { search: [{ pageid: 56792145, title: titulo }] } },
+      'titles=': { query: { pages: { 56792145: paginaCats(56792145, titulo, 1, ['Category:Stereoscopic 3D files (red-cyan)']) } } },
+    });
+    const r = await crearAdaptadorCommonsFotos({ fetch: f }).resolver(titulo);
+    expect(r.foto?.forma).toBe('anaglifo_rojo_cian');
+    expect(pedidos).toHaveLength(2);
+    expect(new URL(pedidos[1]).searchParams.get('srsearch')).toBe('pageid:56792145 deepcat:Anaglyphs');
+  });
+
+  it('resolver evita la consulta deepcat:Anaglyphs si ya se sabe anaglifo o si tiene categoría explícita de tarjeta', async () => {
+    const tAna = 'File:Mars_anaglyph.jpg';
+    const { f: f1, pedidos: p1 } = falso({ 'titles=': { query: { pages: { 1: paginaCats(1, tAna, 1, ['Category:Mars']) } } } });
+    expect((await crearAdaptadorCommonsFotos({ fetch: f1 }).resolver(tAna)).foto?.forma).toBe('anaglifo_rojo_cian');
+    expect(p1).toHaveLength(1);
+
+    const tCard = 'File:StereocardCarabao.jpg';
+    const { f: f2, pedidos: p2 } = falso({ 'titles=': { query: { pages: { 2: paginaCats(2, tCard, 1, ['Category:Stereo cards of the Philippines', 'Category:Stereoscopic 3D files (red-cyan)']) } } } });
+    expect((await crearAdaptadorCommonsFotos({ fetch: f2 }).resolver(tCard)).foto?.forma).toBe('tarjeta');
+    expect(p2).toHaveLength(1);
+  });
+
+  it('resolver degrada a tarjeta si list=search falla o devuelve otro pageid, y propaga AbortError', async () => {
+    const titulo = 'File:Ambiguous_stereo.jpg';
+    const fOtro = (async (url: string) => {
+      if (String(url).includes('list=search')) return new Response(JSON.stringify({ query: { search: [{ pageid: 999, title: 'File:Otro.jpg' }] } }), { status: 200 });
+      return new Response(JSON.stringify({ query: { pages: { 42: paginaCats(42, titulo, 1, ['Category:Mars']) } } }), { status: 200 });
+    }) as unknown as typeof fetch;
+    expect((await crearAdaptadorCommonsFotos({ fetch: fOtro }).resolver(titulo)).foto?.forma).toBe('tarjeta');
+
+    const fErr = (async (url: string) => {
+      if (String(url).includes('list=search')) return new Response('boom', { status: 503 });
+      return new Response(JSON.stringify({ query: { pages: { 42: paginaCats(42, titulo, 1, ['Category:Mars']) } } }), { status: 200 });
+    }) as unknown as typeof fetch;
+    expect((await crearAdaptadorCommonsFotos({ fetch: fErr }).resolver(titulo)).foto?.forma).toBe('tarjeta');
+
+    const ac = new AbortController();
+    const fAbort = (async (url: string) => {
+      if (String(url).includes('list=search')) { ac.abort(); throw new DOMException('aborted', 'AbortError'); }
+      return new Response(JSON.stringify({ query: { pages: { 42: paginaCats(42, titulo, 1, ['Category:Mars']) } } }), { status: 200 });
+    }) as unknown as typeof fetch;
+    await expect(crearAdaptadorCommonsFotos({ fetch: fAbort }).resolver(titulo, { senal: ac.signal })).rejects.toThrow();
+  });
 });
