@@ -355,3 +355,64 @@ export function camaraDesdePuntos(puntos              , azimut = 20, elevacion =
   };
   return { camara, vista: { azimut_grados: azimut, elevacion_grados: elevacion, distancia_camara: D, llenado } };
 }
+
+/**
+ * 10. Ajustes de los objetos 3D sobre la cámara estéreo que calcula el motor (parametrosEstereo).
+ * Dos factores de exhibición, con valores neutros que reproducen el comportamiento actual exacto:
+ * - relieve: factor sobre la base (separación ocular). 1 = sin cambio; el tope 1,5 es 1,5× el
+ *   relieve base = 3,6 % de disparidad máxima (0,024 · 1,5).
+ * - ventana: cuánto adelanta la ventana estereoscópica (el plano de convergencia) hacia el objeto,
+ *   para que una parte del objeto sobresalga delante de la ventana. 0 = sin cambio (convergenciaAuto);
+ *   1 = el plano llega hasta zCercano + FRACCION_SOBRESALIR_MAX·(zLejano − zCercano), o sea hasta un
+ *   70 % de la profundidad del objeto sobresaliendo delante de la ventana. Se interpola en 1/C y no
+ *   en C porque d(z) = base·k·(1/C − 1/z) es lineal en 1/C: así el corrimiento de disparidad de cada
+ *   punto es lineal con el deslizador.
+ * El relieve total del objeto es invariante al mover la ventana: disparidad(zLejano) −
+ * disparidad(zCercano) = base·k·(1/zCercano − 1/zLejano), sin término en C (el «1/C» se cancela en
+ * la resta). Con la base fija —base = baseAuto·relieve, que no depende de la ventana—, el relieve
+ * no cambia: la ventana solo corre el conjunto de disparidades hacia adelante, sin estirarlo.
+ */
+export const RELIEVE_MIN = 0;
+export const RELIEVE_MAX = 1.5;
+export const VENTANA_MIN = 0;
+export const VENTANA_MAX = 1;
+/** Fracción de la profundidad del objeto (zLejano − zCercano) que la ventana puede dejar delante. */
+export const FRACCION_SOBRESALIR_MAX = 0.7;
+
+/** Ajustes de un objeto 3D: ventana (adelanto del plano de convergencia) y relieve (factor de base). */
+                
+                
+
+/** Acota los ajustes al rango válido: ventana en [0, 1] y relieve en [0, 1,5]; usa 0 y 1 (los
+ *  neutros) si falta un valor, si no es finito o si no hay objeto. Los valores dentro del rango
+ *  vuelven idénticos. */
+export function limitarAjustesObjeto(a                            )                    {
+  const ventana = a && typeof a.ventana === 'number' && Number.isFinite(a.ventana) ? a.ventana : 0;
+  const relieve = a && typeof a.relieve === 'number' && Number.isFinite(a.relieve) ? a.relieve : 1;
+  return {
+    ventana: Math.max(VENTANA_MIN, Math.min(VENTANA_MAX, ventana)),
+    relieve: Math.max(RELIEVE_MIN, Math.min(RELIEVE_MAX, relieve)),
+  };
+}
+
+/** Factores de exhibición para un objeto 3D: multiplican la base y la convergencia que calcula el
+ *  motor (parametrosEstereo). Con ventana 0 y relieve 1 devuelve exactamente { separacion: 1,
+ *  convergencia: 1 }, es decir el resultado 100 % idéntico al actual. La separación es el relieve
+ *  acotado a [RELIEVE_MIN, RELIEVE_MAX]; con ventana > 0 ubica el plano de convergencia C dentro
+ *  de [convergenciaAuto, zMaxVentana] interpolando linealmente en 1/C, y devuelve el factor
+ *  C / convergenciaAuto para que el motor lo multiplique por su convergencia. */
+export function factoresAjusteEstereo(
+  zCercano        ,
+  zLejano        ,
+  convergenciaAuto        ,
+  ajustes                 
+)                                       {
+  const ajustesSanos = limitarAjustesObjeto(ajustes);
+  const separacion = ajustesSanos.relieve;
+  if (ajustesSanos.ventana <= 0) return { separacion, convergencia: 1 };
+  const zMaxVentana = Math.max(convergenciaAuto, zCercano + FRACCION_SOBRESALIR_MAX * Math.max(0, zLejano - zCercano));
+  const t = ajustesSanos.ventana;
+  const invC = (1 - t) * (1 / convergenciaAuto) + t * (1 / zMaxVentana);
+  const convergenciaVentana = 1 / invC;
+  return { separacion, convergencia: convergenciaVentana / convergenciaAuto };
+}

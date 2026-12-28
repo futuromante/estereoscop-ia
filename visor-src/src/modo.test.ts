@@ -166,6 +166,45 @@ describe('ControladorModo en Node (sin DOM, sin almacenamiento)', () => {
     expect(vistos).toEqual(['mono', 'paralelo']);
   });
 
+  it('restablecerAjustes vuelve separación y convergencia a 1 sin tocar el modo ni el zoom', () => {
+    const c = new ControladorModo({ almacenamiento: null, inicial: 'paralelo' });
+    c.fijar('mono');
+    c.setSeparacion(1.4);
+    c.setConvergencia(0.6);
+    c.setZoom(3);
+    c.restablecerAjustes();
+    expect(c.separacion).toBe(1);
+    expect(c.convergencia).toBe(1);
+    expect(c.modo).toBe('mono'); // el modo queda como estaba
+    expect(c.zoom).toBe(3); // el zoom queda como estaba
+    expect(c.exhibicion).toEqual({ separacion: 1, convergencia: 1, zoom: 3 });
+    // el contraste con reset(), que sí cambia modo y zoom, sigue igual que siempre
+    c.reset();
+    expect(c.modo).toBe('paralelo');
+    expect(c.exhibicion).toEqual({ separacion: 1, convergencia: 1, zoom: 1 });
+  });
+
+  it('restablecerAjustes no notifica suscriptores ni escribe en el almacenamiento', () => {
+    const alm = almacenamientoFalso({ [CLAVE]: 'mono' });
+    const c = new ControladorModo({ almacenamiento: alm });
+    const vistos: string[] = [];
+    c.suscribir((m) => vistos.push(m));
+    c.setSeparacion(2);
+    c.setConvergencia(1.5);
+    c.restablecerAjustes();
+    expect(c.separacion).toBe(1);
+    expect(c.convergencia).toBe(1);
+    expect(vistos).toEqual([]);
+    expect(alm.datos[CLAVE]).toBe('mono'); // la preferencia guardada queda intacta
+  });
+
+  it('restablecerAjustes sobre factores ya neutros no cambia nada (y sin zoom tocado)', () => {
+    const c = new ControladorModo({ almacenamiento: null });
+    c.setZoom(2.5);
+    c.restablecerAjustes();
+    expect(c.exhibicion).toEqual({ separacion: 1, convergencia: 1, zoom: 2.5 });
+  });
+
   it('sincronizarDesdeAlmacenamiento sin almacenamiento es un no-op', () => {
     const c = new ControladorModo({ almacenamiento: null });
     c.sincronizarDesdeAlmacenamiento();
