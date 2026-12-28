@@ -246,7 +246,10 @@ export function montarBuscador(op: OpcionesBuscador): void {
     if (evaluados.length === 0) {
       const vacio = document.createElement('li');
       vacio.className = 'buscador-vacio';
-      vacio.textContent = 'Sin resultados.';
+      // Si todas las fuentes seleccionadas buscan fotos estéreo, el mensaje de vacío es más específico.
+      vacio.textContent = seleccionadas.every((id) => id === 'commons-fotos')
+        ? 'No se encontraron fotos estéreo para esta búsqueda.'
+        : 'Sin resultados.';
       lista.append(vacio);
     } else {
       lista.append(...evaluados.map(({ r, veredicto }) => filaResultado(r, veredicto)));

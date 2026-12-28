@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buscarEnCommons, categoriasDePagina, crearAdaptadorCommons3D, crearAdaptadorCommonsFotos, spdxDeCommons } from './commons';
+import { MAX_PAGINAS_EXTRA_TARJETAS, TOPE_CONSULTAS_BUSQUEDA_FOTOS, buscarEnCommons, categoriasDePagina, crearAdaptadorCommons3D, crearAdaptadorCommonsFotos, spdxDeCommons } from './commons';
 import { CATEGORIA_DENNIS, CATEGORIA_WALLACH } from './filtro-metadatos';
 import { validarResultado } from './resultado';
 
@@ -105,17 +105,25 @@ describe('commons', () => {
 
   // ——— categorías ———
 
-  it('pide categorías en commons-fotos (prop=imageinfo|categories, cllimit=max) y no en commons-3d', async () => {
+  it('pide categorías solo en la búsqueda de tarjetas (con gsroffset 0 y gsrlimit acotado), no en la de anaglifos', async () => {
     const fotos = falso({
       'deepcat:Anaglyphs': { query: { pages: {} } },
       'deepcat:Stereo_cards': { query: { pages: {} } },
     });
     await crearAdaptadorCommonsFotos({ fetch: fotos.f }).buscar('mars');
     expect(fotos.pedidos).toHaveLength(2);
-    for (const p of fotos.pedidos) {
-      expect(decodeURIComponent(p)).toContain('prop=imageinfo|categories');
-      expect(p).toContain('cllimit=max');
-    }
+    const ana = fotos.pedidos.map((p) => decodeURIComponent(p)).find((u) => u.includes('deepcat:Anaglyphs'))!;
+    const tar = fotos.pedidos.map((p) => decodeURIComponent(p)).find((u) => u.includes('deepcat:Stereo_cards'))!;
+    // Anaglyphs sin categorías: no pasa por el filtro de metadatos ni gasta rondas de clcontinue.
+    expect(ana).toMatch(/prop=imageinfo(&|$)/);
+    expect(ana).not.toContain('categories');
+    expect(ana).not.toContain('cllimit');
+    expect(ana).not.toContain('gsroffset');
+    // Tarjetas con categorías, gsroffset inicial 0 y gsrlimit = mitad (12 / 2 = 6).
+    expect(tar).toContain('prop=imageinfo|categories');
+    expect(tar).toContain('cllimit=max');
+    expect(tar).toContain('gsroffset=0');
+    expect(tar).toContain('gsrlimit=6');
     const d3 = falso({ 'filetype:3d': { query: { pages: {} } } });
     await crearAdaptadorCommons3D({ fetch: d3.f }).buscar('skull');
     expect(d3.pedidos).toHaveLength(1);
@@ -162,19 +170,24 @@ describe('commons', () => {
     expect(categoriasDePagina(paginas[2])).toEqual(['Cards']);
   });
 
-  it('las fotos estéreo no duplican resultados cuando la búsqueda pagina categorías', async () => {
+  it('las fotos estéreo no duplican resultados cuando la búsqueda de tarjetas pagina categorías', async () => {
     const ronda1 = {
       continue: { clcontinue: 'A|B', continue: '||' },
-      query: { pages: { 10: paginaCats(10, 'File:A.jpg', 1, ['Category:Anaglyphs']) } },
+      query: { pages: { 10: paginaCats(10, 'File:A.jpg', 1, ['Category:Stereo cards']) } },
     };
     const ronda2 = {
       continue: { gsroffset: 12 },
       query: { pages: {
-        10: paginaCats(10, 'File:A.jpg', 1, ['Category:Anaglyphs', 'Category:Mars']),
-        30: paginaCats(30, 'File:C.jpg', 3, ['Category:Cards']),
+        10: paginaCats(10, 'File:A.jpg', 1, ['Category:Stereo cards', 'Category:Mars']),
+        30: paginaCats(30, 'File:C.jpg', 3, ['Category:Stereo cards']),
       } },
     };
-    const { f } = falso({ 'clcontinue=': ronda2, 'deepcat:Anaglyphs': ronda1 });
+    const { f } = falso({
+      'gsroffset=12': { query: { pages: {} } },
+      'clcontinue=': ronda2,
+      'deepcat:Anaglyphs': { query: { pages: {} } },
+      'deepcat:Stereo_cards': ronda1,
+    });
     const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('mars');
     expect(rs.map((r) => r.id)).toEqual(['File:A.jpg', 'File:C.jpg']);
   });
@@ -265,6 +278,115 @@ describe('commons', () => {
     });
     const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('card');
     expect(rs.map((r) => r.id)).toEqual(['File:Card.jpg']);
+  });
+
+  // ——— presupuesto de consultas y páginas extra en commons-fotos ———
+
+  it('exporta los topes de la búsqueda de fotos', () => {
+    expect(TOPE_CONSULTAS_BUSQUEDA_FOTOS).toBe(10);
+    expect(MAX_PAGINAS_EXTRA_TARJETAS).toBe(2);
+  });
+
+  it('pide páginas extra de tarjetas cuando el filtro descarta los resultados, sin duplicados', async () => {
+    const postales = (base: number) => Object.fromEntries(
+      Array.from({ length: 6 }, (_, i) => [String(base + i), paginaTarjeta(base + i, `File:Postal_${base}_${i}.jpg`, i + 1, ['Postcards'], [1200, 700])]));
+    const ronda1 = { continue: { gsroffset: '6' }, query: { pages: postales(1) } };
+    const extra1 = { continue: { gsroffset: '12' }, query: { pages: postales(10) } };
+    const extra2 = {
+      query: { pages: {
+        101: paginaTarjeta(101, 'File:Buena_A.jpg', 1, ['Stereo cards'], [1200, 700]),
+        102: paginaTarjeta(102, 'File:Buena_B.jpg', 2, ['Stereo cards'], [1200, 700]),
+      } },
+    };
+    const { f, pedidos } = falso({
+      'gsroffset=12': extra2,
+      'gsroffset=6': extra1,
+      'deepcat:Anaglyphs': { query: { pages: {} } },
+      'deepcat:Stereo_cards': ronda1,
+    });
+    const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('views');
+    // Tres consultas de tarjetas: la inicial y dos páginas extra (tope MAX_PAGINAS_EXTRA_TARJETAS).
+    const tarjetasPedidos = pedidos.filter((p) => p.includes('deepcat%3AStereo_cards'));
+    expect(tarjetasPedidos).toHaveLength(3);
+    expect(decodeURIComponent(tarjetasPedidos[1])).toContain('gsroffset=6');
+    expect(decodeURIComponent(tarjetasPedidos[2])).toContain('gsroffset=12');
+    // Solo pasan las dos tarjetas aceptadas de la última página: las postales quedan afuera
+    // (el rescate no las salva) y no hay duplicados entre páginas.
+    expect(rs.map((r) => r.id)).toEqual(['File:Buena_A.jpg', 'File:Buena_B.jpg']);
+    // El rescate de postales acota el total de la búsqueda a TOPE_POSTALES_RESCATE (8),
+    // aunque las dos páginas sumen 12 candidatas; van primero las de las páginas tempranas.
+    const rescate = decodeURIComponent(pedidos.find((p) => p.includes('iiurlwidth=560'))!);
+    const titulosRescate = rescate.split('titles=')[1].split('&')[0].split('|');
+    expect(titulosRescate).toHaveLength(8);
+    expect(titulosRescate).toEqual([
+      'File:Postal_1_0.jpg', 'File:Postal_1_1.jpg', 'File:Postal_1_2.jpg', 'File:Postal_1_3.jpg',
+      'File:Postal_1_4.jpg', 'File:Postal_1_5.jpg', 'File:Postal_10_0.jpg', 'File:Postal_10_1.jpg',
+    ]);
+  });
+
+  it('respeta el tope fijo de consultas API contando clcontinue, rescate y rasterización', async () => {
+    const rondaSiempre = {
+      continue: { clcontinue: 'X', continue: '||', gsroffset: '6' },
+      query: { pages: { 1: paginaFoto('File:Carta_lago.tiff', { url: 'https://upload.wikimedia.org/carta.tiff', mime: 'image/tiff', thumburl: 'https://thumb.wikimedia.org/carta/320px.jpg' }) } },
+    };
+    const { f, pedidos } = falso({
+      'deepcat:Anaglyphs': { query: { pages: {} } },
+      'deepcat:Stereo_cards': rondaSiempre,
+    });
+    const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('lago');
+    // Una búsqueda de anaglifos + todas las rondas de tarjetas que el presupuesto permita: 10 en total.
+    expect(pedidos).toHaveLength(TOPE_CONSULTAS_BUSQUEDA_FOTOS);
+    // Con el presupuesto agotado no quedan consultas de rescate (560) ni de rasterización (2048).
+    expect(pedidos.some((p) => p.includes('iiurlwidth=560'))).toBe(false);
+    expect(pedidos.some((p) => p.includes('iiurlwidth=2048'))).toBe(false);
+    // La tarjeta (siempre la misma página) aparece una sola vez.
+    expect(rs.map((r) => r.id)).toEqual(['File:Carta_lago.tiff']);
+  });
+
+  it('si una página extra falla (red o HTTP), conserva los resultados ya obtenidos y no falla la búsqueda', async () => {
+    const ronda1 = {
+      continue: { gsroffset: '6' },
+      query: { pages: { 1: paginaTarjeta(1, 'File:Buena.jpg', 1, ['Stereo cards'], [1200, 700]) } },
+    };
+    const fallas: unknown[] = [new Error('red cortada'), new Response('boom', { status: 500 })];
+    for (const falla of fallas) {
+      const { f, pedidos } = falso({
+        'deepcat:Anaglyphs': { query: { pages: {} } },
+        'gsroffset=6': falla,
+        'deepcat:Stereo_cards': ronda1,
+      });
+      const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('views');
+      expect(rs.map((r) => r.id)).toEqual(['File:Buena.jpg']);
+      // La página extra se intentó y falló: la búsqueda termina bien igual.
+      expect(pedidos.some((p) => p.includes('gsroffset=6'))).toBe(true);
+    }
+  });
+
+  it('propaga el AbortError de una página extra', async () => {
+    const control = new AbortController();
+    const ronda1 = {
+      continue: { gsroffset: '6' },
+      query: { pages: { 1: paginaTarjeta(1, 'File:Buena.jpg', 1, ['Stereo cards'], [1200, 700]) } },
+    };
+    const pedidos: string[] = [];
+    const f = (async (url: string) => {
+      pedidos.push(String(url));
+      if (String(url).includes('gsroffset=6')) { control.abort(); throw new DOMException('aborted', 'AbortError'); }
+      if (String(url).includes('deepcat:Anaglyphs')) return new Response(JSON.stringify({ query: { pages: {} } }), { status: 200 });
+      return new Response(JSON.stringify(ronda1), { status: 200 });
+    }) as unknown as typeof fetch;
+    await expect(crearAdaptadorCommonsFotos({ fetch: f }).buscar('views', { senal: control.signal })).rejects.toThrow();
+  });
+
+  it('acota la salida de commons-fotos al límite pedido', async () => {
+    const paginas: Record<string, unknown> = {};
+    for (let i = 1; i <= 20; i++) paginas[i] = pagina(`File:Anaglifo_${i}.jpg`, i, 'pd', `https://upload.wikimedia.org/${i}.jpg`);
+    const { f } = falso({
+      'deepcat:Anaglyphs': { query: { pages: paginas } },
+      'deepcat:Stereo_cards': { query: { pages: {} } },
+    });
+    const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('mars');
+    expect(rs).toHaveLength(12); // límite por omisión
   });
 
   // Caso real verificado en vivo: TIFF de la NYPL en Commons, no decodificable por el navegador.
@@ -413,7 +535,7 @@ describe('commons', () => {
       'deepcat:Stereo_cards': { query: { pages: {} } },
       'iiurlwidth=2048': { query: { pages: raster } },
     });
-    const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('lago');
+    const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('lago', { limite: 30 });
     const alta = pedidos.filter((p) => p.includes('iiurlwidth=2048'));
     expect(alta.length).toBeGreaterThan(1); // ningún GET de alta resolución gigante
     for (const p of alta) expect(p.length).toBeLessThanOrEqual(2000);
@@ -580,7 +702,9 @@ describe('commons', () => {
       if (String(url).includes('list=search')) return new Response('boom', { status: 503 });
       return new Response(JSON.stringify({ query: { pages: { 42: paginaCats(42, titulo, 1, ['Category:Mars']) } } }), { status: 200 });
     }) as unknown as typeof fetch;
-    expect((await crearAdaptadorCommonsFotos({ fetch: fErr }).resolver(titulo)).foto?.forma).toBe('tarjeta');
+    const rErr = await crearAdaptadorCommonsFotos({ fetch: fErr, esperaReintentoMs: 0 }).resolver(titulo);
+    expect(rErr.foto?.forma).toBe('tarjeta');
+    expect(rErr.foto?.verificacion_pendiente).toBe(true);
 
     const ac = new AbortController();
     const fAbort = (async (url: string) => {
@@ -588,5 +712,88 @@ describe('commons', () => {
       return new Response(JSON.stringify({ query: { pages: { 42: paginaCats(42, titulo, 1, ['Category:Mars']) } } }), { status: 200 });
     }) as unknown as typeof fetch;
     await expect(crearAdaptadorCommonsFotos({ fetch: fAbort }).resolver(titulo, { senal: ac.signal })).rejects.toThrow();
+  });
+
+  // ——— fallback ante falla de deepcat (reintento único y verificacion_pendiente) ———
+
+  const TITULO_AMBIGUO = 'File:Ambiguous_stereo.jpg';
+  const paginaAmbigua = () => ({ query: { pages: { 42: paginaCats(42, TITULO_AMBIGUO, 1, ['Category:Mars']) } } });
+
+  it('reintenta exactamente una vez tras una falla temporal y se queda con el reintento', async () => {
+    let intentos = 0;
+    const f = (async (url: string) => {
+      if (String(url).includes('list=search')) {
+        intentos++;
+        if (intentos === 1) return new Response('boom', { status: 500 });
+        return new Response(JSON.stringify({ query: { search: [] } }), { status: 200 });
+      }
+      return new Response(JSON.stringify(paginaAmbigua()), { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = await crearAdaptadorCommonsFotos({ fetch: f, esperaReintentoMs: 0 }).resolver(TITULO_AMBIGUO);
+    expect(intentos).toBe(2);
+    expect(r.foto?.forma).toBe('tarjeta');
+    expect(r.foto?.verificacion_pendiente).toBeUndefined();
+  });
+
+  it('detecta HTTP 200 con campo error y respuesta malformada; si ambos intentos fallan marca verificacion_pendiente', async () => {
+    let intentos = 0;
+    const f = (async (url: string) => {
+      if (String(url).includes('list=search')) {
+        intentos++;
+        return intentos === 1
+          ? new Response(JSON.stringify({ error: { code: 'internal_api_error', info: 'boom' } }), { status: 200 })
+          : new Response('{ no soy json', { status: 200 });
+      }
+      return new Response(JSON.stringify(paginaAmbigua()), { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = await crearAdaptadorCommonsFotos({ fetch: f, esperaReintentoMs: 0 }).resolver(TITULO_AMBIGUO);
+    expect(intentos).toBe(2);
+    expect(r.foto?.forma).toBe('tarjeta');
+    expect(r.foto?.verificacion_pendiente).toBe(true);
+    // El resultado con la marca sigue siendo válido según el contrato.
+    expect(validarResultado({ sha256: null, ...r })).toEqual([]);
+  });
+
+  it('una lista vacía válida es «no» y no reintenta', async () => {
+    let intentos = 0;
+    const f = (async (url: string) => {
+      if (String(url).includes('list=search')) {
+        intentos++;
+        return new Response(JSON.stringify({ query: { search: [] } }), { status: 200 });
+      }
+      return new Response(JSON.stringify(paginaAmbigua()), { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = await crearAdaptadorCommonsFotos({ fetch: f, esperaReintentoMs: 0 }).resolver(TITULO_AMBIGUO);
+    expect(intentos).toBe(1);
+    expect(r.foto?.forma).toBe('tarjeta');
+    expect(r.foto?.verificacion_pendiente).toBeUndefined();
+  });
+
+  it('propaga el AbortError durante la espera del reintento', async () => {
+    const control = new AbortController();
+    const f = (async (url: string) => {
+      if (String(url).includes('list=search')) throw new Error('No se pudo consultar la fuente: falló la conexión.');
+      return new Response(JSON.stringify(paginaAmbigua()), { status: 200 });
+    }) as unknown as typeof fetch;
+    // La primera consulta falla; el aborto corta la espera previa al reintento.
+    setTimeout(() => control.abort(), 5);
+    await expect(crearAdaptadorCommonsFotos({ fetch: f }).resolver(TITULO_AMBIGUO, { senal: control.signal })).rejects.toThrow();
+  });
+
+  it('validarResultado acepta verificacion_pendiente booleana y rechaza otros tipos', () => {
+    const base = {
+      esquema: 'estereoscop-ia/resultado@1', nivel: 'resuelto', fuente: 'commons-fotos', id: 'File:X.jpg',
+      titulo: 'X', autor: null,
+      licencia: { spdx: null, texto_original: 'Public domain', url: null, verificada: true, origen: 'extmetadata de Wikimedia Commons' },
+      url_origen: 'https://commons.wikimedia.org/wiki/File:X.jpg', url_archivo: 'https://upload.wikimedia.org/x.jpg',
+      formato: null, tamano_bytes: 10, orientacion: null, miniatura: null, sha256: null,
+      pedagogico: { descripcion: null, fecha: null, institucion: null },
+      consultado: '2026-12-27T00:00:00Z',
+      tipo: 'foto_estereo', foto: { forma: 'tarjeta', verificacion_pendiente: true },
+    };
+    expect(validarResultado(base)).toEqual([]);
+    expect(validarResultado({ ...base, foto: { forma: 'tarjeta', verificacion_pendiente: false } })).toEqual([]);
+    expect(validarResultado({ ...base, foto: { forma: 'tarjeta', verificacion_pendiente: 'si' } }))
+      .toEqual(['foto.verificacion_pendiente: debe ser boolean']);
   });
 });

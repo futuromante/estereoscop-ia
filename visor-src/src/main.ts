@@ -564,8 +564,9 @@ function limpiarRechazo(): void {
   ocultarRescate();
 }
 
-/** Muestra una barra discreta para rescatar por recorte manual una foto rechazada por el corte automático. */
-function mostrarRescate(mensaje: string): void {
+/** Muestra una barra discreta para rescatar por recorte manual una foto rechazada por el corte automático.
+ *  Con `reintentar` agrega además un botón primario para volver a verificar el recurso en su fuente. */
+function mostrarRescate(mensaje: string, opciones?: { reintentar?: () => Promise<void> }): void {
   ocultarRescate();
   const barra = document.createElement('div');
   barra.id = 'rescate-recorte';
@@ -576,11 +577,20 @@ function mostrarRescate(mensaje: string): void {
   const acciones = document.createElement('div');
   acciones.className = 'rescate-acciones';
   const bManual = document.createElement('button');
-  bManual.type = 'button'; bManual.className = 'rescate-btn primario'; bManual.textContent = 'Recorte manual';
+  bManual.type = 'button'; bManual.className = opciones?.reintentar ? 'rescate-btn' : 'rescate-btn primario'; bManual.textContent = 'Recorte manual';
   const bCerrar = document.createElement('button');
   bCerrar.type = 'button'; bCerrar.className = 'rescate-btn'; bCerrar.textContent = 'Cerrar';
   bManual.addEventListener('click', () => abrirRecorteRescate());
   bCerrar.addEventListener('click', () => limpiarRechazo());
+  if (opciones?.reintentar) {
+    const bReintentar = document.createElement('button');
+    bReintentar.type = 'button'; bReintentar.className = 'rescate-btn primario'; bReintentar.textContent = 'Reintentar';
+    bReintentar.addEventListener('click', () => {
+      bReintentar.disabled = true;
+      void opciones.reintentar!().finally(() => { bReintentar.disabled = false; });
+    });
+    acciones.append(bReintentar);
+  }
   acciones.append(bManual, bCerrar);
   barra.append(texto, acciones);
   document.body.append(barra);
@@ -735,6 +745,13 @@ async function abrirFoto(r: ResultadoNormalizado, veredicto: Veredicto, t0: numb
       mostrarRescate(mensaje);
       throw new Error(mensaje);
     };
+    /** Fallback ante verificación deepcat fallida: aviso con botón de reintento, sin rechazo normal. */
+    const pedirReverificacion = (): never => {
+      const mensaje = 'No se pudo verificar si la imagen es un anaglifo en Commons. Podés reintentar la verificación.';
+      fotoRechazada = { r, veredicto, base, W, H, bytes: blob.size, corteAuto: null, mensaje };
+      mostrarRescate(mensaje, { reintentar: () => reintentarVerificacion(r) });
+      throw new Error(mensaje);
+    };
     /** Decide la forma de la foto (anaglifo o tarjeta) y arma las dos vistas, o rechaza. */
     const decidir = (): { izq: HTMLCanvasElement; der: HTMLCanvasElement; forma: FormaFoto; corteAuto: ParRecorte | null; confianza: number | null } => {
       // La fuente ya sabe la forma: anaglifo directo; tarjeta pasa por la validación local antes de cortar.
@@ -748,7 +765,13 @@ async function abrirFoto(r: ResultadoNormalizado, veredicto: Veredicto, t0: numb
       }
       const val = validarParLocal(gris(), W, H);
       if (pista === 'tarjeta') {
-        if (!val.aceptar) return rechazar(val.inliers);
+        // Si la verificación deepcat falló en la fuente, la tarjeta confirmada se abre igual;
+        // la rechazada no se trata como anaglifo ni se muestra el rechazo normal: se ofrece
+        // reintentar la verificación (además del rescate por recorte manual).
+        if (!val.aceptar) {
+          if (r.foto?.verificacion_pendiente === true) return pedirReverificacion();
+          return rechazar(val.inliers);
+        }
         return { ...parTarjeta(), forma: 'tarjeta' };
       }
       // Sin pista: primero la validación local (tarjeta); si no, colores de anaglifo; si no, rechazo.
@@ -789,6 +812,20 @@ async function abrirFoto(r: ResultadoNormalizado, veredicto: Veredicto, t0: numb
   } catch (e) {
     if (sec === secuencia) { cargando = false; avisar(String((e as Error).message ?? e), 7000); }
     throw e;
+  }
+}
+
+/** Reintenta la verificación deepcat de una foto marcada con verificacion_pendiente: vuelve a
+ *  resolver el mismo recurso con su adaptador y lo abre; avisa si vuelve a fallar. */
+async function reintentarVerificacion(r: ResultadoNormalizado): Promise<void> {
+  ocultarRescate();
+  try {
+    const adaptador = adaptadoresFuentes.find((a) => a.id === r.fuente);
+    if (!adaptador) throw new Error(`Fuente desconocida: ${r.fuente}`);
+    const resuelto = await adaptador.resolver(r.id);
+    await abrirExterno(resuelto);
+  } catch (e) {
+    avisar(`No se pudo reintentar la verificación: ${String((e as Error).message ?? e)}`, 7000);
   }
 }
 
