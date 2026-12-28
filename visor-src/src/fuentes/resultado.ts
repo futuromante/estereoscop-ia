@@ -33,9 +33,8 @@ export interface ResultadoNormalizado {
   ficcion_comercial?: boolean;
   /** 'modelo' (por omisión) o 'foto_estereo' (par fotográfico real, no un modelo 3D). */
   tipo?: 'modelo' | 'foto_estereo';
-  /** Solo fotos: cómo viene el par en el archivo. verificacion_pendiente: la comprobación
-   *  de deepcat falló en la fuente, así que la forma 'tarjeta' aún debe confirmarse. */
-  foto?: { forma: 'anaglifo_rojo_cian' | 'tarjeta' | 'par_separado'; url_derecha?: string | null; verificacion_pendiente?: boolean };
+  /** Solo fotos: cómo viene el par en el archivo. */
+  foto?: { forma: 'anaglifo_rojo_cian' | 'tarjeta' | 'par_separado'; url_derecha?: string | null };
   /** Clips de animación del modelo (null: todavía no se abrió; 0: no trae). */
   animaciones?: number | null;
   /** Enlace directo al resultado dentro del visor. */
@@ -128,13 +127,7 @@ export function validarResultado(x: unknown): string[] {
     }
   }
   if (r.tipo !== undefined && r.tipo !== 'modelo' && r.tipo !== 'foto_estereo') agregar(errores, 'tipo', "debe ser 'modelo' o 'foto_estereo'");
-  if (r.foto !== undefined) {
-    if (!esObjeto(r.foto) || !['anaglifo_rojo_cian', 'tarjeta', 'par_separado'].includes(String(r.foto.forma))) {
-      agregar(errores, 'foto', 'forma desconocida');
-    } else if (r.foto.verificacion_pendiente !== undefined && typeof r.foto.verificacion_pendiente !== 'boolean') {
-      agregar(errores, 'foto.verificacion_pendiente', 'debe ser boolean');
-    }
-  }
+  if (r.foto !== undefined && (!esObjeto(r.foto) || !['anaglifo_rojo_cian', 'tarjeta', 'par_separado'].includes(String(r.foto.forma)))) agregar(errores, 'foto', 'forma desconocida');
   if (r.animaciones !== undefined && !esNumeroONulo(r.animaciones)) agregar(errores, 'animaciones', 'debe ser un número o null');
   if (r.enlace !== undefined && typeof r.enlace !== 'string') agregar(errores, 'enlace', 'debe ser una cadena');
   if (r.ficcion_comercial !== undefined && typeof r.ficcion_comercial !== 'boolean') {

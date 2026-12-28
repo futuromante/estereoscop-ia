@@ -1,5 +1,8 @@
+import Ajv2020 from 'ajv/dist/2020.js';
+import addFormats from 'ajv-formats';
 import { describe, expect, it } from 'vitest';
-import { MAX_PAGINAS_EXTRA_TARJETAS, RESERVA_POST_PAGINAS_EXTRA, TOPE_CONSULTAS_BUSQUEDA_FOTOS, buscarEnCommons, categoriasDePagina, crearAdaptadorCommons3D, crearAdaptadorCommonsFotos, spdxDeCommons } from './commons';
+import esquema from './resultado.schema.json';
+import { MAX_PAGINAS_EXTRA_TARJETAS, RESERVA_POST_PAGINAS_EXTRA, TOPE_CONSULTAS_BUSQUEDA_FOTOS, buscarEnCommons, categoriasDePagina, crearAdaptadorCommons3D, crearAdaptadorCommonsFotos, spdxDeCommons, tieneVerificacionAnaglifoPendiente, verificacionAnaglifoPendiente } from './commons';
 import { CATEGORIA_DENNIS, CATEGORIA_WALLACH } from './filtro-metadatos';
 import { validarResultado } from './resultado';
 
@@ -335,11 +338,13 @@ describe('commons', () => {
       'deepcat:Stereo_cards': rondaSiempre,
     });
     const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('lago');
-    // Una búsqueda de anaglifos + todas las rondas de tarjetas que el presupuesto permita: 10 en total.
-    expect(pedidos).toHaveLength(TOPE_CONSULTAS_BUSQUEDA_FOTOS);
-    // Con el presupuesto agotado no quedan consultas de rescate (560) ni de rasterización (2048).
+    // Las rondas de clcontinue de la primera página frenan en la reserva (8 consultas),
+    // dejando cupo para la rasterización (2048) del TIFF dentro del tope fijo de 10.
+    expect(pedidos.length).toBeLessThanOrEqual(TOPE_CONSULTAS_BUSQUEDA_FOTOS);
+    expect(pedidos.filter((p) => p.includes('deepcat%3AStereo_cards')).length)
+      .toBeLessThanOrEqual(TOPE_CONSULTAS_BUSQUEDA_FOTOS - RESERVA_POST_PAGINAS_EXTRA - 1);
     expect(pedidos.some((p) => p.includes('iiurlwidth=560'))).toBe(false);
-    expect(pedidos.some((p) => p.includes('iiurlwidth=2048'))).toBe(false);
+    expect(pedidos.some((p) => p.includes('iiurlwidth=2048'))).toBe(true);
     // La tarjeta (siempre la misma página) aparece una sola vez.
     expect(rs.map((r) => r.id)).toEqual(['File:Carta_lago.tiff']);
   });
@@ -840,7 +845,8 @@ describe('commons', () => {
     }) as unknown as typeof fetch;
     const rErr = await crearAdaptadorCommonsFotos({ fetch: fErr, esperaReintentoMs: 0 }).resolver(titulo);
     expect(rErr.foto?.forma).toBe('tarjeta');
-    expect(rErr.foto?.verificacion_pendiente).toBe(true);
+    expect(tieneVerificacionAnaglifoPendiente(rErr)).toBe(true);
+    expect(Object.keys(rErr.foto ?? {})).toEqual(['forma']);
 
     const ac = new AbortController();
     const fAbort = (async (url: string) => {
@@ -868,7 +874,7 @@ describe('commons', () => {
     const r = await crearAdaptadorCommonsFotos({ fetch: f, esperaReintentoMs: 0 }).resolver(TITULO_AMBIGUO);
     expect(intentos).toBe(2);
     expect(r.foto?.forma).toBe('tarjeta');
-    expect(r.foto?.verificacion_pendiente).toBeUndefined();
+    expect(tieneVerificacionAnaglifoPendiente(r)).toBe(false);
   });
 
   it('detecta HTTP 200 con campo error y respuesta malformada; si ambos intentos fallan marca verificacion_pendiente', async () => {
@@ -885,7 +891,8 @@ describe('commons', () => {
     const r = await crearAdaptadorCommonsFotos({ fetch: f, esperaReintentoMs: 0 }).resolver(TITULO_AMBIGUO);
     expect(intentos).toBe(2);
     expect(r.foto?.forma).toBe('tarjeta');
-    expect(r.foto?.verificacion_pendiente).toBe(true);
+    expect(tieneVerificacionAnaglifoPendiente(r)).toBe(true);
+    expect(Object.keys(r.foto ?? {})).toEqual(['forma']);
     // El resultado con la marca sigue siendo válido según el contrato.
     expect(validarResultado({ sha256: null, ...r })).toEqual([]);
   });
@@ -902,7 +909,7 @@ describe('commons', () => {
     const r = await crearAdaptadorCommonsFotos({ fetch: f, esperaReintentoMs: 0 }).resolver(TITULO_AMBIGUO);
     expect(intentos).toBe(1);
     expect(r.foto?.forma).toBe('tarjeta');
-    expect(r.foto?.verificacion_pendiente).toBeUndefined();
+    expect(tieneVerificacionAnaglifoPendiente(r)).toBe(false);
   });
 
   it('propaga el AbortError durante la espera del reintento', async () => {
@@ -916,20 +923,86 @@ describe('commons', () => {
     await expect(crearAdaptadorCommonsFotos({ fetch: f }).resolver(TITULO_AMBIGUO, { senal: control.signal })).rejects.toThrow();
   });
 
-  it('validarResultado acepta verificacion_pendiente booleana y rechaza otros tipos', () => {
-    const base = {
-      esquema: 'estereoscop-ia/resultado@1', nivel: 'resuelto', fuente: 'commons-fotos', id: 'File:X.jpg',
-      titulo: 'X', autor: null,
-      licencia: { spdx: null, texto_original: 'Public domain', url: null, verificada: true, origen: 'extmetadata de Wikimedia Commons' },
-      url_origen: 'https://commons.wikimedia.org/wiki/File:X.jpg', url_archivo: 'https://upload.wikimedia.org/x.jpg',
-      formato: null, tamano_bytes: 10, orientacion: null, miniatura: null, sha256: null,
-      pedagogico: { descripcion: null, fecha: null, institucion: null },
-      consultado: '2026-12-27T00:00:00Z',
-      tipo: 'foto_estereo', foto: { forma: 'tarjeta', verificacion_pendiente: true },
-    };
-    expect(validarResultado(base)).toEqual([]);
-    expect(validarResultado({ ...base, foto: { forma: 'tarjeta', verificacion_pendiente: false } })).toEqual([]);
-    expect(validarResultado({ ...base, foto: { forma: 'tarjeta', verificacion_pendiente: 'si' } }))
-      .toEqual(['foto.verificacion_pendiente: debe ser boolean']);
+  it('un resultado resuelto con falla de deepcat cumple resultado.schema.json (Ajv 2020) y lleva la marca fuera del objeto', async () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validar = ajv.compile(esquema);
+
+    const f = (async (url: string) => {
+      if (String(url).includes('list=search')) {
+        return new Response(JSON.stringify({ error: { code: 'maxlag', info: 'falla simulada' } }), { status: 503 });
+      }
+      return new Response(JSON.stringify(paginaAmbigua()), { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const r = await crearAdaptadorCommonsFotos({ fetch: f, esperaReintentoMs: 0, ahora: () => new Date('2026-12-27T12:00:00.000Z') }).resolver(TITULO_AMBIGUO);
+    expect(validar(r), JSON.stringify(validar.errors)).toBe(true);
+    expect(validarResultado({ sha256: null, ...r })).toEqual([]);
+    expect(Object.keys(r.foto ?? {})).toEqual(['forma']);
+    expect(verificacionAnaglifoPendiente.has(r)).toBe(true);
+    expect(tieneVerificacionAnaglifoPendiente(r)).toBe(true);
+    // La marca está fuera del objeto serializable: una copia clonada no la tiene.
+    expect(tieneVerificacionAnaglifoPendiente({ ...r })).toBe(false);
+  });
+
+  it('la primera página de tarjetas respeta RESERVA_POST_PAGINAS_EXTRA en sus rondas de clcontinue para no dejar sin consulta a la rasterización TIFF', async () => {
+    let totalApi = 0;
+    let rondasPrimeraPagina = 0;
+    let consultasRaster = 0;
+
+    const f = (async (url: string) => {
+      totalApi++;
+      const u = new URL(String(url));
+      const gsr = u.searchParams.get('gsrsearch') ?? '';
+      if (gsr.includes('deepcat:Anaglyphs')) {
+        return new Response(JSON.stringify({ query: { pages: {} } }), { status: 200 });
+      }
+      if (gsr.includes('deepcat:Stereo_cards')) {
+        rondasPrimeraPagina++;
+        // Simula 15 rondas infinitas de clcontinue en la página inicial con un TIFF estéreo válido.
+        const tiff = {
+          pageid: 901,
+          index: 1,
+          title: 'File:Estereo_TIFF_ronda.tiff',
+          categories: [{ title: `Category:${CATEGORIA_DENNIS}` }, { title: `Category:Cat_${rondasPrimeraPagina}` }],
+          imageinfo: [{
+            url: 'https://upload.wikimedia.org/estereo.tiff',
+            size: 50000,
+            width: 1920,
+            height: 1100,
+            mime: 'image/tiff',
+            extmetadata: { LicenseShortName: { value: 'Public domain' } },
+          }],
+        };
+        return new Response(JSON.stringify({
+          continue: { clcontinue: `901|Cat_${rondasPrimeraPagina + 1}`, continue: '||' },
+          query: { pages: { '901': tiff } },
+        }), { status: 200 });
+      }
+      if (u.searchParams.get('iiurlwidth') === '2048') {
+        consultasRaster++;
+        return new Response(JSON.stringify({
+          query: {
+            pages: {
+              '901': {
+                pageid: 901,
+                title: 'File:Estereo_TIFF_ronda.tiff',
+                imageinfo: [{ thumburl: 'https://upload.wikimedia.org/estereo-2048.jpg', width: 1920, height: 1100, mime: 'image/tiff' }],
+              },
+            },
+          },
+        }), { status: 200 });
+      }
+      throw new Error('URL inesperada: ' + url);
+    }) as unknown as typeof fetch;
+
+    const rs = await crearAdaptadorCommonsFotos({ fetch: f }).buscar('tiff', { limite: 12 });
+    expect(totalApi).toBeLessThanOrEqual(TOPE_CONSULTAS_BUSQUEDA_FOTOS);
+    // 1 anaglifos + rondasPrimeraPagina <= 10 - 2 = 8 -> a lo sumo 7 rondas en la página 1.
+    expect(rondasPrimeraPagina).toBeLessThanOrEqual(TOPE_CONSULTAS_BUSQUEDA_FOTOS - RESERVA_POST_PAGINAS_EXTRA - 1);
+    // La reserva quedó intacta y permitió rasterizar el TIFF.
+    expect(consultasRaster).toBe(1);
+    expect(rs).toHaveLength(1);
+    expect(rs[0].url_archivo).toBe('https://upload.wikimedia.org/estereo-2048.jpg');
   });
 });

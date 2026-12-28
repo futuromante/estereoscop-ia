@@ -39,6 +39,17 @@ export const TOPE_CONSULTAS_BUSQUEDA_FOTOS = 10;
  * reserva: su límite efectivo es presupuesto.maximo - RESERVA_POST_PAGINAS_EXTRA.
  */
 export const RESERVA_POST_PAGINAS_EXTRA = 2;
+
+/**
+ * Marca en memoria (fuera del JSON serializable de ResultadoNormalizado, para respetar
+ * additionalProperties: false en resultado.schema.json) los resultados resueltos cuya
+ * verificación de deepcat:Anaglyphs falló tras el reintento.
+ */
+export const verificacionAnaglifoPendiente = new WeakSet<ResultadoNormalizado>();
+
+export function tieneVerificacionAnaglifoPendiente(r: ResultadoNormalizado): boolean {
+  return verificacionAnaglifoPendiente.has(r);
+}
 /** Máximo de páginas extra de tarjetas que se piden cuando el filtro descarta muchos resultados. */
 export const MAX_PAGINAS_EXTRA_TARJETAS = 2;
 // Lote de alta resolución: a lo sumo 50 títulos por GET y, además, una URL codificada
@@ -532,7 +543,7 @@ function adaptador(id: string, nombre: string, op: OpcionesCommons, buscar: (con
       }
       const r = pagina ? resultadoDe(pagina, op.ahora ?? (() => new Date()), esFoto ? 'foto_estereo' : 'modelo', forma) : null;
       if (!r) throw new Error(`No se encontró «${idRes}» en Wikimedia Commons.`);
-      if (verificacionPendiente && r.foto) r.foto.verificacion_pendiente = true;
+      if (verificacionPendiente) verificacionAnaglifoPendiente.add(r);
       if (id === 'commons-fotos') await rasterizarFotos(op.fetch, [[r, pagina]], o.senal);
       return r;
     },
@@ -642,6 +653,7 @@ export function crearAdaptadorCommonsFotos(op: OpcionesCommons): Adaptador {
     // Presupuesto fijo de consultas API para TODA la búsqueda: búsquedas iniciales, rondas de
     // clcontinue, páginas extra por gsroffset, miniaturas del rescate de postales y rasterización.
     const presupuesto: PresupuestoConsultas = { usadas: 0, maximo: TOPE_CONSULTAS_BUSQUEDA_FOTOS };
+    const maximoExtras = Math.max(0, presupuesto.maximo - RESERVA_POST_PAGINAS_EXTRA);
     const claveDe = (p: Obj): string | null =>
       typeof p?.pageid === 'number' ? `id:${p.pageid}` : typeof p?.title === 'string' ? `t:${p.title}` : null;
     const [resAnaglifos, resTarjetas] = await Promise.all([
@@ -649,8 +661,9 @@ export function crearAdaptadorCommonsFotos(op: OpcionesCommons): Adaptador {
       // ni gasta rondas de clcontinue innecesarias.
       buscarPaginasCommons(op.fetch, 'filetype:bitmap deepcat:Anaglyphs', consulta, mitad, senal, { presupuesto }),
       // Stereo_cards arrastra ruido: con categorías (clcontinue) y desde gsroffset 0 para que
-      // las páginas extra retomen con el desplazamiento que la API devuelva.
-      buscarPaginasCommons(op.fetch, 'filetype:bitmap deepcat:Stereo_cards', consulta, mitad, senal, { incluirCategorias: true, presupuesto, gsroffset: 0 }),
+      // las páginas extra retomen con el desplazamiento que la API devuelva; respeta la reserva
+      // para que sus rondas de clcontinue no dejen sin consulta al rescate ni a la rasterización.
+      buscarPaginasCommons(op.fetch, 'filetype:bitmap deepcat:Stereo_cards', consulta, mitad, senal, { incluirCategorias: true, presupuesto, tope: maximoExtras, gsroffset: 0 }),
     ]);
     const anaglifos = resAnaglifos.paginas;
     // Compuerta por metadatos solo para las tarjetas: deepcat:Stereo_cards arrastra dorsos,
@@ -693,7 +706,6 @@ export function crearAdaptadorCommonsFotos(op: OpcionesCommons): Adaptador {
     // reserva RESERVA_POST_PAGINAS_EXTRA: su límite efectivo es `maximoExtras` y sus rondas de
     // clcontinue tampoco la superan. Una falla de red o HTTP en una página extra conserva lo ya
     // obtenido y corta el bucle sin fallar la búsqueda; un AbortError se propaga.
-    const maximoExtras = Math.max(0, presupuesto.maximo - RESERVA_POST_PAGINAS_EXTRA);
     const metaTarjetas = mitad;
     let siguienteOffset = resTarjetas.siguienteOffset;
     for (let extra = 0; extra < MAX_PAGINAS_EXTRA_TARJETAS

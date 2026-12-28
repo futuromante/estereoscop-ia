@@ -21,6 +21,7 @@ import { buscarEnWikidata } from './fuentes/wikidata';
 import { crearFederacion, enlaceDirecto, idCanonico, leerEnlace } from './fuentes/federacion';
 import { aGris, cortarTarjeta, pareceAnaglifo, separarAnaglifo, type Rect } from './fuentes/par-estereo';
 import { validarParLocal } from './fuentes/validacion-local';
+import { tieneVerificacionAnaglifoPendiente } from './fuentes/commons';
 import { normalizarPar, recorteInicial, paresIguales, type ParRecorte } from './recorte-manual';
 import { abrirModalRecorte } from './recorte-ui';
 import { montarBuscador } from './fuentes/buscador';
@@ -769,7 +770,7 @@ async function abrirFoto(r: ResultadoNormalizado, veredicto: Veredicto, t0: numb
         // la rechazada no se trata como anaglifo ni se muestra el rechazo normal: se ofrece
         // reintentar la verificación (además del rescate por recorte manual).
         if (!val.aceptar) {
-          if (r.foto?.verificacion_pendiente === true) return pedirReverificacion();
+          if (tieneVerificacionAnaglifoPendiente(r)) return pedirReverificacion();
           return rechazar(val.inliers);
         }
         return { ...parTarjeta(), forma: 'tarjeta' };
