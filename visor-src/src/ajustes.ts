@@ -7,7 +7,7 @@
 // se corre la mitad, hacia afuera, así la diferencia relativa entre ojo derecho e izquierdo es
 // exactamente el corrimiento pedido y el mono queda sin moverse.
 
-import type { AjustesObjeto3D } from './camara';
+import { limitarAjustesObjeto, type AjustesObjeto3D } from './camara';
 
 /** Corrimiento horizontal máximo de las fotos estéreo: fracción del ancho (±8 %). */
 export const TOPE_CORRIMIENTO_H = 0.08;
@@ -61,6 +61,24 @@ export interface Rectangulo {
   y: number;
   ancho: number;
   alto: number;
+}
+
+/** Subobjeto `ajustes` del campo nuevo de la exportación estereoscop-ia/vista@1: los ajustes de la
+ *  fase C que la vista tiene aplicados, en el mismo snake_case que el resto del JSON. Para objetos
+ *  3D la ventana y el relieve; para fotos el corrimiento del par. Usa los valores acotados por sus
+ *  limitadores: son exactamente los que el visor aplica en pantalla, impresión y exportación. */
+export type AjustesVista =
+  | { tipo: 'objeto'; ventana: number; relieve: number }
+  | { tipo: 'foto'; corrimiento_h: number; corrimiento_v: number };
+
+/** Campos `ajustes` de la vista exportada, según el tipo de pieza. Puro y testeable en Node. */
+export function camposAjustesVista(esFoto: boolean, ajustesObjeto: AjustesObjeto3D, ajustesFoto: AjustesFoto): AjustesVista {
+  if (esFoto) {
+    const f = limitarAjustesFoto(ajustesFoto);
+    return { tipo: 'foto', corrimiento_h: f.corrimientoH, corrimiento_v: f.corrimientoV };
+  }
+  const o = limitarAjustesObjeto(ajustesObjeto);
+  return { tipo: 'objeto', ventana: o.ventana, relieve: o.relieve };
 }
 
 /** Región de una imagen de ancho×alto que sigue visible dentro del lienzo cuando la imagen se

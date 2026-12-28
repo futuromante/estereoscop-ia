@@ -6,12 +6,12 @@ import { Visor3D, type Ojos } from './escena';
 import { ajustarOjosCatalogo } from './ojos-catalogo';
 import { ControladorModo, esVisor } from './modo';
 import { parametrosEstereo, rangoProfundidad, rangoVisible, fovVerticalGrados, tanHAjustado, fovVerticalDesdeTanH, distanciaVistaInicial, distanciaMinimaLibre, distanciaSuperficie, factoresAjusteEstereo, limitarAjustesObjeto, type AjustesObjeto3D } from './camara';
-import { AJUSTES_FOTO_INICIAL, AJUSTES_OBJETO_INICIAL, desplazamientoOjoFoto, limitarAjustesFoto, type AjustesFoto } from './ajustes';
+import { AJUSTES_FOTO_INICIAL, AJUSTES_OBJETO_INICIAL, camposAjustesVista, limitarAjustesFoto, type AjustesFoto } from './ajustes';
 import { DUBOIS_ROJO_CIAN, DUBOIS_VERDE_MAGENTA } from './anaglifo';
 import { armarDisposicion, dibujar, tocar, sobreInterfaz, corrimiento, valorDeDeslizadorEnX, FUENTE, type Disposicion, type EstadoHud, type FilaFicha, type Ojo } from './hud';
 import { acotarObjetivoPaneo, configurarInteraccion, esTeclaPaneo, pasoPaneo, type Vec3 } from './paneo';
 import { puedeAcoplarCostado, esHojaInferior, acotarAlto, acotarAncho, leerFicha, guardarFicha, ALTO_LINEA, ojoDeCopia, desplazamientoTexteo, type EstadoFicha } from './ficha';
-import { imprimir, TAMANOS, type Modo, type Tamano, type ResultadoImpresion } from './imprimir';
+import { imprimir, TAMANOS, desplazamientoImpresionFoto, type Modo, type Tamano, type ResultadoImpresion } from './imprimir';
 import { albedoMedio, cargarModelo3D, normalizar } from './fuentes/cargadores';
 import { admitido, evaluarLicencia, type Veredicto } from './fuentes/compuerta';
 import { camaraAutomatica, esPlano, esTerreno } from './fuentes/encuadre';
@@ -259,13 +259,18 @@ function tanHCatalogo(): number {
   return cb.sensor_mm / 2 / cb.lente_mm;
 }
 
-/** Ojos con el tanH fijo del catálogo (impresión y exportación a Blender: no cambian con la ventana). */
+/** Ojos con el tanH fijo del catálogo (impresión y exportación a Blender: no cambian con la ventana).
+ *  Con los mismos ajustes de la fase C que la pantalla: en objetos 3D la base y la convergencia
+ *  llevan los factores de relieve y ventana; en fotos el par se maneja como siempre (base 0). */
 function ojosCatalogo(): Ojos {
   const { H, ew } = tam(); const cb = obj.camara_blender;
   const tanH = tanHCatalogo(), aspecto = ew / H;
   const p = parametrosEstereo(rangoCompleto.zCercano, rangoCompleto.zLejano, tanH, { disparidadMax: cb.disparidad_max_fraccion_ancho, margenVentana: cb.margen_ventana });
   const ojos = { base: p.base, convergencia: p.convergencia, tanH, aspecto, cerca: Math.min(v.diagonal * 0.02, rangoCompleto.zCercano * 0.5), lejos: rangoCompleto.zLejano + v.diagonal * 4 };
-  return ajustarOjosCatalogo(ojos, Boolean(obj.externo?.foto), camara.position.distanceTo(controles.target));
+  // Mismos factores de exhibición que actualizarEstereo, pero sobre el rango completo (el que usa
+  // la impresión y la exportación). Con ajustes neutros son (1, 1) y el resultado es idéntico al anterior.
+  const fact = factoresAjusteEstereo(rangoCompleto.zCercano, rangoCompleto.zLejano, p.convergencia, ajustesObjeto);
+  return ajustarOjosCatalogo(ojos, Boolean(obj.externo?.foto), camara.position.distanceTo(controles.target), fact);
 }
 
 function actualizarEstereo(): void {
@@ -310,9 +315,11 @@ function actualizarEstereo(): void {
 }
 
 /** Corre los dos planos de la foto montada según los ajustes de corrimiento del par (simétrico: cada
- *  ojo la mitad, hacia afuera; con ajustes neutros los planos quedan exactamente donde estaban).
- *  Idempotente: actualizarEstereo lo llama en cada recálculo. Sin foto montada no hace nada. */
-function aplicarCorrimientoFoto(): void {
+ *  ojo la mitad, hacia afuera; con ajustes neutros los planos quedan exactamente donde estaban). Con
+ *  `mono` (impresión en un solo cuadro) quedan centrados en (0, 0): la única vista es el ojo 0, que
+ *  ve la capa 1 (ojo izquierdo), y un corrimiento activo correría la hoja entera. Idempotente:
+ *  actualizarEstereo lo llama en cada recálculo. Sin foto montada no hace nada. */
+function aplicarCorrimientoFoto(mono = false): void {
   const grupo = grupoFotoActual;
   if (!grupo) return;
   const planos: THREE.Mesh[] = [];
@@ -323,7 +330,7 @@ function aplicarCorrimientoFoto(): void {
     const ojo: -1 | 0 | 1 = (plano.layers.mask & 2) !== 0 ? -1 : (plano.layers.mask & 4) !== 0 ? 1 : 0;
     // El ancho del desplazamiento es el del plano montado (el recorte manual puede cambiar el aspecto).
     const ancho = (plano.geometry as THREE.PlaneGeometry).parameters.width;
-    const d = desplazamientoOjoFoto(ojo, ajustesFoto, ancho);
+    const d = desplazamientoImpresionFoto(ojo, ajustesFoto, ancho, mono);
     plano.position.x = d.dx;
     plano.position.y = d.dy;
   }
@@ -1097,6 +1104,10 @@ function exportarVista(): Record<string, unknown> {
     eyeSep: o.base, focus: o.convergencia, z_cercano: rango.zCercano, z_lejano: rango.zLejano,
     disparidad_max: cb.disparidad_max_fraccion_ancho, margen_ventana: cb.margen_ventana,
     resolucion_por_vista: [1400, Math.round(1400 / aspecto)], autor: obj.autor, licencia: obj.licencia.nombre,
+    // Campo nuevo de la fase C: los ajustes que la vista tiene aplicados (ventana y relieve en 3D,
+    // corrimiento del par en fotos). Todos los campos anteriores quedan igual: eyeSep y focus ya
+    // reflejan los factores porque salen de ojosCatalogo().
+    ajustes: camposAjustesVista(Boolean(obj.externo?.foto), ajustesObjeto, ajustesFoto),
   };
 }
 
@@ -1110,11 +1121,17 @@ async function generar(modoI: Modo = impresion.modo, tamano: Tamano = impresion.
       filas: filasFicha().filter((f) => !['FUENTE', 'CRÉDITO', 'NOTA', 'AVISO'].includes(f.etiqueta)).map((f) => ({ ...f, enlace: undefined })),
       pie: pieImpresion(obj, va.esBlender ? '' : 'Vista elegida en el visor.'),
     };
-    const res = await imprimir(v, obj, modoI, tamano, ojosCatalogo(), placa, obj.camara_blender.disparidad_max_fraccion_ancho);
-    return res;
+    // Fotos: antes de renderizar los mosaicos los planos ya tienen el corrimiento (dx, dy) exacto
+    // (actualizarEstereo lo aplica); acá se vuelve a fijar, centrado si la impresión es mono porque
+    // su única vista es el ojo 0, que ve la capa 1 (ojo izquierdo). Al terminar se restaura el
+    // corrimiento de pantalla (idempotente: con ajustes (0, 0) nada cambia).
+    const esFoto = Boolean(obj.externo?.foto);
+    if (esFoto) aplicarCorrimientoFoto(modoI === 'mono');
+    try {
+      return await imprimir(v, obj, modoI, tamano, ojosCatalogo(), placa, obj.camara_blender.disparidad_max_fraccion_ancho);
+    } finally { if (esFoto) aplicarCorrimientoFoto(); }
   } finally { impresion.ocupado = false; sucio = true; hudSucio = true; }
 }
-
 async function accion(a: string): Promise<void> {
   const [k, val] = a.split(/:(.*)/s);
   if (k === 'modo') {
