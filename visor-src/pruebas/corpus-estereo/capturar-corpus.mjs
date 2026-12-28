@@ -11,7 +11,10 @@
 //   por omisión, que escribe en ../visor). Con --sin-compilar reusa el directorio de --build.
 // - Abre cada caso por enlace directo `#r=commons-fotos~<título>` y deja que el visor decida:
 //   acepta si algún texto dibujado en canvas contiene «se cortó automáticamente»; rechaza si
-//   contiene «No parece un par estéreo»; si no aparece nada en 20 s, «sin_decision».
+//   contiene «No parece un par estéreo»; «el anaglifo se separó» cuenta como fallo
+//   (acepta_como_anaglifo); si no aparece nada en 20 s, «sin_decision».
+// - Mide ms_decision, la visibilidad del rescate tras un rechazo y el IoU del corte del visor
+//   frente a lo esperado (aviso de recorte si queda por debajo de UMBRAL_IOU_AVISO).
 // - Captura la página completa en modo paralelo y cruzado, compone hojas de contacto con sharp
 //   (6 casos por hoja, 2 columnas x 3 filas) y escribe resultados.json fuera del repo.
 
@@ -23,6 +26,9 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
+// Node 24 importa .ts directamente (recorte-manual.ts solo tiene import type).
+import { aGris, cortarTarjeta } from '../../src/fuentes/par-estereo.ts';
+import { recorteInicial } from '../../src/recorte-manual.ts';
 
 // ---------------------------------------------------------------------------
 // Rutas
@@ -230,6 +236,12 @@ function crearManejadorRutas(casosPorTitulo, casosPorId, dirCorpus) {
 
     // La API de Commons que consulta el visor al resolver el enlace directo.
     if (host === 'commons.wikimedia.org' && url.pathname === '/w/api.php') {
+      // Verificación acotada de pertenencia a deepcat:Anaglyphs (list=search): el corpus son
+      // tarjetas/dorsos/postales, ninguno pertenece a deepcat:Anaglyphs.
+      if (url.searchParams.get('list') === 'search') {
+        await ruta.fulfill({ status: 200, contentType: 'application/json', headers: ACAO, body: JSON.stringify({ query: { search: [] } }) });
+        return;
+      }
       let titulos = url.searchParams.get('titles') ?? '';
       // Si vinieran varios títulos separados por «|», el primero es el que nos interesa.
       let caso = casosPorTitulo.get(normalizarTitulo(titulos));
@@ -246,6 +258,8 @@ function crearManejadorRutas(casosPorTitulo, casosPorId, dirCorpus) {
             '1': {
               pageid: 1,
               title: caso.titulo,
+              // El visor aplica un filtro de metadatos por categorías: se simulan las reales del caso.
+              categories: (caso.categorias_commons ?? []).map((c) => ({ ns: 14, title: c.startsWith('Category:') ? c : `Category:${c}` })),
               imageinfo: [{
                 url: `https://corpus.local/${caso.id}.jpg`,
                 descriptionurl: caso.fuente,
@@ -307,20 +321,38 @@ async function esperarVisorListo(pagina) {
   await pagina.waitForFunction(() => Boolean(window.__visor && window.__visor.listo === true), null, { timeout: 30000 });
 }
 
-/** Sondea window.__textos hasta que el visor decida (o se agote el tiempo). */
+/** Sondea window.__textos hasta que el visor decida (o se agote el tiempo). Devuelve también
+ *  ms_decision: milisegundos desde que entró el sondeo (visor ya listo) hasta la decisión. */
 async function esperarDecision(pagina) {
   const t0 = Date.now();
   for (;;) {
     const textos = await pagina.evaluate(() => window.__textos ?? []);
     const acepta = textos.find((t) => t.includes('se cortó automáticamente'));
-    if (acepta) return { decision: 'acepta', texto: acepta, textos };
+    if (acepta) return { decision: 'acepta', texto: acepta, textos, ms_decision: Date.now() - t0 };
     const rechaza = textos.find((t) => t.includes('No parece un par estéreo'));
-    if (rechaza) return { decision: 'rechaza', texto: rechaza, textos };
+    if (rechaza) return { decision: 'rechaza', texto: rechaza, textos, ms_decision: Date.now() - t0 };
     // Si el corte queda bajo el umbral pero la imagen tiene colores de anaglifo, el visor la abre como anaglifo.
     const anaglifo = textos.find((t) => t.includes('el anaglifo se separó'));
-    if (anaglifo) return { decision: 'acepta_como_anaglifo', texto: anaglifo, textos };
-    if (Date.now() - t0 > TIEMPO_DECISION_MS) return { decision: 'sin_decision', texto: null, textos };
+    if (anaglifo) return { decision: 'acepta_como_anaglifo', texto: anaglifo, textos, ms_decision: Date.now() - t0 };
+    if (Date.now() - t0 > TIEMPO_DECISION_MS) return { decision: 'sin_decision', texto: null, textos, ms_decision: Date.now() - t0 };
     await new Promise((r) => setTimeout(r, MS_ENTRE_SONDAS));
+  }
+}
+
+/** ¿Quedó visible en el DOM el botón (o la barra) de rescate con texto «Recorte manual» tras un rechazo? */
+async function rescateVisible(pagina) {
+  try {
+    return await pagina.evaluate(() => {
+      for (const el of document.querySelectorAll('#rescate-recorte, .rescate-btn, button')) {
+        if ((el.textContent ?? '').trim() !== 'Recorte manual') continue;
+        if (el.getClientRects().length === 0) continue;
+        const e = window.getComputedStyle(el);
+        if (e.display !== 'none' && e.visibility !== 'hidden') return true;
+      }
+      return false;
+    });
+  } catch {
+    return false;
   }
 }
 
@@ -338,6 +370,54 @@ function puntajeDe(texto) {
 }
 
 // ---------------------------------------------------------------------------
+// IoU del recorte del visor frente a lo esperado (aviso de recorte)
+// ---------------------------------------------------------------------------
+
+/** Bajo este IoU medio, la celda de la hoja de contacto se marca con aviso de recorte. */
+const UMBRAL_IOU_AVISO = 0.75;
+const r4 = (v) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10000) / 10000);
+
+/** IoU entre dos rectángulos {x,y,w,h}. 0 si falta alguno o es inválido (igual que evaluar-corpus.mjs). */
+function iouRects(a, b) {
+  const valido = (r) => r && [r.x, r.y, r.w, r.h].every(Number.isFinite) && r.w > 0 && r.h > 0;
+  if (!valido(a) || !valido(b)) return 0;
+  const x1 = Math.max(a.x, b.x);
+  const y1 = Math.max(a.y, b.y);
+  const x2 = Math.min(a.x + a.w, b.x + b.w);
+  const y2 = Math.min(a.y + a.h, b.y + b.h);
+  const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+  const union = a.w * a.h + b.w * b.h - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+/** Recalcula el corte automático del visor sobre la imagen del corpus (sharp → RGBA crudo → gris,
+ *  con recorteInicial como reemplazo si cortarTarjeta no encuentra tarjeta) y compara contra los
+ *  recortes esperados del manifiesto. Solo aplica a positivos: si no, null. */
+async function medirIou(caso) {
+  if (!(caso.etiqueta === 'aceptar' && caso.recortes_esperados)) return null;
+  try {
+    const { data, info } = await sharp(path.join(dirCorpus, caso.archivo))
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const g = aGris(data, info.width, info.height);
+    const corte = cortarTarjeta(g, info.width, info.height) ?? recorteInicial(info.width, info.height, null);
+    const iouIzq = iouRects(corte.izq, caso.recortes_esperados.izq ?? null);
+    const iouDer = iouRects(corte.der, caso.recortes_esperados.der ?? null);
+    const iouMedio = r4((iouIzq + iouDer) / 2);
+    return {
+      iou_izq: r4(iouIzq),
+      iou_der: r4(iouDer),
+      iou_medio: iouMedio,
+      aviso_recorte: iouMedio < UMBRAL_IOU_AVISO,
+    };
+  } catch (err) {
+    console.error(`AVISO: no pude medir el IoU de recorte de ${caso.id}: ${err.message}`);
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Hojas de contacto (sharp)
 // ---------------------------------------------------------------------------
 
@@ -347,14 +427,23 @@ const ALTO_ROTULO = 36;
 const MARGEN = 8;
 const POR_HOJA = 6; // 2 columnas x 3 filas
 
-/** SVG con el rótulo de una celda: id, conjunto, etiqueta esperada, decisión y puntaje del visor. */
+/** SVG con el rótulo de una celda: id, conjunto, etiqueta esperada, decisión y puntaje del visor.
+ *  Fondos: rojo (#f6d8d8) si no coincide (fallo de decisión o abierto como anaglifo), ámbar
+ *  (#fff0c2) si coincide pero el recorte difiere del esperado (IoU bajo), verde (#d8efd8) si
+ *  coincide sin aviso, gris (#e8e8e8) si no hay comparación. */
 function svgRotulo(c) {
-  const fondo = c.coincide === true ? '#d8efd8' : c.coincide === false ? '#f6d8d8' : '#e8e8e8';
+  const fondo = c.coincide === false ? '#f6d8d8'
+    : c.coincide === true && c.aviso_recorte === true ? '#fff0c2'
+    : c.coincide === true ? '#d8efd8'
+    : '#e8e8e8';
   const puntaje = (porcentajeLegible(c.puntaje_visor) ?? '—') + (c.puntaje_origen === 'linea_base' ? ', de la evaluación' : '');
-  const decision = c.decision_visor === 'sin_decision' ? 'sin decisión' : c.decision_visor === 'acepta_como_anaglifo' ? 'abre como anaglifo' : c.decision_visor;
+  const decision = c.decision_visor === 'sin_decision' ? 'sin decisión'
+    : c.decision_visor === 'acepta_como_anaglifo' ? 'abre como anaglifo · FALLO'
+    : c.decision_visor;
   const coincide = c.coincide === true ? '· coincide' : c.coincide === false ? '· NO coincide' : '· sin comparación';
+  const aviso = c.aviso_recorte === true ? ` · ⚠ recorte (IoU ${c.iou_medio.toFixed(2).replace('.', ',')})` : '';
   const linea1 = `${c.id} · ${c.conjunto} · esperada: ${c.etiqueta}`;
-  const linea2 = `visor: ${decision} (${puntaje}) ${coincide}`;
+  const linea2 = `visor: ${decision} (${puntaje}) ${coincide}${aviso}`;
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${2 * ANCHO_MINIATURA + MARGEN}" height="${ALTO_ROTULO}">
   <rect x="0" y="0" width="100%" height="100%" fill="${fondo}"/>
   <text x="6" y="14" font-family="DejaVu Sans, sans-serif" font-size="12" font-weight="bold" fill="#111">${escaparXml(linea1)}</text>
@@ -497,6 +586,14 @@ async function main() {
       .filter((t) => t.includes('se cortó automáticamente') || t.includes('No parece un par estéreo') || t.includes('el anaglifo se separó'))
       .slice(0, 5);
 
+    // Al rechazar: ¿quedó visible la barra de rescate con el botón «Recorte manual»?
+    const rescate = veredicto.decision === 'rechaza' ? await rescateVisible(pagina) : false;
+
+    // Aviso de recorte: IoU del corte del visor frente a lo esperado (solo positivos aceptados).
+    const iou = veredicto.decision === 'acepta' && caso.etiqueta === 'aceptar' && caso.recortes_esperados
+      ? await medirIou(caso)
+      : null;
+
     // El aviso «Abriendo el enlace directo…» dura 4 s y taparía parte de la vista: se espera a que se borre.
     await pagina.waitForTimeout(4300);
 
@@ -524,10 +621,17 @@ async function main() {
       puntaje_origen: puntajeDe(veredicto.texto) != null ? 'visor' : (base_ && base_.confianza != null ? 'linea_base' : null),
       textos_relevantes: textosRelevantes,
       capturas,
+      // Abrir un estéreo como anaglifo nunca es una coincidencia: siempre cuenta como fallo.
       coincide: veredicto.decision === 'acepta' ? caso.etiqueta === 'aceptar'
         : veredicto.decision === 'rechaza' ? caso.etiqueta === 'rechazar'
-        : veredicto.decision === 'acepta_como_anaglifo' ? caso.etiqueta === 'aceptar'
+        : veredicto.decision === 'acepta_como_anaglifo' ? false
         : null,
+      iou_izq: iou?.iou_izq ?? null,
+      iou_der: iou?.iou_der ?? null,
+      iou_medio: iou?.iou_medio ?? null,
+      aviso_recorte: iou ? iou.aviso_recorte : null,
+      ms_decision: veredicto.ms_decision ?? null,
+      rescate_visible: rescate,
       linea_base: base_,
       errores,
     };
@@ -536,7 +640,8 @@ async function main() {
     const ms = ((Date.now() - tCaso) / 1000).toFixed(1);
     const puntajeTxt = porcentajeLegible(resultado.puntaje_visor) ?? '—';
     const coincidencia = resultado.coincide == null ? 's/c' : resultado.coincide ? '✓' : '✗';
-    console.log(`[${i + 1}/${casos.length}] ${caso.id} (${caso.conjunto}) esperada=${caso.etiqueta} visor=${veredicto.decision} (${puntajeTxt}) ${coincidencia} — ${ms} s`);
+    const avisoTxt = resultado.aviso_recorte === true ? ` ⚠ recorte IoU ${resultado.iou_medio.toFixed(2).replace('.', ',')}` : '';
+    console.log(`[${i + 1}/${casos.length}] ${caso.id} (${caso.conjunto}) esperada=${caso.etiqueta} visor=${veredicto.decision} (${puntajeTxt}) ${coincidencia}${avisoTxt} — decisión en ${veredicto.ms_decision} ms — ${ms} s`);
   }
 
   await navegador.close();
@@ -565,7 +670,10 @@ async function main() {
   const aceptados = resultados.filter((r) => r.decision_visor === 'acepta').length;
   const rechazados = resultados.filter((r) => r.decision_visor === 'rechaza').length;
   const sinDecision = resultados.filter((r) => r.decision_visor === 'sin_decision').length;
+  const abiertosComoAnaglifo = resultados.filter((r) => r.decision_visor === 'acepta_como_anaglifo').length;
   const coincidencias = resultados.filter((r) => r.coincide === true).length;
+  const avisosRecorte = resultados.filter((r) => r.aviso_recorte === true).length;
+  const rechazosConRescate = resultados.filter((r) => r.decision_visor === 'rechaza' && r.rescate_visible).length;
 
   const contenido = {
     generado: new Date().toISOString(),
@@ -574,8 +682,11 @@ async function main() {
       casos: resultados.length,
       aceptados_por_visor: aceptados,
       rechazados_por_visor: rechazados,
+      abiertos_como_anaglifo: abiertosComoAnaglifo,
       sin_decision: sinDecision,
       coincidencias_con_etiqueta: coincidencias,
+      avisos_recorte: avisosRecorte,
+      rechazos_con_rescate: rechazosConRescate,
       hojas_generadas: hojasGeneradas,
     },
     casos: resultados,
@@ -584,9 +695,9 @@ async function main() {
   fs.writeFileSync(rutaResultados, JSON.stringify(contenido, null, 2) + '\n');
 
   const segundos = ((Date.now() - t0) / 1000).toFixed(0);
-  console.log(`\nResumen: ${resultados.length} casos en ${segundos} s — visor aceptó ${aceptados}, rechazó ${rechazados}, sin decisión ${sinDecision}.`);
-  console.log(`Coincidencias con la etiqueta: ${coincidencias}/${resultados.length}. Hojas de contacto: ${hojasGeneradas}.`);
-  console.log(`Salida en ${dirSalida} (resultados.json, capturas/, hojas/).`);
+  console.log(`\nResumen: ${resultados.length} casos en ${segundos} s — visor aceptó ${aceptados}, rechazó ${rechazados}, abrió como anaglifo ${abiertosComoAnaglifo} (fallo), sin decisión ${sinDecision}.`);
+  console.log(`Coincidencias con la etiqueta: ${coincidencias}/${resultados.length}. Avisos de recorte (IoU medio < ${UMBRAL_IOU_AVISO}): ${avisosRecorte}. Rescate visible tras rechazo: ${rechazosConRescate}/${rechazados}.`);
+  console.log(`Hojas de contacto: ${hojasGeneradas}. Salida en ${dirSalida} (resultados.json, capturas/, hojas/).`);
 
   servidor.close();
 }
