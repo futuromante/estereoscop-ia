@@ -20,6 +20,7 @@ import { correspondeWikidata, reconstruirObjetoFoto } from './foto-objeto';
 import { buscarEnWikidata } from './fuentes/wikidata';
 import { crearFederacion, enlaceDirecto, idCanonico, leerEnlace } from './fuentes/federacion';
 import { aGris, cortarTarjeta, pareceAnaglifo, separarAnaglifo, type Rect } from './fuentes/par-estereo';
+import { validarParLocal } from './fuentes/validacion-local';
 import { normalizarPar, recorteInicial, paresIguales, type ParRecorte } from './recorte-manual';
 import { abrirModalRecorte } from './recorte-ui';
 import { montarBuscador } from './fuentes/buscador';
@@ -715,22 +716,54 @@ async function abrirFoto(r: ResultadoNormalizado, veredicto: Veredicto, t0: numb
     } finally { bmp.close(); }
     const datos = ctx.getImageData(0, 0, W, H).data;
     const pista = r.foto?.forma;
-    let izq: HTMLCanvasElement, der: HTMLCanvasElement, forma: FormaFoto, confianza: number | null = null;
-    // Primero se prueba el corte en dos fotos (salvo que la fuente diga anaglifo); si no hay par lado a lado, se mira si es un anaglifo.
-    const corte = pista === 'anaglifo_rojo_cian' ? null : cortarTarjeta(aGris(datos, W, H), W, H);
-    let corteAuto: ParRecorte | null = null;
-    if (corte && corte.confianza >= 0.35) {
-      izq = lienzoDe(base, corte.izq); der = lienzoDe(base, corte.der); forma = 'tarjeta'; confianza = corte.confianza;
-      corteAuto = { izq: { ...corte.izq }, der: { ...corte.der } };
-    } else if (!corte || pareceAnaglifo(datos, W, H, 0.97)) {
-      const s = separarAnaglifo(datos, W, H);
-      izq = lienzoDe(new ImageData(s.izq as Uint8ClampedArray<ArrayBuffer>, W, H)); der = lienzoDe(new ImageData(s.der as Uint8ClampedArray<ArrayBuffer>, W, H)); forma = 'anaglifo_rojo_cian';
-    } else {
-      const mensaje = `No parece un par estéreo (corte en dos fotos con coincidencia ${fmt(Math.max(0, corte.confianza) * 100, 0)} % y sin colores de anaglifo): no se abre.`;
+    // Gris en diferido: solo se calcula si hace falta (anaglifo nunca lo usa).
+    let grisCache: Float32Array | null = null;
+    const gris = (): Float32Array => (grisCache ??= aGris(datos, W, H));
+    /** Tarjeta confirmada: corte automático si hay par lado a lado; mitad y mitad si no. */
+    const parTarjeta = (): { izq: HTMLCanvasElement; der: HTMLCanvasElement; corteAuto: ParRecorte | null; confianza: number | null } => {
+      const corte = cortarTarjeta(gris(), W, H);
+      if (corte) return {
+        izq: lienzoDe(base, corte.izq), der: lienzoDe(base, corte.der),
+        corteAuto: { izq: { ...corte.izq }, der: { ...corte.der } }, confianza: corte.confianza,
+      };
+      const ini = recorteInicial(W, H, null);
+      return { izq: lienzoDe(base, ini.izq), der: lienzoDe(base, ini.der), corteAuto: null, confianza: null };
+    };
+    const rechazar = (inliers: number): never => {
+      const mensaje = `No parece un par estéreo (${inliers} coincidencias locales consistentes): no se abre.`;
       fotoRechazada = { r, veredicto, base, W, H, bytes: blob.size, corteAuto: null, mensaje };
       mostrarRescate(mensaje);
       throw new Error(mensaje);
-    }
+    };
+    /** Decide la forma de la foto (anaglifo o tarjeta) y arma las dos vistas, o rechaza. */
+    const decidir = (): { izq: HTMLCanvasElement; der: HTMLCanvasElement; forma: FormaFoto; corteAuto: ParRecorte | null; confianza: number | null } => {
+      // La fuente ya sabe la forma: anaglifo directo; tarjeta pasa por la validación local antes de cortar.
+      if (pista === 'anaglifo_rojo_cian') {
+        const s = separarAnaglifo(datos, W, H);
+        return {
+          izq: lienzoDe(new ImageData(s.izq as Uint8ClampedArray<ArrayBuffer>, W, H)),
+          der: lienzoDe(new ImageData(s.der as Uint8ClampedArray<ArrayBuffer>, W, H)),
+          forma: 'anaglifo_rojo_cian', corteAuto: null, confianza: null,
+        };
+      }
+      const val = validarParLocal(gris(), W, H);
+      if (pista === 'tarjeta') {
+        if (!val.aceptar) return rechazar(val.inliers);
+        return { ...parTarjeta(), forma: 'tarjeta' };
+      }
+      // Sin pista: primero la validación local (tarjeta); si no, colores de anaglifo; si no, rechazo.
+      if (val.aceptar) return { ...parTarjeta(), forma: 'tarjeta' };
+      if (pareceAnaglifo(datos, W, H, 0.97)) {
+        const s = separarAnaglifo(datos, W, H);
+        return {
+          izq: lienzoDe(new ImageData(s.izq as Uint8ClampedArray<ArrayBuffer>, W, H)),
+          der: lienzoDe(new ImageData(s.der as Uint8ClampedArray<ArrayBuffer>, W, H)),
+          forma: 'anaglifo_rojo_cian', corteAuto: null, confianza: null,
+        };
+      }
+      return rechazar(val.inliers);
+    };
+    const { izq, der, forma, corteAuto, confianza } = decidir();
     const aspecto = izq.width / izq.height;
     const tamano: [number, number, number] = [aspecto, 1, 0.001];
     const nuevaFoto: FotoAbierta = {

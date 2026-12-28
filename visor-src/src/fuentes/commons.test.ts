@@ -464,4 +464,83 @@ describe('commons', () => {
     expect(pedidos).toHaveLength(1);
     expect(pedidos.some((p) => p.includes('iiurlwidth=2048'))).toBe(false);
   });
+
+  it('resolver de commons-fotos trae categorías sin truncar (clcontinue) y reconoce anaglifos por categoría', async () => {
+    const titulo = 'File:Victoria Crater taken by Mars Reconnaissance Orbiter.jpg';
+    const ronda1 = {
+      continue: { clcontinue: '1|NEXT', continue: '||' },
+      query: { pages: { 1: paginaCats(1, titulo, 1, ['Category:Victoria Crater']) } },
+    };
+    const ronda2 = {
+      query: { pages: { 1: paginaCats(1, titulo, 1, ['Category:Stereoscopic 3D files (anaglyphic)']) } },
+    };
+    const { f, pedidos } = falso({ 'clcontinue=': ronda2, 'titles=': ronda1 });
+    const r = await crearAdaptadorCommonsFotos({ fetch: f }).resolver(titulo);
+    expect(pedidos).toHaveLength(2);
+    expect(decodeURIComponent(pedidos[0])).toContain('prop=imageinfo|categories');
+    expect(pedidos[0]).toContain('cllimit=max');
+    expect(r.foto?.forma).toBe('anaglifo_rojo_cian');
+  });
+
+  it('resolver de commons-fotos deja como tarjeta cuando ni título ni categorías son de anaglifo; commons-3d no pide categories', async () => {
+    const titulo = 'File:Plain_card.jpg';
+    const { f: fFoto } = falso({ 'titles=': { query: { pages: { 1: paginaCats(1, titulo, 1, ['Category:Stereo cards']) } } } });
+    const rFoto = await crearAdaptadorCommonsFotos({ fetch: fFoto }).resolver(titulo);
+    expect(rFoto.foto?.forma).toBe('tarjeta');
+
+    const { f: f3d, pedidos } = falso({ 'titles=': { query: { pages: { 1: pagina('File:Skull.stl', 1, 'pd', 'https://upload.wikimedia.org/s.stl') } } } });
+    await crearAdaptadorCommons3D({ fetch: f3d }).resolver('File:Skull.stl');
+    expect(decodeURIComponent(pedidos[0])).not.toContain('categories');
+  });
+
+  it('rescata una postal sin categoría estéreo explícita si pasa validarParLocal sobre la miniatura de 560 px, y descarta si falla o hay error de red', async () => {
+    // Genera un par sintético con textura desplazada (pasa validarParLocal) y una imagen uniforme (falla).
+    const parSintetico = () => {
+      const w = 560, h = 280, gris = new Float32Array(w * h);
+      let s = 424242 >>> 0;
+      const rnd = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return (s >>> 8) & 255; };
+      const mitad = new Float32Array(260 * h);
+      for (let i = 0; i < mitad.length; i++) mitad[i] = rnd();
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < 260; x++) {
+          const v = mitad[y * 260 + x];
+          gris[y * w + 10 + x] = v;
+          gris[y * w + 280 + x] = v;
+        }
+      }
+      return { gris, w, h };
+    };
+    const pStereo = paginaTarjeta(1, 'File:Postal_estereo.jpg', 1, ['Postcards of Argentina'], [1200, 700]);
+    const pComun = paginaTarjeta(2, 'File:Postal_comun.jpg', 2, ['Postcards of Argentina'], [1200, 700]);
+    const pError = paginaTarjeta(3, 'File:Postal_error.jpg', 3, ['Postcards of Argentina'], [1200, 700]);
+    const pNormal = paginaTarjeta(4, 'File:Tarjeta_normal.jpg', 4, ['Stereo cards'], [1200, 700]);
+
+    const f = (async (url: string) => {
+      const u = decodeURIComponent(String(url));
+      if (u.includes('deepcat:Anaglyphs')) return new Response(JSON.stringify({ query: { pages: {} } }), { status: 200 });
+      if (u.includes('deepcat:Stereo_cards')) {
+        return new Response(JSON.stringify({ query: { pages: { 1: pStereo, 2: pComun, 3: pError, 4: pNormal } } }), { status: 200 });
+      }
+      if (u.includes('iiurlwidth=560')) {
+        return new Response(JSON.stringify({ query: { pages: {
+          1: { title: 'File:Postal_estereo.jpg', imageinfo: [{ thumburl: 'https://thumb.local/estereo.jpg' }] },
+          2: { title: 'File:Postal_comun.jpg', imageinfo: [{ thumburl: 'https://thumb.local/comun.jpg' }] },
+          3: { title: 'File:Postal_error.jpg', imageinfo: [{ thumburl: 'https://thumb.local/error.jpg' }] },
+        } } }), { status: 200 });
+      }
+      if (u === 'https://thumb.local/estereo.jpg') return new Response('ESTEREO', { status: 200 });
+      if (u === 'https://thumb.local/comun.jpg') return new Response('COMUN', { status: 200 });
+      if (u === 'https://thumb.local/error.jpg') return new Response('fail', { status: 500 });
+      return new Response('{}', { status: 404 });
+    }) as unknown as typeof fetch;
+
+    const decodificarGris = async (blob: Blob) => {
+      const txt = await blob.text();
+      if (txt === 'ESTEREO') return parSintetico();
+      return { gris: new Float32Array(560 * 280).fill(128), w: 560, h: 280 };
+    };
+
+    const rs = await crearAdaptadorCommonsFotos({ fetch: f, decodificarGris }).buscar('argentina');
+    expect(rs.map((r) => r.id)).toEqual(['File:Postal_estereo.jpg', 'File:Tarjeta_normal.jpg']);
+  });
 });
