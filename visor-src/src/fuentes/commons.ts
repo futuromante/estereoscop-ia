@@ -32,6 +32,13 @@ const CONCURRENCIA_RESCATE = 3;
  * rasterización), para que ninguna búsqueda se convierta en una ráfaga de pedidos.
  */
 export const TOPE_CONSULTAS_BUSQUEDA_FOTOS = 10;
+/**
+ * Consultas reservadas dentro del tope total para las etapas posteriores a las páginas extra:
+ * 1 para el rescate de postales (miniaturas de ~560 px) y 1 para la rasterización final de
+ * TIFF (~2048 px). Las páginas extra (y sus rondas de clcontinue) no pueden consumir esta
+ * reserva: su límite efectivo es presupuesto.maximo - RESERVA_POST_PAGINAS_EXTRA.
+ */
+export const RESERVA_POST_PAGINAS_EXTRA = 2;
 /** Máximo de páginas extra de tarjetas que se piden cuando el filtro descarta muchos resultados. */
 export const MAX_PAGINAS_EXTRA_TARJETAS = 2;
 // Lote de alta resolución: a lo sumo 50 títulos por GET y, además, una URL codificada
@@ -275,10 +282,13 @@ const RONDAS_MAX = 15;
 /** Presupuesto de consultas a la API compartido por todas las etapas de una misma búsqueda. */
 interface PresupuestoConsultas { usadas: number; maximo: number }
 
-/** Gasta una consulta del presupuesto si queda; false cuando ya está agotado (sin presupuesto: siempre true). */
-function gastarConsulta(p?: PresupuestoConsultas): boolean {
+/** Gasta una consulta del presupuesto si queda; false cuando ya está agotado (sin presupuesto: siempre true).
+ *  `tope` acota el límite efectivo de esta llamada por debajo del máximo del presupuesto
+ *  (p. ej. el máximo menos la reserva post-páginas-extras), sin consumir la reserva. */
+function gastarConsulta(p?: PresupuestoConsultas, tope?: number): boolean {
   if (!p) return true;
-  if (p.usadas >= p.maximo) return false;
+  const limite = tope ?? p.maximo;
+  if (p.usadas >= limite) return false;
   p.usadas++;
   return true;
 }
@@ -288,12 +298,17 @@ interface OpcionesBusquedaPaginas {
   incluirCategorias?: boolean;
   /** Presupuesto compartido de consultas; sin él no hay tope (es el caso de buscarEnCommons). */
   presupuesto?: PresupuestoConsultas;
+  /** Límite efectivo de consultas para esta llamada, por debajo del máximo del presupuesto
+   *  (las páginas extra no pueden consumir la reserva post-páginas-extras). */
+  tope?: number;
   /** gsroffset inicial: 0 en la primera búsqueda de tarjetas, el retomado en las páginas extra. */
   gsroffset?: number;
 }
 
-/** Lo que devuelve la búsqueda paginada: las páginas fusionadas y, si Commons tiene más resultados, el desplazamiento para retomar. */
-interface PaginasCommons { paginas: Obj[]; siguienteOffset: number | null }
+/** Lo que devuelve la búsqueda paginada: las páginas fusionadas y, si Commons tiene más resultados,
+ *  el desplazamiento para retomar. Con categorías, `categoriasIncompletas` marca que el bucle se
+ *  cortó por presupuesto o por el tope de rondas con un continue.clcontinue todavía pendiente. */
+interface PaginasCommons { paginas: Obj[]; siguienteOffset: number | null; categoriasIncompletas: boolean }
 
 /**
  * Búsqueda por generator=search en Commons con seguimiento de paginación. Con incluirCategorias
@@ -320,8 +335,12 @@ async function buscarPaginasCommons(
   if (op.gsroffset !== undefined) params.set('gsroffset', String(op.gsroffset));
   const fusion = new Map<string, Obj>();
   let siguienteOffset: number | null = null;
+  /** ¿La última ronda completada dejó un continue.clcontinue pendiente de seguir? */
+  let clcontinueVigente = false;
+  /** ¿El bucle terminó por un corte normal (rondas completadas, sin clcontinue pendiente)? */
+  let cortadaSinPendiente = false;
   for (let ronda = 0; ronda < RONDAS_MAX; ronda++) {
-    if (!gastarConsulta(op.presupuesto)) break;
+    if (!gastarConsulta(op.presupuesto, op.tope)) break;
     const datos = await leerJson<Obj>(fetch, `${API}?${params}`, { senal });
     const paginas = Object.values(datos?.query?.pages ?? {}) as Obj[];
     for (const p of paginas) {
@@ -343,13 +362,17 @@ async function buscarPaginasCommons(
     const bruto = cont?.gsroffset;
     const n = typeof bruto === 'number' ? bruto : typeof bruto === 'string' ? Number(bruto) : NaN;
     if (Number.isFinite(n) && n > 0) siguienteOffset = n;
-    if (!incluirCategorias) break;
+    if (!incluirCategorias) { cortadaSinPendiente = true; break; }
     const clcontinue = cont?.clcontinue;
-    if (!clcontinue) break;
+    clcontinueVigente = Boolean(clcontinue);
+    if (!clcontinue) { cortadaSinPendiente = true; break; }
     params.set('clcontinue', String(clcontinue));
     params.set('continue', String(cont.continue ?? '||'));
   }
-  return { paginas: [...fusion.values()].sort((a, b) => (a.index ?? 0) - (b.index ?? 0)), siguienteOffset };
+  // Cortada por presupuesto (antes de una ronda) o por RONDAS_MAX con clcontinue todavía
+  // pendiente: las categorías quedaron incompletas y la página no se puede filtrar con confianza.
+  const categoriasIncompletas = incluirCategorias && !cortadaSinPendiente && clcontinueVigente;
+  return { paginas: [...fusion.values()].sort((a, b) => (a.index ?? 0) - (b.index ?? 0)), siguienteOffset, categoriasIncompletas };
 }
 
 /**
@@ -636,6 +659,8 @@ export function crearAdaptadorCommonsFotos(op: OpcionesCommons): Adaptador {
     const tarjetasVistas = new Set<string>();
     const tarjetasUnicas: Obj[] = [];
     const aceptadas = new Set<number>();
+    /** Tarjetas descartadas por el filtro (!ev.aceptar): directas y postales a validar. */
+    let descartadasPorFiltro = 0;
     const postalesCandidatas: Array<{ indice: number; pagina: Obj; categorias: string[]; ancho: number | null; alto: number | null }> = [];
     const procesarTarjetas = (paginas: Obj[]): void => {
       for (const p of paginas) {
@@ -650,29 +675,44 @@ export function crearAdaptadorCommonsFotos(op: OpcionesCommons): Adaptador {
         const alto = typeof ii?.height === 'number' ? ii.height : null;
         const ev = evaluarFiltroMetadatos({ categorias, ancho, alto });
         if (ev.aceptar) aceptadas.add(indice);
-        else if (ev.requiereValidacionLocal) postalesCandidatas.push({ indice, pagina: p, categorias, ancho, alto });
+        else {
+          // Descartada por el filtro: cuenta para decidir si conviene pedir páginas extra,
+          // tanto las descartadas directas como las postales que requieran validación local.
+          descartadasPorFiltro++;
+          if (ev.requiereValidacionLocal) postalesCandidatas.push({ indice, pagina: p, categorias, ancho, alto });
+        }
       }
     };
     procesarTarjetas(resTarjetas.paginas);
 
-    // Páginas extra de tarjetas: si el filtro descarta mucho y Commons tiene más resultados,
-    // se piden hasta MAX_PAGINAS_EXTRA_TARJETAS páginas con el gsroffset devuelto por la API,
-    // solo mientras quede presupuesto de consultas. Una falla de red o HTTP en una página extra
-    // conserva lo ya obtenido y corta el bucle sin fallar la búsqueda; un AbortError se propaga.
-    const metaTarjetas = Math.max(mitad, limite - anaglifos.length);
+    // Páginas extra de tarjetas: SOLO si el filtro descartó al menos una tarjeta y Commons tiene
+    // más resultados, se apunta a reponer las descartadas hasta `mitad` con hasta
+    // MAX_PAGINAS_EXTRA_TARJETAS páginas pedidas con el gsroffset devuelto por la API.
+    // Sin descartes no se pide ninguna página extra, aunque falten resultados (así se conserva
+    // el presupuesto y los resultados ya obtenidos). Las páginas extra no pueden consumir la
+    // reserva RESERVA_POST_PAGINAS_EXTRA: su límite efectivo es `maximoExtras` y sus rondas de
+    // clcontinue tampoco la superan. Una falla de red o HTTP en una página extra conserva lo ya
+    // obtenido y corta el bucle sin fallar la búsqueda; un AbortError se propaga.
+    const maximoExtras = Math.max(0, presupuesto.maximo - RESERVA_POST_PAGINAS_EXTRA);
+    const metaTarjetas = mitad;
     let siguienteOffset = resTarjetas.siguienteOffset;
     for (let extra = 0; extra < MAX_PAGINAS_EXTRA_TARJETAS
-      && presupuesto.usadas < presupuesto.maximo
+      && descartadasPorFiltro > 0
+      && presupuesto.usadas < maximoExtras
       && aceptadas.size < metaTarjetas
       && siguienteOffset !== null && siguienteOffset > 0; extra++) {
-      const gsrlimitExtra = Math.min(12, Math.max(mitad, metaTarjetas - aceptadas.size));
+      const gsrlimitExtra = Math.min(12, Math.max(1, metaTarjetas - aceptadas.size));
       let paginaExtra: PaginasCommons;
       try {
-        paginaExtra = await buscarPaginasCommons(op.fetch, 'filetype:bitmap deepcat:Stereo_cards', consulta, gsrlimitExtra, senal, { incluirCategorias: true, presupuesto, gsroffset: siguienteOffset });
+        paginaExtra = await buscarPaginasCommons(op.fetch, 'filetype:bitmap deepcat:Stereo_cards', consulta, gsrlimitExtra, senal, { incluirCategorias: true, presupuesto, tope: maximoExtras, gsroffset: siguienteOffset });
       } catch (e) {
         if (senal?.aborted || esErrorAborto(e)) throw e;
         break;
       }
+      // Una página extra con categorías truncadas (clcontinue pendiente al cortar por
+      // presupuesto o por el tope de rondas) no se puede filtrar con confianza: se descarta
+      // completa (sin procesarTarjetas) y se corta el bucle de páginas extra.
+      if (paginaExtra.categoriasIncompletas) break;
       procesarTarjetas(paginaExtra.paginas);
       siguienteOffset = paginaExtra.siguienteOffset;
     }

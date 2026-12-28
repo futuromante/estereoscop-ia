@@ -224,12 +224,20 @@ export function montarBuscador(op: OpcionesBuscador): void {
     const texto = consulta.value; // la consulta de esta búsqueda, aunque se edite el campo mientras tanto
     const encontrados: ResultadoNormalizado[] = [];
     const errores: string[] = [];
+    // Estado de commons-fotos por separado: si tildaron la fuente de fotos estéreo, si su
+    // adaptador falló y cuántos resultados trajo, para decidir el mensaje de vacío.
+    const commonsFotosSeleccionada = seleccionadas.includes('commons-fotos');
+    let commonsFotosFallo = false;
+    let commonsFotosResultados = 0;
     await Promise.all(seleccionadas.map(async (id) => {
       const adaptador = op.adaptadores.find((a) => a.id === id);
       if (!adaptador) return;
       try {
-        encontrados.push(...await adaptador.buscar(consultaParaFuente(texto)));
+        const rs = await adaptador.buscar(consultaParaFuente(texto));
+        if (id === 'commons-fotos') commonsFotosResultados = rs.length;
+        encontrados.push(...rs);
       } catch (e) {
+        if (id === 'commons-fotos') commonsFotosFallo = true;
         errores.push(`${adaptador.nombre}: ${textoDeError(e)}`);
       }
     }));
@@ -243,15 +251,25 @@ export function montarBuscador(op: OpcionesBuscador): void {
       + `${sePueden} se puede${sePueden === 1 ? '' : 'n'} ver · `
       + `${excluidos} excluido${excluidos === 1 ? '' : 's'} por licencia`;
 
+    // Mensaje específico de fotos estéreo: commons-fotos está tildada, su búsqueda respondió
+    // sin error y devolvió 0 resultados (aunque otras fuentes sí hayan traído resultados).
+    const MENSAJE_FOTOS_VACIAS = 'No se encontraron fotos estéreo para esta búsqueda.';
+    const fotosEsteroVacias = commonsFotosSeleccionada && !commonsFotosFallo && commonsFotosResultados === 0;
     if (evaluados.length === 0) {
       const vacio = document.createElement('li');
       vacio.className = 'buscador-vacio';
-      // Si todas las fuentes seleccionadas buscan fotos estéreo, el mensaje de vacío es más específico.
-      vacio.textContent = seleccionadas.every((id) => id === 'commons-fotos')
-        ? 'No se encontraron fotos estéreo para esta búsqueda.'
-        : 'Sin resultados.';
+      // Si commons-fotos falló, el error se muestra en #buscador-error y acá queda el genérico.
+      vacio.textContent = fotosEsteroVacias ? MENSAJE_FOTOS_VACIAS : 'Sin resultados.';
       lista.append(vacio);
     } else {
+      // Aunque otras fuentes trajeron resultados, si commons-fotos volvió vacía y sin error
+      // se avisa al principio de la lista, para que se vea de inmediato.
+      if (fotosEsteroVacias) {
+        const vacio = document.createElement('li');
+        vacio.className = 'buscador-vacio';
+        vacio.textContent = MENSAJE_FOTOS_VACIAS;
+        lista.append(vacio);
+      }
       lista.append(...evaluados.map(({ r, veredicto }) => filaResultado(r, veredicto)));
     }
     ultimos = { consulta: texto, resultados: ordenados };
