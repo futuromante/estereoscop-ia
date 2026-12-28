@@ -5,7 +5,7 @@
 // angosto 360×700); los toques sobre deslizadores (tocar y sobreInterfaz, con el corrimiento del
 // ojo); y el mapeo puro valorDeDeslizadorEnX de la X tocada o arrastrada al valor acotado del riel.
 import { describe, expect, it } from 'vitest';
-import { armarDisposicion, corrimiento, dibujar, elementoBajoPuntero, PROFUNDIDAD, rectangulosElementosHud, tocar, sobreInterfaz, valorDeDeslizadorEnX, type Disposicion, type EstadoHud, type Item } from './hud';
+import { armarDisposicion, corrimiento, dibujar, elementoBajoPuntero, PROFUNDIDAD, rectangulosElementosHud, tocar, sobreInterfaz, valorDeDeslizadorEnX, xRelativaAlOjo, type Disposicion, type EstadoHud, type Item } from './hud';
 
 /** Medición determinista sin DOM: ancho proporcional a la cantidad de caracteres. */
 const medirFalsa = (t: string): number => t.length * 6.2;
@@ -146,8 +146,31 @@ describe('panel «Ajustes» para fotos estéreo', () => {
     expect(v.min).toBe(-0.05); expect(v.max).toBe(0.05); expect(v.valor).toBe(-0.03);
     expect(d.items.some((i) => i.tipo === 'texto' && i.texto === 'Corrimiento horizontal')).toBe(true);
     expect(d.items.some((i) => i.tipo === 'texto' && i.texto === 'Corrimiento vertical')).toBe(true);
-    expect(d.items.some((i) => i.tipo === 'texto' && i.texto === '+2 %')).toBe(true);
-    expect(d.items.some((i) => i.tipo === 'texto' && i.texto === '−3 %')).toBe(true);
+    // el paso es 0,5 %: las etiquetas de corrimiento llevan 1 decimal (con coma)
+    expect(d.items.some((i) => i.tipo === 'texto' && i.texto === '+2,0 %')).toBe(true);
+    expect(d.items.some((i) => i.tipo === 'texto' && i.texto === '−3,0 %')).toBe(true);
+    expect(d.items.some((i) => i.texto === '+2 %')).toBe(false);
+    expect(d.items.some((i) => i.texto === '−3 %')).toBe(false);
+  });
+
+  it('las etiquetas de corrimiento muestran 1 decimal: +0,5 %, −1,0 % y 0,0 % (nunca redondeadas a entero)', () => {
+    const armar = (h: number, v: number): Item[] =>
+      armarDisposicion(estadoBase(600, 800, {
+        esFoto: true,
+        paneles: { objetos: false, ficha: false, imprimir: false, ajustes: true },
+        ajustesEstado: { ventana: 0, relieve: 1, corrimientoH: h, corrimientoV: v },
+      }), medirFalsa).items;
+    expect(armar(0.005, 0).some((i) => i.texto === '+0,5 %')).toBe(true);
+    expect(armar(-0.01, 0).some((i) => i.texto === '−1,0 %')).toBe(true);
+    expect(armar(0, 0.025).some((i) => i.texto === '+2,5 %')).toBe(true);
+    expect(armar(0, 0).some((i) => i.texto === '0,0 %')).toBe(true);
+    // con ventana y relieve siguen enteras (la regla del decimal es solo del corrimiento de fotos)
+    const objeto3D = armarDisposicion(estadoBase(600, 800, {
+      paneles: { objetos: false, ficha: false, imprimir: false, ajustes: true },
+      ajustesEstado: { ventana: 0.5, relieve: 1, corrimientoH: 0, corrimientoV: 0 },
+    }), medirFalsa).items;
+    expect(objeto3D.some((i) => i.texto === '50 %')).toBe(true);
+    expect(objeto3D.some((i) => i.texto === '+0,0 %')).toBe(false);
   });
 
   it('botones − y + con las acciones exactas de cada corrimiento, y «Restablecer»', () => {
@@ -285,13 +308,15 @@ describe('rectangulosElementosHud (tanda 4)', () => {
     ajustesEstado: { ventana: 0.5, relieve: 1, corrimientoH: 0, corrimientoV: 0 },
   }), medirFalsa);
 
-  it('cada botón sale con su acción como id y su rect exacto, cada panel con su id, y nada de más', () => {
+  it('cada botón FUERA de paneles sale con su acción como id y su rect exacto, cada panel con su id, y nada de más', () => {
     const elementos = rectangulosElementosHud(d);
-    const botones = d.items.filter((i): i is Item & { tipo: 'boton' } => i.tipo === 'boton' && Boolean(i.accion));
+    const botonesSueltos = d.items.filter((i): i is Item & { tipo: 'boton' } => i.tipo === 'boton' && Boolean(i.accion) && !i.panel);
     const paneles = d.items.filter((i) => i.tipo === 'panel' && i.id);
-    expect(botones.length).toBeGreaterThan(0);
+    const botonesInternos = d.items.filter((i): i is Item & { tipo: 'boton' } => i.tipo === 'boton' && Boolean(i.accion) && Boolean(i.panel));
+    expect(botonesSueltos.length).toBeGreaterThan(0);
     expect(paneles.length).toBeGreaterThan(0);
-    for (const b of botones) {
+    expect(botonesInternos.length).toBeGreaterThan(0); // los deslizadores del panel de ajustes traen − y +
+    for (const b of botonesSueltos) {
       const el = elementos.find((e) => e.id === b.accion);
       expect(el, `falta el botón ${b.accion}`).toBeTruthy();
       expect(el!.rect).toEqual({ x: b.x, y: b.y, w: b.w, h: b.h });
@@ -301,7 +326,12 @@ describe('rectangulosElementosHud (tanda 4)', () => {
       expect(el, `falta el panel ${p.id}`).toBeTruthy();
       expect(el!.rect).toEqual({ x: p.x, y: p.y, w: p.w, h: p.h });
     }
-    expect(elementos.length).toBe(botones.length + paneles.length);
+    expect(elementos.length).toBe(botonesSueltos.length + paneles.length);
+    // los botones internos de un panel NO llevan entrada propia: comparten la opacidad de su panel
+    for (const b of botonesInternos) {
+      expect(elementos.some((e) => e.id === b.accion), `el botón interno ${b.accion} no debería tener entrada propia`).toBe(false);
+      expect(b.panel).toBe('panel:opciones');
+    }
   });
 
   it('los ids de todos los elementos son únicos (el mapa de opacidades se indexa por id)', () => {
@@ -354,9 +384,29 @@ describe('elementoBajoPuntero (tanda 4)', () => {
     expect(elementoBajoPuntero(d, panel.x + panel.w + 10, yFondo, 0)).toBe(null);
   });
 
-  it('prioriza el botón sobre el panel que lo contiene (los botones se dibujan encima)', () => {
+  it('un botón interno del panel devuelve el id del panel (todo el panel recupera opacidad); uno suelto, su acción', () => {
     const restablecer = botonDe(d, 'ajustes:restablecer');
-    expect(elementoBajoPuntero(d, restablecer.x + restablecer.w / 2, restablecer.y + restablecer.h / 2, 0)).toBe('ajustes:restablecer');
+    expect(restablecer.panel).toBe('panel:opciones'); // es interno del panel «Ajustes»
+    expect(elementoBajoPuntero(d, restablecer.x + restablecer.w / 2, restablecer.y + restablecer.h / 2, 0)).toBe('panel:opciones');
+    const exportar = botonDe(d, 'exportar');
+    expect(exportar.panel).toBeUndefined(); // suelto, en la botonera superior
+    expect(elementoBajoPuntero(d, exportar.x + exportar.w / 2, exportar.y + exportar.h / 2, 0)).toBe('exportar');
+  });
+
+  it('devuelve el id del panel al apuntar sobre cualquier texto, deslizador o botón interno', () => {
+    const desl = d.items.find((i): i is Item & { tipo: 'deslizador' } => i.tipo === 'deslizador')!;
+    expect(desl.panel).toBe('panel:opciones');
+    expect(elementoBajoPuntero(d, desl.x + desl.w / 2, desl.y + desl.h / 2, 0)).toBe('panel:opciones');
+    const etq = d.items.find((i) => i.tipo === 'texto' && i.panel === 'panel:opciones')!;
+    expect(elementoBajoPuntero(d, etq.x + 1, etq.y + etq.h / 2, 0)).toBe('panel:opciones');
+    const bInt = d.items.find((i): i is Item & { tipo: 'boton' } => i.tipo === 'boton' && i.accion === 'ajuste:ventana:0.1')!;
+    expect(elementoBajoPuntero(d, bInt.x + bInt.w / 2, bInt.y + bInt.h / 2, 0)).toBe('panel:opciones');
+    // y en la lista de objetos, un botón y un texto internos devuelven panel:lista
+    const dl = armarDisposicion(estadoBase(600, 800, { paneles: { objetos: true, ficha: false, imprimir: false, ajustes: false } }), medirFalsa);
+    const bLista = dl.items.find((i): i is Item & { tipo: 'boton' } => i.tipo === 'boton' && i.accion === 'objeto:bennu')!;
+    expect(elementoBajoPuntero(dl, bLista.x + 2, bLista.y + bLista.h / 2, 0)).toBe('panel:lista');
+    const titulo = dl.items.find((i) => i.tipo === 'texto' && i.panel === 'panel:lista')!;
+    expect(elementoBajoPuntero(dl, titulo.x + 1, titulo.y + titulo.h / 2, 0)).toBe('panel:lista');
   });
 
   it('la banda de crédito se identifica como panel:credito', () => {
@@ -420,7 +470,7 @@ describe('dibujar con opacidades (tanda 4)', () => {
     const saves = ctx.llamadas.filter((l) => l.m === 'save').length;
     const restores = ctx.llamadas.filter((l) => l.m === 'restore').length;
     expect(saves).toBe(restores);
-    expect(saves).toBe(5); // 3 niveles + panel + botón
+    expect(saves).toBe(6); // 3 niveles + panel + texto + botón (cada elemento se dibuja entre save/restore)
   });
 
   it('sin opacidades (o sin la clave del elemento) todo se dibuja en 1', () => {
@@ -440,5 +490,54 @@ describe('dibujar con opacidades (tanda 4)', () => {
     dibujar(izq, disp, -1, 1, opacidades);
     dibujar(der, disp, 1, 1, opacidades);
     expect(izq.alphas).toEqual(der.alphas);
+  });
+
+  it('aplica la misma opacidad al panel entero: fondo, textos, deslizador y botones internos de cada panel', () => {
+    const dAjustes = armarDisposicion(estadoBase(600, 800, {
+      paneles: { objetos: false, ficha: false, imprimir: false, ajustes: true },
+      ajustesEstado: { ventana: 0.5, relieve: 1, corrimientoH: 0, corrimientoV: 0 },
+    }), medirFalsa);
+    const internos = dAjustes.items.filter((i) => i.panel === 'panel:opciones');
+    expect(internos.some((i) => i.tipo === 'texto')).toBe(true);
+    expect(internos.some((i) => i.tipo === 'deslizador')).toBe(true);
+    expect(internos.some((i) => i.tipo === 'boton')).toBe(true);
+    const ctx = contextoFalso();
+    dibujar(ctx, dAjustes, 0, 1, { 'panel:opciones': 0.3, 'panel:credito': 0.6 });
+    // panel «Ajustes» + todo su contenido dibujan con 0,3; la banda de crédito y el suyo con 0,6
+    expect(ctx.alphas.filter((a) => a === 0.3).length).toBe(internos.length + 1);
+    const credito = dAjustes.items.filter((i) => i.panel === 'panel:credito');
+    expect(ctx.alphas.filter((a) => a === 0.6).length).toBe(credito.length + 1);
+    // y los botones internos ignoran su acción como clave: no existe opacidad propia por botón interno
+    const ctx2 = contextoFalso();
+    dibujar(ctx2, dAjustes, 0, 1, { 'ajuste:ventana:0.1': 0.9, 'panel:opciones': 0.3 });
+    expect(ctx2.alphas.filter((a) => a === 0.9).length).toBe(0);
+    expect(ctx2.alphas.filter((a) => a === 0.3).length).toBe(internos.length + 1);
+  });
+});
+
+describe('xRelativaAlOjo (arrastre del deslizador sin saltar de ojo)', () => {
+  it('en mitad izquierda o vista única la X es clientX − rectLeft; en la derecha se resta ew', () => {
+    expect(xRelativaAlOjo(500, 100, 400, 'izq')).toBe(400);
+    expect(xRelativaAlOjo(500, 100, 400, 'unica')).toBe(400);
+    expect(xRelativaAlOjo(500, 100, 400, 'der')).toBe(0);
+  });
+
+  it('si el puntero cruza la mitad durante el arrastre, la referencia queda en la mitad original (y el riel satura)', () => {
+    // Pantalla de 800 con mitades de 400. El riel de la vista de cada ojo ocupa x 0..400 (d.ancho = ew).
+    const riel: Item = { tipo: 'deslizador', x: 0, y: 0, w: 400, h: 20, nivel: 'etiqueta', min: 0, max: 1, valor: 0.5, tam: 12, accion: 'deslizar:ventana' };
+    // Arrastre empezado en la mitad izquierda ('izq'): el puntero avanza hasta la mitad derecha
+    // (clientX 650 > ew 400), pero la X se sigue calculando contra la mitad original…
+    const xIzq = xRelativaAlOjo(650, 0, 400, 'izq');
+    expect(xIzq).toBe(650);
+    // …y valorDeDeslizadorEnX satura en el extremo del riel (máximo), sin saltar al otro ojo.
+    // Con la reevaluación vieja (ubicar por evento) habría dado ≈ 0,63: un salto a mitad de riel.
+    expect(valorDeDeslizadorEnX(riel, xIzq, 1, 400)).toBe(1);
+    // Arrastre empezado en la mitad derecha ('der'): el puntero cruza hacia la izquierda
+    // (clientX −50 < 0 → −450 respecto de la mitad derecha) y el valor satura en el mínimo.
+    const xDer = xRelativaAlOjo(-50, 0, 400, 'der');
+    expect(xDer).toBe(-450);
+    expect(valorDeDeslizadorEnX(riel, xDer, 1, 400)).toBe(0);
+    // En vista única no cambia nada: la X es la cruda.
+    expect(xRelativaAlOjo(650, 0, 800, 'unica')).toBe(650);
   });
 });

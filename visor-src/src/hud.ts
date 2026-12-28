@@ -30,6 +30,10 @@ export interface Item {
   alinear?: 'izq' | 'centro';
   accion?: string;
   id?: string;
+  /** Solo ítems contenidos en un panel: el id del panel dueño. El panel y todo su contenido
+   *  (textos, enlaces, deslizadores y botones internos) comparten una única opacidad, así que los
+   *  botones internos no llevan entrada propia en rectangulosElementosHud ni en el mapa. */
+  panel?: string;
   /** Solo deslizadores: rango válido del riel y valor actual (el dibujo y valorDeDeslizadorEnX los usan). */
   min?: number;
   max?: number;
@@ -40,6 +44,18 @@ export interface Disposicion { ancho: number; alto: number; fs: number; items: I
 /** Corrimiento horizontal (px) de un nivel para un ojo: x_izq = x0 − d·W/2, x_der = x0 + d·W/2. */
 export function corrimiento(nivel: Nivel, ojo: Ojo, ancho: number): number {
   return (ojo * PROFUNDIDAD[nivel] * ancho) / 2;
+}
+
+/** Mitad de la pantalla en modos dobles (cruzado/paralelo): 'izq' o 'der'; 'unica' en mono y anaglifo. */
+export type MitadPantalla = 'izq' | 'der' | 'unica';
+
+/** X relativa a la mitad donde empezó el arrastre de un deslizador, en coordenadas del ojo de esa
+ *  mitad. En 'der' se resta el ancho de la media vista (ew): la mitad derecha arranca en ew. Puro:
+ *  la usa deslizarA para que, si el puntero cruza la mitad de la pantalla durante el arrastre, el
+ *  valor siga calculándose contra la mitad original (y sature en el extremo del riel) en vez de
+ *  saltar al ojo de la otra mitad. */
+export function xRelativaAlOjo(clientX: number, rectLeft: number, ew: number, mitad: MitadPantalla): number {
+  return mitad === 'der' ? clientX - rectLeft - ew : clientX - rectLeft;
 }
 
 export interface FilaFicha { etiqueta: string; valor: string; enlace?: string; nivelValor?: Nivel; envolver?: boolean }
@@ -163,13 +179,13 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
   if (banda) items.push({ tipo: 'panel', id: 'panel:credito', x: m, y: yCred, w: W - 2 * m, h: hCred, nivel: 'etiqueta' });
   let yC = yCred + pad;
   if (banda) {
-    items.push({ tipo: 'texto', x: m + pad, y: yC, w: iwCred, h: fs * 1.1, nivel: 'etiqueta', texto: 'CRÉDITO', tam: Math.max(10, fs * 0.72), color: COLOR.tenue });
+    items.push({ tipo: 'texto', x: m + pad, y: yC, w: iwCred, h: fs * 1.1, nivel: 'etiqueta', texto: 'CRÉDITO', tam: Math.max(10, fs * 0.72), color: COLOR.tenue, panel: 'panel:credito' });
     yC += fs * 1.15;
-    if (etiquetaUso) { items.push({ tipo: 'texto', x: m + pad, y: yC, w: iwCred, h: rhC(), nivel: 'etiqueta', texto: etiquetaUso, tam: tc, negrita: true, color: COLOR.acento }); yC += rhC(); }
-    for (const l of cred.textos) { items.push({ tipo: 'texto', x: m + pad, y: yC, w: iwCred, h: rhC(), nivel: 'etiqueta', texto: l, tam: tc, color: COLOR.texto }); yC += rhC(); }
+    if (etiquetaUso) { items.push({ tipo: 'texto', x: m + pad, y: yC, w: iwCred, h: rhC(), nivel: 'etiqueta', texto: etiquetaUso, tam: tc, negrita: true, color: COLOR.acento, panel: 'panel:credito' }); yC += rhC(); }
+    for (const l of cred.textos) { items.push({ tipo: 'texto', x: m + pad, y: yC, w: iwCred, h: rhC(), nivel: 'etiqueta', texto: l, tam: tc, color: COLOR.texto, panel: 'panel:credito' }); yC += rhC(); }
     yC += fs * 0.15;
-    for (const l of cred.notas) { items.push({ tipo: 'texto', x: m + pad, y: yC, w: iwCred, h: Math.round(ta * 1.35), nivel: 'etiqueta', texto: l, tam: ta, color: COLOR.tenue }); yC += Math.round(ta * 1.35); }
-    for (const l of cred.avisos) { items.push({ tipo: 'texto', x: m + pad, y: yC, w: iwCred, h: Math.round(ta * 1.35), nivel: 'etiqueta', texto: l, tam: ta, color: COLOR.tenue }); yC += Math.round(ta * 1.35); }
+    for (const l of cred.notas) { items.push({ tipo: 'texto', x: m + pad, y: yC, w: iwCred, h: Math.round(ta * 1.35), nivel: 'etiqueta', texto: l, tam: ta, color: COLOR.tenue, panel: 'panel:credito' }); yC += Math.round(ta * 1.35); }
+    for (const l of cred.avisos) { items.push({ tipo: 'texto', x: m + pad, y: yC, w: iwCred, h: Math.round(ta * 1.35), nivel: 'etiqueta', texto: l, tam: ta, color: COLOR.tenue, panel: 'panel:credito' }); yC += Math.round(ta * 1.35); }
   }
 
   const pw = Math.min(W - 2 * m, Math.round(fs * (angosto ? 28 : 31)));
@@ -183,38 +199,38 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
     const vis = e.objetos.slice(pag * porPag, pag * porPag + porPag);
     const ph = cab + vis.length * (rh + 2) + (paginas > 1 ? rh + g : 0) + (filaNC ? rh + g : 0) + pad * 2;
     items.push({ tipo: 'panel', id: 'panel:lista', x: m, y: yPanel, w: pw, h: ph, nivel: 'etiqueta' });
-    items.push({ tipo: 'texto', x: m + pad, y: yPanel + pad, w: pw - 2 * pad, h: cab, nivel: 'titulo', texto: `Objetos del catálogo (${e.objetos.length})`, tam: fs * 1.15, negrita: true });
+    items.push({ tipo: 'texto', x: m + pad, y: yPanel + pad, w: pw - 2 * pad, h: cab, nivel: 'titulo', texto: `Objetos del catálogo (${e.objetos.length})`, tam: fs * 1.15, negrita: true, panel: 'panel:lista' });
     vis.forEach((o, i) => {
       const yy = yPanel + pad + cab + i * (rh + 2);
-      items.push({ tipo: 'boton', x: m + pad, y: yy, w: pw - 2 * pad, h: rh, nivel: 'valor', texto: recortar(medir, o.titulo, pw - 4 * pad, fs), tam: fs, accion: 'objeto:' + o.id, activo: o.id === e.objetos[e.indice]?.id, alinear: 'izq' });
+      items.push({ tipo: 'boton', x: m + pad, y: yy, w: pw - 2 * pad, h: rh, nivel: 'valor', texto: recortar(medir, o.titulo, pw - 4 * pad, fs), tam: fs, accion: 'objeto:' + o.id, activo: o.id === e.objetos[e.indice]?.id, alinear: 'izq', panel: 'panel:lista' });
     });
     if (filaNC) {
       const yy = yPanel + ph - pad - rh;
-      items.push({ tipo: 'boton', x: m + pad, y: yy, w: pw - 2 * pad, h: rh, nivel: 'valor', texto: e.nc!.mostrar ? `Piezas no comerciales: se muestran (${e.nc!.hay}) · tocá para ocultar` : `Piezas no comerciales: ocultas (${e.nc!.hay}) · tocá para mostrar`, tam: fs * 0.9, accion: 'nc:alternar', activo: e.nc!.mostrar, alinear: 'izq' });
+      items.push({ tipo: 'boton', x: m + pad, y: yy, w: pw - 2 * pad, h: rh, nivel: 'valor', texto: e.nc!.mostrar ? `Piezas no comerciales: se muestran (${e.nc!.hay}) · tocá para ocultar` : `Piezas no comerciales: ocultas (${e.nc!.hay}) · tocá para mostrar`, tam: fs * 0.9, accion: 'nc:alternar', activo: e.nc!.mostrar, alinear: 'izq', panel: 'panel:lista' });
     }
     if (paginas > 1) {
       const yy = yPanel + pad + cab + vis.length * (rh + 2) + g;
-      items.push({ tipo: 'boton', x: m + pad, y: yy, w: Math.round(pw / 2 - pad - g / 2), h: rh, nivel: 'valor', texto: '▲ Anteriores', tam: fs * 0.9, accion: 'pagina:-1' });
-      items.push({ tipo: 'boton', x: m + pw / 2 + g / 2, y: yy, w: Math.round(pw / 2 - pad - g / 2), h: rh, nivel: 'valor', texto: `▼ Siguientes (${pag + 1}/${paginas})`, tam: fs * 0.9, accion: 'pagina:1' });
+      items.push({ tipo: 'boton', x: m + pad, y: yy, w: Math.round(pw / 2 - pad - g / 2), h: rh, nivel: 'valor', texto: '▲ Anteriores', tam: fs * 0.9, accion: 'pagina:-1', panel: 'panel:lista' });
+      items.push({ tipo: 'boton', x: m + pw / 2 + g / 2, y: yy, w: Math.round(pw / 2 - pad - g / 2), h: rh, nivel: 'valor', texto: `▼ Siguientes (${pag + 1}/${paginas})`, tam: fs * 0.9, accion: 'pagina:1', panel: 'panel:lista' });
     }
   } else if (e.paneles.imprimir) {
     const ph0 = yPanel; let yy = ph0 + pad; const iw = pw - 2 * pad; const sub: Item[] = [];
-    sub.push({ tipo: 'texto', x: m + pad, y: yy, w: iw, h: fs * 2, nivel: 'titulo', texto: 'Imprimir la vista actual', tam: fs * 1.15, negrita: true }); yy += fs * 2.2;
+    sub.push({ tipo: 'texto', x: m + pad, y: yy, w: iw, h: fs * 2, nivel: 'titulo', texto: 'Imprimir la vista actual', tam: fs * 1.15, negrita: true, panel: 'panel:impresion' }); yy += fs * 2.2;
     const fila = (etq: string, ops: { t: string; a: string; act: boolean }[]): void => {
-      sub.push({ tipo: 'texto', x: m + pad, y: yy, w: iw, h: fs * 1.3, nivel: 'etiqueta', texto: etq, tam: Math.max(11, fs * 0.8), color: COLOR.tenue }); yy += fs * 1.4;
+      sub.push({ tipo: 'texto', x: m + pad, y: yy, w: iw, h: fs * 1.3, nivel: 'etiqueta', texto: etq, tam: Math.max(11, fs * 0.8), color: COLOR.tenue, panel: 'panel:impresion' }); yy += fs * 1.4;
       let xx = m + pad;
       for (const o of ops) {
         const w = Math.round(medir(o.t, fs * 0.92) + pad * 1.6);
         if (xx + w > m + pw - pad && xx > m + pad) { xx = m + pad; yy += bh + g; }
-        sub.push({ tipo: 'boton', x: xx, y: yy, w, h: bh, nivel: 'valor', texto: o.t, tam: fs * 0.92, accion: o.a, activo: o.act }); xx += w + g;
+        sub.push({ tipo: 'boton', x: xx, y: yy, w, h: bh, nivel: 'valor', texto: o.t, tam: fs * 0.92, accion: o.a, activo: o.act, panel: 'panel:impresion' }); xx += w + g;
       }
       yy += bh + g * 2;
     };
     fila('MODO', e.modos.map((md) => ({ t: angosto ? md.corto : md.nombre, a: 'imodo:' + md.id, act: md.id === e.impresion.modo })));
     fila('TAMAÑO', e.impresion.tamanos.map((t) => ({ t: t.nombre, a: 'itam:' + t.id, act: t.id === e.impresion.tamano })));
     const tg = e.impresion.ocupado ? 'Generando…' : 'Generar PNG';
-    sub.push({ tipo: 'boton', x: m + pad, y: yy, w: Math.round(medir(tg, fs, true) + pad * 2.4), h: bh, nivel: 'valor', texto: tg, accion: e.impresion.ocupado ? undefined : 'generar', primario: true, negrita: true }); yy += bh + g;
-    sub.push({ tipo: 'texto', x: m + pad, y: yy, w: iw, h: fs * 1.3, nivel: 'etiqueta', texto: recortar(medir, 'Incluye la ficha y el crédito completo (autor, licencia y avisos de marca) al pie.', iw, fs * 0.8), tam: fs * 0.8, color: COLOR.tenue }); yy += fs * 1.4;
+    sub.push({ tipo: 'boton', x: m + pad, y: yy, w: Math.round(medir(tg, fs, true) + pad * 2.4), h: bh, nivel: 'valor', texto: tg, accion: e.impresion.ocupado ? undefined : 'generar', primario: true, negrita: true, panel: 'panel:impresion' }); yy += bh + g;
+    sub.push({ tipo: 'texto', x: m + pad, y: yy, w: iw, h: fs * 1.3, nivel: 'etiqueta', texto: recortar(medir, 'Incluye la ficha y el crédito completo (autor, licencia y avisos de marca) al pie.', iw, fs * 0.8), tam: fs * 0.8, color: COLOR.tenue, panel: 'panel:impresion' }); yy += fs * 1.4;
     items.push({ tipo: 'panel', id: 'panel:impresion', x: m, y: ph0, w: pw, h: yy - ph0 + pad, nivel: 'etiqueta' }, ...sub);
   } else if (e.paneles.ajustes) {
     // Panel «Ajustes»: deslizadores que el HUD dibuja duplicados en cada ojo. En objetos 3D controla
@@ -235,9 +251,12 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
       const pct = Math.round(v * 100);
       if (campo === 'ventana') return pct <= 0 ? '0 % (detrás)' : `${pct} %`;
       if (campo === 'relieve') return `${pct} %`;
-      if (pct > 0) return `+${pct} %`;
-      if (pct < 0) return `−${Math.abs(pct)} %`;
-      return '0 %';
+      // Corrimiento de fotos: el paso es 0,5 %, así que las etiquetas llevan 1 decimal (con coma).
+      const r = Math.round(v * 1000) / 10; // 1 decimal exacto, sin caer en −0
+      const t = r.toFixed(1).replace('.', ',');
+      if (r > 0) return `+${t} %`;
+      if (r < 0) return `−${t.replace('-', '')} %`;
+      return '0,0 %';
     };
     // El panel no pisa la banda de crédito (suelo) ni se sale del ancho: se prueban densidades de
     // más holgada a más compacta y se usa la primera que entra (la última mete etiqueta y valor en
@@ -291,14 +310,14 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
       if (prueba.ph <= dispMax) { elegida = prueba; break; }
     }
     if (!elegida) elegida = armar(densidades[densidades.length - 1]);
-    items.push({ tipo: 'panel', id: 'panel:opciones', x: m, y: yPanel, w: pw, h: elegida.ph, nivel: 'etiqueta' }, ...elegida.sub);
+    items.push({ tipo: 'panel', id: 'panel:opciones', x: m, y: yPanel, w: pw, h: elegida.ph, nivel: 'etiqueta' }, ...elegida.sub.map((s) => ({ ...s, panel: 'panel:opciones' } as Item)));
   }
   if (e.aviso) {
     const t = recortar(medir, e.aviso, W - 2 * m - 2 * pad, fs * 0.9);
     const w = medir(t, fs * 0.9) + pad * 2;
     const yAv = Math.max(yPanel, yCred - g - bh);
     items.push({ tipo: 'panel', id: 'panel:aviso', x: W - m - w, y: yAv, w, h: bh, nivel: 'etiqueta' });
-    items.push({ tipo: 'texto', x: W - m - w + pad, y: yAv, w: w - 2 * pad, h: bh, nivel: 'valor', texto: t, tam: fs * 0.9, color: COLOR.acento });
+    items.push({ tipo: 'texto', x: W - m - w + pad, y: yAv, w: w - 2 * pad, h: bh, nivel: 'valor', texto: t, tam: fs * 0.9, color: COLOR.acento, panel: 'panel:aviso' });
   }
   // Botón «Ejes»: esquina inferior derecha, fuera de la botonera, por encima del
   // renglón del aviso (que se dibuja justo sobre la banda de crédito).
@@ -328,17 +347,17 @@ export function dibujar(ctx: CanvasRenderingContext2D, d: Disposicion, ojo: Ojo,
     ctx.save(); ctx.translate(dx, 0);
     for (const it of d.items) {
       if (it.nivel !== nivel) continue;
+      // Clave de opacidad (tanda 4): todo el contenido de un panel comparte la opacidad del panel
+      // (por su id); los botones sueltos usan su acción; el resto no lleva clave propia.
+      const opKey = it.panel ?? (it.tipo === 'panel' ? it.id : it.tipo === 'boton' ? it.accion : undefined);
+      ctx.save();
+      if (opKey) ctx.globalAlpha = opacidades?.[opKey] ?? 1;
       const tam = it.tam ?? d.fs;
       ctx.font = `${it.negrita ? '600 ' : ''}${tam}px ${FUENTE}`;
       if (it.tipo === 'panel') {
-        ctx.save();
-        if (it.id) ctx.globalAlpha = opacidades?.[it.id] ?? 1;
         ctx.fillStyle = COLOR.panel; redondeado(ctx, it.x, it.y, it.w, it.h, d.fs * 0.6); ctx.fill();
         ctx.strokeStyle = COLOR.borde; ctx.lineWidth = 1; ctx.stroke();
-        ctx.restore();
       } else if (it.tipo === 'boton') {
-        ctx.save();
-        if (it.accion) ctx.globalAlpha = opacidades?.[it.accion] ?? 1;
         const lleno = it.activo || it.primario;
         redondeado(ctx, it.x, it.y, it.w, it.h, it.h / 2);
         ctx.fillStyle = lleno ? COLOR.acento : 'rgba(251,247,236,0.97)'; ctx.fill();
@@ -347,7 +366,6 @@ export function dibujar(ctx: CanvasRenderingContext2D, d: Disposicion, ojo: Ojo,
         const izq = it.alinear === 'izq';
         ctx.textAlign = izq ? 'left' : 'center';
         ctx.fillText(it.texto ?? '', izq ? it.x + d.fs * 0.8 : it.x + it.w / 2, it.y + it.h / 2 + 0.5);
-        ctx.restore();
       } else if (it.tipo === 'deslizador') {
         // Riel horizontal limpio con tramo relleno hasta la manija (desde el centro 0 si el riel
         // incluye negativos) y manija circular de acento, con el mismo mapeo que valorDeDeslizadorEnX.
@@ -374,6 +392,7 @@ export function dibujar(ctx: CanvasRenderingContext2D, d: Disposicion, ojo: Ojo,
         ctx.fillText(it.texto ?? '', it.x, it.y + it.h / 2);
         if (it.tipo === 'enlace') { ctx.fillRect(it.x, it.y + it.h / 2 + tam * 0.6, it.w - 2, 1); }
       }
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -418,32 +437,33 @@ export function sobreInterfaz(d: Disposicion, x: number, y: number, ojo: Ojo): b
 
 /** Rectángulos de los elementos atenuables del HUD (tanda 4), en coordenadas de vista base
  *  (0..d.ancho × 0..d.alto, sin el corrimiento estéreo, que mueve cada elemento menos de un 0,2 %
- *  del ancho). Cada botón sale con su acción como id y cada panel abierto con su id de panel:
- *  son las mismas claves que dibujar() busca en el mapa de opacidades. */
+ *  del ancho). Cada panel abierto sale con su id y cada botón FUERA de paneles con su acción como
+ *  id: son las mismas claves que dibujar() busca en el mapa de opacidades. Los botones internos de
+ *  un panel no llevan entrada propia: comparten la opacidad de su panel (clave `panel`). */
 export function rectangulosElementosHud(d: Disposicion): ElementoHudRect[] {
   const out: ElementoHudRect[] = [];
   for (const it of d.items) {
-    if (it.tipo === 'boton' && it.accion) out.push({ id: it.accion, rect: { x: it.x, y: it.y, w: it.w, h: it.h } });
-    else if (it.tipo === 'panel' && it.id) out.push({ id: it.id, rect: { x: it.x, y: it.y, w: it.w, h: it.h } });
+    if (it.tipo === 'panel' && it.id) out.push({ id: it.id, rect: { x: it.x, y: it.y, w: it.w, h: it.h } });
+    else if (it.tipo === 'boton' && it.accion && !it.panel) out.push({ id: it.accion, rect: { x: it.x, y: it.y, w: it.w, h: it.h } });
   }
   return out;
 }
 
 /** Elemento del HUD bajo el punto (coordenadas de vista), para el hover y el toque de la tanda 4:
- *  el id del botón (su acción) o del panel abierto que contiene (xVista, yVista), o null si afuera.
- *  Como tocar(), compensa el corrimiento del ojo; revisa primero los botones (se dibujan encima del
- *  fondo de los paneles) y después los paneles, y dentro de cada pasada de atrás hacia adelante.
- *  No decide el toque real (eso lo hace tocar()): solo marca qué elemento recupera opacidad 1. */
+ *  el id del panel que contiene el punto (incluidos sus textos, enlaces, deslizadores y botones
+ *  internos: todo el panel entero recupera opacidad 1), la acción del botón fuera de paneles, o
+ *  null si afuera. Como tocar(), compensa el corrimiento del ojo y revisa de atrás hacia adelante
+ *  (los botones se dibujan encima del fondo de su panel). No decide el toque real (eso lo hace
+ *  tocar()): solo marca qué elemento recupera opacidad 1. */
 export function elementoBajoPuntero(d: Disposicion, xVista: number, yVista: number, ojo: Ojo = 0): string | null {
   const contiene = (it: Item): boolean =>
     puntoEnRect({ x: xVista - corrimiento(it.nivel, ojo, d.ancho), y: yVista }, { x: it.x, y: it.y, w: it.w, h: it.h });
   for (let i = d.items.length - 1; i >= 0; i--) {
     const it = d.items[i];
-    if (it.tipo === 'boton' && it.accion && contiene(it)) return it.accion;
-  }
-  for (let i = d.items.length - 1; i >= 0; i--) {
-    const it = d.items[i];
-    if (it.tipo === 'panel' && it.id && contiene(it)) return it.id;
+    if (!contiene(it)) continue;
+    if (it.panel) return it.panel; // cualquier ítem dentro de un panel: el panel entero
+    if (it.tipo === 'boton' && it.accion) return it.accion; // botón suelto (botonera superior, ejes)
+    if (it.tipo === 'panel' && it.id) return it.id; // fondo del panel
   }
   return null;
 }

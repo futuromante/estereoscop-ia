@@ -8,7 +8,7 @@ import { ControladorModo, esVisor } from './modo';
 import { parametrosEstereo, rangoProfundidad, rangoVisible, fovVerticalGrados, tanHAjustado, fovVerticalDesdeTanH, distanciaVistaInicial, distanciaMinimaLibre, distanciaSuperficie, type AjustesObjeto3D } from './camara';
 import { AJUSTES_FOTO_INICIAL, camposAjustesVista, limitarAjustesFoto, type AjustesFoto } from './ajustes';
 import { DUBOIS_ROJO_CIAN, DUBOIS_VERDE_MAGENTA } from './anaglifo';
-import { armarDisposicion, dibujar, tocar, sobreInterfaz, corrimiento, valorDeDeslizadorEnX, rectangulosElementosHud, elementoBajoPuntero, FUENTE, type Disposicion, type EstadoHud, type FilaFicha, type Ojo } from './hud';
+import { armarDisposicion, dibujar, tocar, sobreInterfaz, corrimiento, valorDeDeslizadorEnX, xRelativaAlOjo, rectangulosElementosHud, elementoBajoPuntero, FUENTE, type Disposicion, type EstadoHud, type FilaFicha, type Ojo } from './hud';
 import { calcularOpacidadesHud, proyectarCajaARect2D, type CoberturaHud, type Punto2D, type Rect2D } from './transparencia-hud';
 import { acotarObjetivoPaneo, configurarInteraccion, esTeclaPaneo, pasoPaneo, type Vec3 } from './paneo';
 import { puedeAcoplarCostado, esHojaInferior, acotarAlto, acotarAncho, leerFicha, guardarFicha, ALTO_LINEA, ojoDeCopia, desplazamientoTexteo, type EstadoFicha } from './ficha';
@@ -155,8 +155,11 @@ let disp: Disposicion;
 // Toques del HUD sobre el canvas. Los escuchas se registran ANTES de crear OrbitControls: en el
 // mismo elemento los oyentes corren en orden de registro, y así el HUD puede frenar la órbita con
 // stopImmediatePropagation antes de que el control la empiece (botones, paneles y deslizadores).
-/** Deslizador en arrastre: la acción del ítem ('deslizar:<campo>') mientras dura el gesto. */
-let deslizadorActivo: string | null = null;
+/** Deslizador en arrastre: la acción del ítem ('deslizar:<campo>'), la mitad de la pantalla donde
+ *  empezó el gesto ('izq' | 'der' en modos dobles, 'unica' en mono y anaglifo) y el ojo de esa
+ *  mitad. La mitad y el ojo quedan fijados en el pointerdown: si el puntero cruza la mitad de la
+ *  pantalla durante el arrastre, el valor no salta al ojo de la otra mitad (satura en el riel). */
+let arrastrandoDeslizador: { accion: string; mitad: 'izq' | 'der' | 'unica'; ojo: Ojo } | null = null;
 // Tanda 4: transparencia del HUD cuando el objeto 3D o la foto queda debajo de botones y paneles.
 // `hudActivoId` es el botón o panel bajo el puntero (mouse) o el último toque (táctil: se mantiene
 // activo 1500 ms o hasta otro toque) y recupera opacidad 1. `opacidadesHud` es el mapa único que se
@@ -181,7 +184,12 @@ canvas.addEventListener('pointerdown', (ev) => {
   const it = tocar(disp, p.x, p.y, p.ojo);
   if (it?.tipo === 'deslizador' && it.accion) {
     ev.stopImmediatePropagation(); ev.preventDefault();
-    deslizadorActivo = it.accion;
+    // Mitad y ojo fijados al empezar el gesto: el arrastre no cambia de ojo aunque el puntero
+    // cruce la mitad de la pantalla (el valor solo satura en el extremo del riel).
+    const r = canvas.getBoundingClientRect();
+    const { ew } = tam(); const doble = modoCtl.modo === 'cruzado' || modoCtl.modo === 'paralelo';
+    const xVista = ev.clientX - r.left;
+    arrastrandoDeslizador = { accion: it.accion, mitad: doble ? (xVista >= ew ? 'der' : 'izq') : 'unica', ojo: p.ojo };
     marcarHudActivo(elementoBajoPuntero(disp, p.x, p.y, p.ojo), ev.pointerType === 'touch'); // el panel del deslizador vuelve a opacidad 1
     try { canvas.setPointerCapture(ev.pointerId); } catch { /* sin captura: igual funciona dentro del lienzo */ }
     deslizarA(ev);
@@ -189,7 +197,9 @@ canvas.addEventListener('pointerdown', (ev) => {
   }
   if (it?.accion) {
     ev.stopImmediatePropagation(); ev.preventDefault();
-    marcarHudActivo(it.accion, ev.pointerType === 'touch'); // toque: el botón queda legible 1500 ms
+    // El id activo sale de elementoBajoPuntero: un botón interno de un panel marca al panel entero
+    // (los botones internos no llevan opacidad propia); uno suelto, su acción.
+    marcarHudActivo(elementoBajoPuntero(disp, p.x, p.y, p.ojo), ev.pointerType === 'touch'); // toque: el elemento queda legible 1500 ms
     void accion(it.accion);
     return;
   }
@@ -200,7 +210,7 @@ canvas.addEventListener('pointerdown', (ev) => {
 }, { capture: true });
 canvas.addEventListener('pointermove', (ev) => {
   if (!disp) return;
-  if (deslizadorActivo) { deslizarA(ev); return; }
+  if (arrastrandoDeslizador) { deslizarA(ev); return; }
   const p = ubicar(ev);
   if (ev.pointerType !== 'touch') marcarHudActivo(elementoBajoPuntero(disp, p.x, p.y, p.ojo)); // mouse o lápiz: hover al vuelo
   if (tocar(disp, p.x, p.y, p.ojo)) canvas.style.cursor = 'pointer';
@@ -210,22 +220,25 @@ canvas.addEventListener('pointerleave', (ev) => {
   if (ev.pointerType !== 'touch') marcarHudActivo(null); // el toque táctil conserva su temporizador aunque el dedo levante
 });
 const soltarDeslizador = (ev: PointerEvent): void => {
-  if (!deslizadorActivo) return;
-  deslizadorActivo = null;
+  if (!arrastrandoDeslizador) return;
+  arrastrandoDeslizador = null;
   try { canvas.releasePointerCapture(ev.pointerId); } catch { /* la captura ya se soltó sola */ }
   sucio = true; hudSucio = true;
 };
 canvas.addEventListener('pointerup', soltarDeslizador, { capture: true });
 canvas.addEventListener('pointercancel', soltarDeslizador, { capture: true });
-/** Aplica al estado el valor del deslizador activo para la X del evento (con el ojo de este momento:
- *  si el dedo cruza de una mitad a la otra, cada mitad muestra su ojo y el mapeo lo sigue). */
+/** Aplica al estado el valor del deslizador activo para la X del evento, siempre relativa a la
+ *  mitad y al ojo donde empezó el arrastre: si el puntero cruza la mitad de la pantalla en modo
+ *  doble, `xRelativaAlOjo` sigue calculando contra la mitad original y el valor solo satura en el
+ *  extremo del riel (mínimo o máximo), sin saltar al otro extremo. */
 function deslizarA(ev: PointerEvent): void {
-  const accionD = deslizadorActivo;
-  if (!accionD || !disp) return;
-  const it = disp.items.find((i) => i.tipo === 'deslizador' && i.accion === accionD);
-  if (!it) { deslizadorActivo = null; return; }
-  const p = ubicar(ev);
-  fijarAjuste(accionD.split(':')[1] ?? '', valorDeDeslizadorEnX(it, p.x, p.ojo, disp.ancho));
+  const arrastre = arrastrandoDeslizador;
+  if (!arrastre || !disp) return;
+  const it = disp.items.find((i) => i.tipo === 'deslizador' && i.accion === arrastre.accion);
+  if (!it) { arrastrandoDeslizador = null; return; }
+  const r = canvas.getBoundingClientRect();
+  const xOjo = xRelativaAlOjo(ev.clientX, r.left, tam().ew, arrastre.mitad);
+  fijarAjuste(arrastre.accion.split(':')[1] ?? '', valorDeDeslizadorEnX(it, xOjo, arrastre.ojo, disp.ancho));
 }
 
 const controles = new OrbitControls(camara, canvas);
@@ -347,11 +360,13 @@ function actualizarEstereo(): void {
 }
 
 /** Corre los dos planos de la foto montada según los ajustes de corrimiento del par (simétrico: cada
- *  ojo la mitad, hacia afuera; con ajustes neutros los planos quedan exactamente donde estaban). Con
- *  `mono` (impresión en un solo cuadro) quedan centrados en (0, 0): la única vista es el ojo 0, que
- *  ve la capa 1 (ojo izquierdo), y un corrimiento activo correría la hoja entera. Idempotente:
- *  actualizarEstereo lo llama en cada recálculo. Sin foto montada no hace nada. */
-function aplicarCorrimientoFoto(mono = false): void {
+ *  ojo la mitad, hacia afuera; con ajustes neutros los planos quedan exactamente donde estaban). Por
+ *  omisión centra los planos en (0, 0) cuando el modo de pantalla es mono (su única vista es el ojo
+ *  0, que ve la capa 1, y un corrimiento activo correría la foto entera); al salir de mono hacia
+ *  cualquier modo estéreo vuelve el corrimiento guardado en ajustesFoto. La impresión pasa el mono
+ *  explícito. Idempotente: actualizarEstereo lo llama en cada recálculo. Sin foto montada no hace
+ *  nada. */
+function aplicarCorrimientoFoto(mono: boolean = modoCtl.modo === 'mono'): void {
   const grupo = grupoFotoActual;
   if (!grupo) return;
   const planos: THREE.Mesh[] = [];
@@ -893,6 +908,9 @@ function aplicarRecorteRescate(f: FotoRechazada, par: ParRecorte): void {
   obj = resultadoAObjeto(f.r, f.veredicto, tamano, { foto: { forma: 'tarjeta', confianza: null, manual: true } });
   obj.camara_blender = camaraAutomatica(tamano, { azimutGrados: 0, elevacionGrados: 0, margen: 1.02 });
   modoMover = false; aplicarModoInteraccion();
+  // Foto rescatada montada de verdad (era una rechazada y ahora abre con recorte manual): los
+  // ajustes de corrimiento empiezan neutros, igual que en cualquier foto nueva.
+  ajustesFoto = { ...AJUSTES_FOTO_INICIAL };
   aplicarFotoEnEscena(izq, der, obj.luz?.visor);
   actualizarCajaModelo();
   vistaBlender(); actualizarEstereo(); actualizarInterfaz();
@@ -930,8 +948,8 @@ async function abrirFoto(r: ResultadoNormalizado, veredicto: Veredicto, t0: numb
   if (!r.url_archivo) throw new Error('La fuente no informó la imagen.');
   if ((r.tamano_bytes ?? 0) > TOPE_EXTERNO_BYTES) { avisar(TEXTO_TOPE, 7000); throw new Error(TEXTO_TOPE); }
   const sec = ++secuencia; cargando = true; hudSucio = true;
-  // Los ajustes de corrimiento son por foto: una foto nueva empieza neutra (nunca se arrastran a la siguiente).
-  ajustesFoto = { ...AJUSTES_FOTO_INICIAL };
+  // Los ajustes de corrimiento son por foto: se reinician recién cuando la foto nueva se monta de
+  // verdad en la escena (más abajo). Si abrir falla, los ajustes de la foto actual quedan intactos.
   try {
     const resp = await fetch(r.url_archivo);
     if (!resp.ok) throw new Error(`No pude bajar la imagen de la fuente (${resp.status}).`);
@@ -1019,6 +1037,9 @@ async function abrirFoto(r: ResultadoNormalizado, veredicto: Veredicto, t0: numb
     obj = resultadoAObjeto(r, veredicto, tamano, { foto: { forma, confianza } });
     obj.camara_blender = camaraAutomatica(tamano, { azimutGrados: 0, elevacionGrados: 0, margen: 1.02 });
     modoMover = false; aplicarModoInteraccion();
+    // Foto nueva montada de verdad (ya validada y con los planos armados): los ajustes de
+    // corrimiento empiezan neutros; una foto nueva nunca arrastra los de la anterior.
+    ajustesFoto = { ...AJUSTES_FOTO_INICIAL };
     aplicarFotoEnEscena(izq, der, obj.luz?.visor);
     // La foto actual, la escena y el objeto se actualizan juntos, antes de esperar cuadros:
     // así nunca quedan desincronizados si otro pedido o el modal intervienen.
@@ -1260,7 +1281,8 @@ async function accion(a: string): Promise<void> {
     // El visor solo acepta sus cinco modos (mono, cruzado, paralelo, rojo-cian, verde-magenta):
     // los valores del portal (por ejemplo 'anaglifo') no se aceptan ni por la URL ni por acá.
     if (!esVisor(val)) { console.warn('Modo de visor inválido:', val); }
-    else { modoCtl.fijar(val); impresion.modo = modoCtl.modo; const u = new URL(location.href); u.searchParams.set('modo', modoCtl.modo); history.replaceState(null, '', u); }
+    else { modoCtl.fijar(val); impresion.modo = modoCtl.modo; if (obj?.externo?.foto) aplicarCorrimientoFoto(); // mono: centra la foto; estéreo: vuelve el corrimiento guardado
+      const u = new URL(location.href); u.searchParams.set('modo', modoCtl.modo); history.replaceState(null, '', u); }
   }
   else if (k === 'anterior') await elegir(indice - 1);
   else if (k === 'siguiente') await elegir(indice + 1);
@@ -1280,6 +1302,8 @@ async function accion(a: string): Promise<void> {
       paneles.objetos = false; paneles.imprimir = false; paneles.ajustes = false; paneles.ficha = false;
       paneles[p] = nuevo;
       if (!nuevo) paneles.ficha = true;
+      // Pestaña «Fuentes ajenas»: oculta solo mientras el panel «Ajustes» esté abierto.
+      document.body.classList.toggle('panel-ajustes-abierto', Boolean(paneles.ajustes));
     }
   } else if (k === 'acoplar') {
     const { W, H } = ventana();
@@ -1345,7 +1369,7 @@ function ubicar(ev: PointerEvent): { x: number; y: number; ojo: Ojo } {
   return { x, y, ojo };
 }
 // Los escuchas de pointerdown/move/up del HUD están registrados antes de crear OrbitControls
-// (se ve arriba, junto a deslizadorActivo y deslizarA): el orden de registro decide quién corre primero.
+// (se ve arriba, junto a arrastrandoDeslizador y deslizarA): el orden de registro decide quién corre primero.
 window.addEventListener('keydown', (ev) => {
   if (modalRecorte) return;
   const t = ev.target as HTMLElement | null;
@@ -1640,6 +1664,9 @@ function aplicarTexteo(): void {
 function actualizarInterfaz(): void {
   if (!obj) return;
   for (const copia of document.querySelectorAll<HTMLElement>('.ficha-copia')) rellenarCopia(copia);
+  // Pestaña «Fuentes ajenas»: se oculta solo mientras el panel «Ajustes» del HUD esté abierto
+  // (ahí es donde chocan); con el panel cerrado vuelve intacta a su posición original.
+  document.body.classList.toggle('panel-ajustes-abierto', Boolean(paneles.ajustes));
   aplicarFicha();
 }
 

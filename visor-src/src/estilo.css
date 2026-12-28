@@ -170,23 +170,18 @@ button.chip:hover { border-color: var(--acento); }
 #ficha.texteo-anaglifo .niv-etiqueta::before, #ficha.texteo-anaglifo .niv-etiqueta::after { transform: none; }
 
 /* Buscador de fuentes ajenas: botón fijo y panel lateral. */
-/* Pestaña vertical en el borde izquierdo. En escritorio queda al 58 % de la altura (en 1200×720:
-   y ≈ 417..530 px, debajo del panel «Ajustes» del HUD, que termina ≈ 380 px, y encima del crédito,
-   que arranca ≈ 545 px) y en celular vertical (≤ 600 px) al 50 % (en 390×844: y ≈ 422..538 px, bien
-   por debajo del panel «Ajustes» que termina ≈ 321 px y bien por encima del crédito que arranca
-   ≈ 575 px), así no tapa el botón «−» de ningún deslizador en ninguno de los dos ojos. El piso en
-   píxeles de top: max() (392 / 335 px, con margen sobre el panel) es la posición segura: en
-   pantallas más bajas la pestaña nunca sube a la zona del panel superior (con porcentajes puros
-   subiría proporcionalmente y se superpondría). */
+/* Pestaña vertical en el borde izquierdo, al 30 % de la altura: en escritorio queda entre la
+   botonera superior y el crédito, y en celular (vertical y horizontal) también dentro de pantalla,
+   sin pisar el crédito. Cuando choca con el panel «Ajustes» del HUD es solo mientras ese panel
+   está abierto: entonces la pestaña se oculta (body.panel-ajustes-abierto) y al cerrar el panel
+   vuelve intacta a su lugar. */
 #buscador-boton {
-  position: fixed; left: env(safe-area-inset-left, 0px); top: max(58%, 392px); z-index: 1; /* debajo de la ficha (z-index 2): si la ficha llega hasta esa altura, la tapa */
+  position: fixed; left: env(safe-area-inset-left, 0px); top: 30%; z-index: 1; /* debajo de la ficha (z-index 2): si la ficha llega hasta esa altura, la tapa */
   writing-mode: vertical-rl; padding: 14px 7px;
   border-radius: 0 10px 10px 0; border-left: 0;
   box-shadow: 0 1px 4px rgba(37, 34, 29, 0.12);
 }
-@media (max-width: 600px) {
-  #buscador-boton { top: max(50%, 335px); }
-}
+body.panel-ajustes-abierto #buscador-boton { display: none; }
 #buscador {
   position: fixed; inset: 0 auto 0 0; width: 380px; max-width: 92vw;
   box-sizing: border-box; padding: 16px; z-index: 6;
