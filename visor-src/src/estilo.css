@@ -170,13 +170,18 @@ button.chip:hover { border-color: var(--acento); }
 #ficha.texteo-anaglifo .niv-etiqueta::before, #ficha.texteo-anaglifo .niv-etiqueta::after { transform: none; }
 
 /* Buscador de fuentes ajenas: botón fijo y panel lateral. */
-/* Pestaña vertical en el borde izquierdo, al 30 % de la altura: queda en el margen izquierdo, fuera de la botonera y del crédito en las ventanas probadas (en cruzado y paralelo también). */
+/* Pestaña vertical en el borde izquierdo, al 30 % de la altura: en escritorio queda entre la
+   botonera superior y el crédito, y en celular (vertical y horizontal) también dentro de pantalla,
+   sin pisar el crédito. Cuando choca con el panel «Ajustes» del HUD es solo mientras ese panel
+   está abierto: entonces la pestaña se oculta (body.panel-ajustes-abierto) y al cerrar el panel
+   vuelve intacta a su lugar. */
 #buscador-boton {
   position: fixed; left: env(safe-area-inset-left, 0px); top: 30%; z-index: 1; /* debajo de la ficha (z-index 2): si la ficha llega hasta esa altura, la tapa */
   writing-mode: vertical-rl; padding: 14px 7px;
   border-radius: 0 10px 10px 0; border-left: 0;
   box-shadow: 0 1px 4px rgba(37, 34, 29, 0.12);
 }
+body.panel-ajustes-abierto #buscador-boton { display: none; }
 #buscador {
   position: fixed; inset: 0 auto 0 0; width: 380px; max-width: 92vw;
   box-sizing: border-box; padding: 16px; z-index: 6;

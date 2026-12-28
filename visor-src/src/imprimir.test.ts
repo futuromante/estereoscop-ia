@@ -94,6 +94,22 @@ describe('desplazamientoImpresionFoto (corrimiento de las fotos al imprimir)', (
     expect(desplazamientoImpresionFoto(1, ajustes, ancho, false)).toEqual(desplazamientoOjoFoto(1, ajustes, ancho));
   });
 
+  it('en pantalla el modo manda: en mono la foto queda centrada (0, 0) y al salir de mono vuelve el corrimiento guardado', () => {
+    const ajustes = { corrimientoH: 0.05, corrimientoV: -0.02 };
+    const ancho = 1600;
+    // modo mono en pantalla (aplicarCorrimientoFoto centra cuando modoCtl.modo === 'mono'):
+    // los dos planos quedan en (0, 0) aunque el corrimiento guardado sea el máximo
+    expect(desplazamientoImpresionFoto(-1, ajustes, ancho, true)).toEqual({ dx: 0, dy: 0 });
+    expect(desplazamientoImpresionFoto(1, ajustes, ancho, true)).toEqual({ dx: 0, dy: 0 });
+    // al pasar a cualquier modo estéreo (cruzado, paralelo o anaglifo) reaplicar con mono = false
+    // devuelve cada plano exactamente a su mitad del corrimiento guardado
+    expect(desplazamientoImpresionFoto(-1, ajustes, ancho, false)).toEqual(desplazamientoOjoFoto(-1, ajustes, ancho));
+    expect(desplazamientoImpresionFoto(1, ajustes, ancho, false)).toEqual(desplazamientoOjoFoto(1, ajustes, ancho));
+    // y al volver a mono se vuelve a centrar: idempotente, sin corrimiento remanente
+    expect(desplazamientoImpresionFoto(-1, ajustes, ancho, true)).toEqual({ dx: 0, dy: 0 });
+    expect(desplazamientoImpresionFoto(1, ajustes, ancho, true)).toEqual({ dx: 0, dy: 0 });
+  });
+
   it('los tamaños de hoja no cambian con los ajustes (la fase C no toca la disposición)', () => {
     expect(TAMANOS.pantalla).toEqual({ w: 1920, h: 1200, nombre: 'Pantalla (1920 × 1200)' });
     expect(TAMANOS.a4).toEqual({ w: 3508, h: 2480, nombre: 'A4 300 dpi (3508 × 2480)' });
