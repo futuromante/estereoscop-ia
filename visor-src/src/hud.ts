@@ -15,7 +15,7 @@ export const FUENTE = '"Helvetica Neue", Helvetica, Arial, "DejaVu Sans", sans-s
 export type Ojo = -1 | 0 | 1;
 
 export interface Item {
-  tipo: 'panel' | 'texto' | 'boton' | 'enlace';
+  tipo: 'panel' | 'texto' | 'boton' | 'enlace' | 'deslizador';
   x: number; y: number; w: number; h: number;
   nivel: Nivel;
   texto?: string;
@@ -28,6 +28,10 @@ export interface Item {
   alinear?: 'izq' | 'centro';
   accion?: string;
   id?: string;
+  /** Solo deslizadores: rango válido del riel y valor actual (el dibujo y valorDeDeslizadorEnX los usan). */
+  min?: number;
+  max?: number;
+  valor?: number;
 }
 export interface Disposicion { ancho: number; alto: number; fs: number; items: Item[] }
 
@@ -47,8 +51,10 @@ export interface EstadoHud {
   filas: FilaFicha[];
   indice: number;
   objetos: { id: string; titulo: string }[];
-  paneles: { objetos: boolean; ficha: boolean; imprimir: boolean };
+  paneles: { objetos: boolean; ficha: boolean; imprimir: boolean; ajustes?: boolean };
   fichaExpandida?: boolean; // si la ficha HTML está expandida, la banda de crédito del canvas se oculta
+  /** Estado de los ajustes de la fase C que muestra el panel «Ajustes» (neutro si falta). */
+  ajustesEstado?: { ventana: number; relieve: number; corrimientoH: number; corrimientoV: number };
   paginaLista: number;
   impresion: { modo: string; tamano: string; tamanos: { id: string; nombre: string }[]; ocupado: boolean };
   aviso: string;
@@ -122,6 +128,7 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
   if (!e.esFoto) boton('Mover', 'mover', { marcado: Boolean(e.modoMover) });
   boton('Ficha', 'panel:ficha', { marcado: e.paneles.ficha });
   boton('Imprimir', 'panel:imprimir', { marcado: e.paneles.imprimir });
+  boton('Ajustes', 'panel:ajustes', { marcado: Boolean(e.paneles.ajustes) });
   boton('Exportar', 'exportar');
   const yTop = y + bh + g * 2;
 
@@ -144,8 +151,9 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
   let cred = envolverCredito();
   if (cred.h > H * 0.42 && tc > 10) { tc = 10; ta = 10; cred = envolverCredito(); }
   // Con la ficha HTML expandida el crédito completo vive ahí: la banda se oculta para no repetirlo.
-  // Si está oculta o colapsada (solo título y licencia), la banda sigue visible.
-  const banda = !e.paneles.ficha || !e.fichaExpandida || e.paneles.objetos || e.paneles.imprimir;
+  // Si está oculta o colapsada (solo título y licencia), la banda sigue visible. Con el panel
+  // «Ajustes» abierto la banda se respeta igual que con «Objetos» e «Imprimir».
+  const banda = !e.paneles.ficha || !e.fichaExpandida || e.paneles.objetos || e.paneles.imprimir || e.paneles.ajustes;
   const hCred = banda ? cred.h : 0;
   const yCred = H - m - hCred;
   const suelo = banda ? yCred - g : H - m; // los paneles no pisan el crédito
@@ -206,6 +214,82 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
     sub.push({ tipo: 'boton', x: m + pad, y: yy, w: Math.round(medir(tg, fs, true) + pad * 2.4), h: bh, nivel: 'valor', texto: tg, accion: e.impresion.ocupado ? undefined : 'generar', primario: true, negrita: true }); yy += bh + g;
     sub.push({ tipo: 'texto', x: m + pad, y: yy, w: iw, h: fs * 1.3, nivel: 'etiqueta', texto: recortar(medir, 'Incluye la ficha y el crédito completo (autor, licencia y avisos de marca) al pie.', iw, fs * 0.8), tam: fs * 0.8, color: COLOR.tenue }); yy += fs * 1.4;
     items.push({ tipo: 'panel', x: m, y: ph0, w: pw, h: yy - ph0 + pad, nivel: 'etiqueta' }, ...sub);
+  } else if (e.paneles.ajustes) {
+    // Panel «Ajustes»: deslizadores que el HUD dibuja duplicados en cada ojo. En objetos 3D controla
+    // ventana y relieve; en fotos estéreo, el corrimiento horizontal y vertical del par.
+    const ae = e.ajustesEstado ?? { ventana: 0, relieve: 1, corrimientoH: 0, corrimientoV: 0 };
+    const esFotoA = Boolean(e.esFoto);
+    const iw = pw - 2 * pad;
+    const deslizadores = esFotoA
+      ? [
+          { etq: angosto ? 'Horizontal' : 'Corrimiento horizontal', campo: 'corrimientoH', min: -0.08, max: 0.08, paso: 0.005, valor: ae.corrimientoH },
+          { etq: angosto ? 'Vertical' : 'Corrimiento vertical', campo: 'corrimientoV', min: -0.05, max: 0.05, paso: 0.005, valor: ae.corrimientoV },
+        ]
+      : [
+          { etq: 'Ventana', campo: 'ventana', min: 0, max: 1, paso: 0.1, valor: ae.ventana },
+          { etq: 'Relieve', campo: 'relieve', min: 0, max: 1.5, paso: 0.1, valor: ae.relieve },
+        ];
+    const txtValor = (campo: string, v: number): string => {
+      const pct = Math.round(v * 100);
+      if (campo === 'ventana') return pct <= 0 ? '0 % (detrás)' : `${pct} %`;
+      if (campo === 'relieve') return `${pct} %`;
+      if (pct > 0) return `+${pct} %`;
+      if (pct < 0) return `−${Math.abs(pct)} %`;
+      return '0 %';
+    };
+    // El panel no pisa la banda de crédito (suelo) ni se sale del ancho: se prueban densidades de
+    // más holgada a más compacta y se usa la primera que entra (la última mete etiqueta y valor en
+    // la fila del riel, para los casos con el crédito muy alto y el HUD muy chico).
+    const dispMax = Math.max(0, suelo - yPanel);
+    type Densidad = { hCab: number; mTit: number; gap: number; inline: boolean };
+    const densidades: Densidad[] = [
+      { hCab: fs * 1.45, mTit: fs * 1.9, gap: g * 2.5, inline: false },
+      { hCab: fs * 1.25, mTit: fs * 1.6, gap: g * 1.7, inline: false },
+      { hCab: 0, mTit: fs * 1.6, gap: g * 1.2, inline: true },
+    ];
+    const armar = (d: Densidad): { sub: Item[]; ph: number } => {
+      const sub: Item[] = [];
+      let yy = yPanel + pad;
+      sub.push({ tipo: 'texto', x: m + pad, y: yy, w: iw, h: fs * 1.6, nivel: 'titulo', texto: esFotoA ? 'Ajustes de foto' : 'Ajustes estéreo', tam: fs * 1.15, negrita: true });
+      yy += d.mTit;
+      const wB = bh;
+      for (const dz of deslizadores) {
+        const txt = txtValor(dz.campo, dz.valor);
+        const wTxt = Math.round(medir(txt, fs * 0.9));
+        if (d.inline) {
+          const tamE = Math.max(10, fs * 0.8);
+          const wEtq = Math.round(medir(dz.etq, tamE));
+          const xMenos = m + pad + wEtq + g;
+          const xMas = m + pad + iw - wTxt - g - wB;
+          const xRiel = xMenos + wB + g;
+          const wRiel = xMas - g - xRiel;
+          sub.push({ tipo: 'texto', x: m + pad, y: yy, w: wEtq, h: wB, nivel: 'etiqueta', texto: dz.etq, tam: tamE, color: COLOR.tenue });
+          sub.push({ tipo: 'texto', x: m + pad + iw - wTxt, y: yy, w: wTxt, h: wB, nivel: 'valor', texto: txt, tam: fs * 0.9, color: COLOR.acento });
+          sub.push({ tipo: 'boton', x: xMenos, y: yy, w: wB, h: wB, nivel: 'valor', texto: '−', accion: `ajuste:${dz.campo}:${-dz.paso}` });
+          sub.push({ tipo: 'boton', x: xMas, y: yy, w: wB, h: wB, nivel: 'valor', texto: '+', accion: `ajuste:${dz.campo}:${dz.paso}` });
+          if (wRiel > wB) sub.push({ tipo: 'deslizador', x: xRiel, y: yy, w: wRiel, h: wB, nivel: 'valor', min: dz.min, max: dz.max, valor: dz.valor, tam: fs, accion: 'deslizar:' + dz.campo });
+        } else {
+          sub.push({ tipo: 'texto', x: m + pad, y: yy, w: iw, h: d.hCab, nivel: 'etiqueta', texto: dz.etq, tam: Math.max(11, fs * 0.8), color: COLOR.tenue });
+          sub.push({ tipo: 'texto', x: m + pad + iw - wTxt, y: yy, w: wTxt, h: d.hCab, nivel: 'valor', texto: txt, tam: fs * 0.9, color: COLOR.acento });
+          yy += d.hCab + fs * 0.1;
+          sub.push({ tipo: 'boton', x: m + pad, y: yy, w: wB, h: wB, nivel: 'valor', texto: '−', accion: `ajuste:${dz.campo}:${-dz.paso}` });
+          sub.push({ tipo: 'boton', x: m + pw - pad - wB, y: yy, w: wB, h: wB, nivel: 'valor', texto: '+', accion: `ajuste:${dz.campo}:${dz.paso}` });
+          // Riel entre los dos botones, con área de toque que desborda un poco la fila.
+          sub.push({ tipo: 'deslizador', x: m + pad + wB + g, y: yy - g / 2, w: pw - 2 * (pad + wB + g), h: wB + g, nivel: 'valor', min: dz.min, max: dz.max, valor: dz.valor, tam: fs, accion: 'deslizar:' + dz.campo });
+        }
+        yy += wB + d.gap;
+      }
+      sub.push({ tipo: 'boton', x: m + pad, y: yy, w: iw, h: bh, nivel: 'valor', texto: 'Restablecer', accion: 'ajustes:restablecer' });
+      yy += bh + pad;
+      return { sub, ph: yy - yPanel };
+    };
+    let elegida: { sub: Item[]; ph: number } | null = null;
+    for (const d of densidades) {
+      const prueba = armar(d);
+      if (prueba.ph <= dispMax) { elegida = prueba; break; }
+    }
+    if (!elegida) elegida = armar(densidades[densidades.length - 1]);
+    items.push({ tipo: 'panel', x: m, y: yPanel, w: pw, h: elegida.ph, nivel: 'etiqueta' }, ...elegida.sub);
   }
   if (e.aviso) {
     const t = recortar(medir, e.aviso, W - 2 * m - 2 * pad, fs * 0.9);
@@ -253,6 +337,26 @@ export function dibujar(ctx: CanvasRenderingContext2D, d: Disposicion, ojo: Ojo,
         const izq = it.alinear === 'izq';
         ctx.textAlign = izq ? 'left' : 'center';
         ctx.fillText(it.texto ?? '', izq ? it.x + d.fs * 0.8 : it.x + it.w / 2, it.y + it.h / 2 + 0.5);
+      } else if (it.tipo === 'deslizador') {
+        // Riel horizontal limpio con tramo relleno hasta la manija (desde el centro 0 si el riel
+        // incluye negativos) y manija circular de acento, con el mismo mapeo que valorDeDeslizadorEnX.
+        const tamS = it.tam ?? 12;
+        const rm = Math.max(8, Math.round(tamS * 0.75)); // radio de la manija
+        const hR = Math.max(4, Math.round(tamS * 0.3)); // grosor del riel
+        const min = it.min ?? 0, max = it.max ?? 1, valor = it.valor ?? min;
+        const cy = it.y + it.h / 2;
+        const span = Math.max(0, it.w - 2 * rm);
+        const fraccion = (v: number): number => (max > min ? Math.max(0, Math.min(1, (v - min) / (max - min))) : 0);
+        const cx = it.x + rm + fraccion(valor) * span;
+        const c0 = it.x + rm + fraccion(0) * span;
+        redondeado(ctx, it.x, cy - hR / 2, it.w, hR, hR / 2);
+        ctx.fillStyle = COLOR.borde; ctx.fill();
+        const inicio = min < 0 ? c0 : it.x; // con min ≥ 0 el tramo arranca en el principio del riel
+        const a = Math.min(cx, inicio), b = Math.max(cx, inicio);
+        if (b - a >= 1) { redondeado(ctx, a, cy - hR / 2, b - a, hR, hR / 2); ctx.fillStyle = COLOR.acento; ctx.fill(); }
+        ctx.beginPath(); ctx.arc(cx, cy, rm, 0, Math.PI * 2);
+        ctx.fillStyle = COLOR.acento; ctx.fill();
+        ctx.strokeStyle = COLOR.sobreAcento; ctx.lineWidth = Math.max(1.5, tamS * 0.14); ctx.stroke();
       } else {
         ctx.textAlign = 'left';
         ctx.fillStyle = it.tipo === 'enlace' ? COLOR.acento : it.color ?? COLOR.texto;
@@ -264,7 +368,9 @@ export function dibujar(ctx: CanvasRenderingContext2D, d: Disposicion, ojo: Ojo,
   }
 }
 
-/** Qué elemento accionable cae bajo el punto (coordenadas del ojo), considerando el corrimiento de su nivel. */
+/** Qué elemento accionable cae bajo el punto (coordenadas del ojo), considerando el corrimiento de su
+ *  nivel. Los deslizadores se seleccionan igual que los botones (compensando el corrimiento del ojo);
+ *  el valor para la X tocada lo resuelve valorDeDeslizadorEnX. */
 export function tocar(d: Disposicion, x: number, y: number, ojo: Ojo): Item | null {
   for (const nivel of [...ORDEN].reverse()) {
     const dx = corrimiento(nivel, ojo, d.ancho);
@@ -276,8 +382,25 @@ export function tocar(d: Disposicion, x: number, y: number, ojo: Ojo): Item | nu
   }
   return null;
 }
-/** ¿El punto cae sobre algún panel o botón? (para no girar el modelo al tocar la interfaz) */
+/** Valor de un deslizador para una X tocada o arrastrada (coordenadas del ojo), acotado a [min, max].
+ *  Puro: compensa el corrimiento estéreo del nivel del ítem y usa el mismo mapeo que el dibujo
+ *  (la manija viaja insetada por su radio dentro de los extremos del riel). */
+export function valorDeDeslizadorEnX(item: Item, xOjo: number, ojo: Ojo, anchoOjo: number): number {
+  const minBruto = item.min ?? 0;
+  const maxBruto = item.max ?? 1;
+  const min = Number.isFinite(minBruto) ? minBruto : 0;
+  const max = Number.isFinite(maxBruto) ? maxBruto : 1;
+  const dx = corrimiento(item.nivel, ojo, anchoOjo);
+  const tam = item.tam ?? 12;
+  const rm = Math.max(8, Math.round(tam * 0.75)); // radio de la manija: el mismo cálculo que en dibujar()
+  const span = item.w - 2 * rm;
+  const t = span > 0 ? (xOjo - dx - (item.x + rm)) / span : 0;
+  const tc = Math.max(0, Math.min(1, Number.isFinite(t) ? t : 0));
+  return min + tc * (max - min);
+}
+
+/** ¿El punto cae sobre algún panel, botón, enlace o deslizador? (para no girar el modelo al tocar la interfaz) */
 export function sobreInterfaz(d: Disposicion, x: number, y: number, ojo: Ojo): boolean {
-  return d.items.some((it) => (it.tipo === 'panel' || it.tipo === 'boton' || it.tipo === 'enlace') &&
+  return d.items.some((it) => (it.tipo === 'panel' || it.tipo === 'boton' || it.tipo === 'enlace' || it.tipo === 'deslizador') &&
     x - corrimiento(it.nivel, ojo, d.ancho) >= it.x && x - corrimiento(it.nivel, ojo, d.ancho) <= it.x + it.w && y >= it.y && y <= it.y + it.h);
 }
