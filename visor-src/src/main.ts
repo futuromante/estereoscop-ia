@@ -5,9 +5,10 @@ import { cargarCatalogo, cargarModelo, completarCamara, urlLicencia, pieImpresio
 import { Visor3D, type Ojos } from './escena';
 import { ajustarOjosCatalogo } from './ojos-catalogo';
 import { ControladorModo, esVisor } from './modo';
-import { parametrosEstereo, rangoProfundidad, rangoVisible, fovVerticalGrados, tanHAjustado, fovVerticalDesdeTanH, distanciaVistaInicial, distanciaMinimaLibre, distanciaSuperficie } from './camara';
+import { parametrosEstereo, rangoProfundidad, rangoVisible, fovVerticalGrados, tanHAjustado, fovVerticalDesdeTanH, distanciaVistaInicial, distanciaMinimaLibre, distanciaSuperficie, factoresAjusteEstereo, limitarAjustesObjeto, type AjustesObjeto3D } from './camara';
+import { AJUSTES_FOTO_INICIAL, AJUSTES_OBJETO_INICIAL, desplazamientoOjoFoto, limitarAjustesFoto, type AjustesFoto } from './ajustes';
 import { DUBOIS_ROJO_CIAN, DUBOIS_VERDE_MAGENTA } from './anaglifo';
-import { armarDisposicion, dibujar, tocar, sobreInterfaz, corrimiento, FUENTE, type Disposicion, type EstadoHud, type FilaFicha, type Ojo } from './hud';
+import { armarDisposicion, dibujar, tocar, sobreInterfaz, corrimiento, valorDeDeslizadorEnX, FUENTE, type Disposicion, type EstadoHud, type FilaFicha, type Ojo } from './hud';
 import { acotarObjetivoPaneo, configurarInteraccion, esTeclaPaneo, pasoPaneo, type Vec3 } from './paneo';
 import { puedeAcoplarCostado, esHojaInferior, acotarAlto, acotarAncho, leerFicha, guardarFicha, ALTO_LINEA, ojoDeCopia, desplazamientoTexteo, type EstadoFicha } from './ficha';
 import { imprimir, TAMANOS, type Modo, type Tamano, type ResultadoImpresion } from './imprimir';
@@ -94,7 +95,11 @@ const SOLO_LIBRE = import.meta.env.VITE_SOLO_LIBRE === '1';
  *  ocular y la convergencia calculadas por el motor se multiplican por los factores del controlador (1 = sin cambio). */
 const modoUrl = q.get('modo');
 const modoCtl = new ControladorModo({ persistir: false, almacenamiento: null, inicial: esVisor(modoUrl) ? modoUrl : 'cruzado' });
-const paneles = { objetos: false, ficha: true, imprimir: false };
+const paneles = { objetos: false, ficha: true, imprimir: false, ajustes: false };
+/** Ajustes de la fase C: ventana y relieve de los objetos 3D (empiezan neutros, 100 % idéntico a antes). */
+let ajustesObjeto: AjustesObjeto3D = { ...AJUSTES_OBJETO_INICIAL };
+/** Ajustes de la fase C para fotos estéreo: corrimiento del par (por foto, nunca se arrastra a la siguiente). */
+let ajustesFoto: AjustesFoto = { ...AJUSTES_FOTO_INICIAL };
 const fichaEst: EstadoFicha = leerFicha(window.innerHeight || 800, window.innerWidth || 1200);
 let paginaLista = 0, aviso = '', avisoHasta = 0;
 const impresion: { modo: Modo; tamano: Tamano; ocupado: boolean } = { modo: modoCtl.modo, tamano: 'pantalla', ocupado: false };
@@ -145,6 +150,51 @@ for (const ojo of [-1, 0, 1] as Ojo[]) {
 const medidor = document.createElement('canvas').getContext('2d')!;
 const medir = (t: string, tam: number, negrita = false): number => { medidor.font = `${negrita ? '600 ' : ''}${tam}px ${FUENTE}`; return medidor.measureText(t).width; };
 let disp: Disposicion;
+
+// Toques del HUD sobre el canvas. Los escuchas se registran ANTES de crear OrbitControls: en el
+// mismo elemento los oyentes corren en orden de registro, y así el HUD puede frenar la órbita con
+// stopImmediatePropagation antes de que el control la empiece (botones, paneles y deslizadores).
+/** Deslizador en arrastre: la acción del ítem ('deslizar:<campo>') mientras dura el gesto. */
+let deslizadorActivo: string | null = null;
+canvas.addEventListener('pointerdown', (ev) => {
+  if (!disp) return;
+  const p = ubicar(ev);
+  const it = tocar(disp, p.x, p.y, p.ojo);
+  if (it?.tipo === 'deslizador' && it.accion) {
+    ev.stopImmediatePropagation(); ev.preventDefault();
+    deslizadorActivo = it.accion;
+    try { canvas.setPointerCapture(ev.pointerId); } catch { /* sin captura: igual funciona dentro del lienzo */ }
+    deslizarA(ev);
+    return;
+  }
+  if (it?.accion) { ev.stopImmediatePropagation(); ev.preventDefault(); void accion(it.accion); return; }
+  if (sobreInterfaz(disp, p.x, p.y, p.ojo)) { ev.stopImmediatePropagation(); ev.preventDefault(); }
+}, { capture: true });
+canvas.addEventListener('pointermove', (ev) => {
+  if (!disp) return;
+  if (deslizadorActivo) { deslizarA(ev); return; }
+  const p = ubicar(ev);
+  if (tocar(disp, p.x, p.y, p.ojo)) canvas.style.cursor = 'pointer';
+  else canvas.style.cursor = (Boolean(obj?.externo?.foto) || modoMover) ? 'move' : 'grab';
+}, { capture: true });
+const soltarDeslizador = (ev: PointerEvent): void => {
+  if (!deslizadorActivo) return;
+  deslizadorActivo = null;
+  try { canvas.releasePointerCapture(ev.pointerId); } catch { /* la captura ya se soltó sola */ }
+  sucio = true; hudSucio = true;
+};
+canvas.addEventListener('pointerup', soltarDeslizador, { capture: true });
+canvas.addEventListener('pointercancel', soltarDeslizador, { capture: true });
+/** Aplica al estado el valor del deslizador activo para la X del evento (con el ojo de este momento:
+ *  si el dedo cruza de una mitad a la otra, cada mitad muestra su ojo y el mapeo lo sigue). */
+function deslizarA(ev: PointerEvent): void {
+  const accionD = deslizadorActivo;
+  if (!accionD || !disp) return;
+  const it = disp.items.find((i) => i.tipo === 'deslizador' && i.accion === accionD);
+  if (!it) { deslizadorActivo = null; return; }
+  const p = ubicar(ev);
+  fijarAjuste(accionD.split(':')[1] ?? '', valorDeDeslizadorEnX(it, p.x, p.ojo, disp.ancho));
+}
 
 const controles = new OrbitControls(camara, canvas);
 controles.enableDamping = q.get('prueba') !== '1'; controles.dampingFactor = 0.12; controles.screenSpacePanning = true;
@@ -233,11 +283,19 @@ function actualizarEstereo(): void {
   rango = rangoVisible(girando ? v.muestra : v.puntos, camara.position.toArray() as [number, number, number], adelante.toArray() as [number, number, number],
     derecha.toArray() as [number, number, number], arriba.toArray() as [number, number, number], tanH, tanH / aspecto, v.diagonal * 1e-3);
   const p = parametrosEstereo(rango.zCercano, rango.zLejano, tanH, { disparidadMax: cb.disparidad_max_fraccion_ancho, margenVentana: cb.margen_ventana });
+  // Ajustes de la fase C (ventana y relieve) como factores de exhibición: con los neutros (ventana 0,
+  // relieve 1) los factores son { separacion: 1, convergencia: 1 } y el resultado es 100 % idéntico
+  // al anterior. En fotos no aplican: la disparidad ya está en las tomas y el par se corre aparte.
+  if (!obj.externo?.foto) {
+    const fact = factoresAjusteEstereo(rango.zCercano, rango.zLejano, p.convergencia, ajustesObjeto);
+    modoCtl.setSeparacion(fact.separacion);
+    modoCtl.setConvergencia(fact.convergencia);
+  }
   // Factores de exhibición del controlador de modos (1 = sin cambio).
   ojos = { base: p.base * modoCtl.separacion, convergencia: p.convergencia * modoCtl.convergencia, tanH, aspecto, cerca: Math.min(v.diagonal * 0.02, rango.zCercano * 0.5), lejos: rango.zLejano + v.diagonal * 4 };
   // Fotos estéreo reales: la disparidad ya está en las fotos; las cámaras no se separan y no se gira.
   aplicarModoInteraccion();
-  if (obj.externo?.foto) { ojos.base = 0; ojos.convergencia = camara.position.distanceTo(controles.target); }
+  if (obj.externo?.foto) { ojos.base = 0; ojos.convergencia = camara.position.distanceTo(controles.target); aplicarCorrimientoFoto(); }
   // La base ya sale del rango de profundidad (disparidad ≤ tope): al acercarse se achica sola. Acá solo se mide cuánto.
   const dist = camara.position.distanceTo(controles.target);
   if (dist < cb.distancia * 0.98 && !obj.externo?.foto) {
@@ -249,6 +307,37 @@ function actualizarEstereo(): void {
     escalaObservador = pRef.base > 0 && dist > 0 ? Math.min(1, (p.base / dist) / (pRef.base / cb.distancia)) : 1;
   } else escalaObservador = 1;
   camara.aspect = aspecto; camara.fov = fovVerticalDesdeTanH(tanH, aspecto); camara.near = ojos.cerca; camara.far = ojos.lejos; camara.updateProjectionMatrix();
+}
+
+/** Corre los dos planos de la foto montada según los ajustes de corrimiento del par (simétrico: cada
+ *  ojo la mitad, hacia afuera; con ajustes neutros los planos quedan exactamente donde estaban).
+ *  Idempotente: actualizarEstereo lo llama en cada recálculo. Sin foto montada no hace nada. */
+function aplicarCorrimientoFoto(): void {
+  const grupo = grupoFotoActual;
+  if (!grupo) return;
+  const planos: THREE.Mesh[] = [];
+  grupo.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) planos.push(m); });
+  if (planos.length !== 2) return;
+  for (const plano of planos) {
+    // Capa 1 = ojo izquierdo (máscara 2), capa 2 = ojo derecho (máscara 4): lo monta aplicarFotoEnEscena.
+    const ojo: -1 | 0 | 1 = (plano.layers.mask & 2) !== 0 ? -1 : (plano.layers.mask & 4) !== 0 ? 1 : 0;
+    // El ancho del desplazamiento es el del plano montado (el recorte manual puede cambiar el aspecto).
+    const ancho = (plano.geometry as THREE.PlaneGeometry).parameters.width;
+    const d = desplazamientoOjoFoto(ojo, ajustesFoto, ancho);
+    plano.position.x = d.dx;
+    plano.position.y = d.dy;
+  }
+}
+
+/** Fija un ajuste por nombre de campo (ventana, relieve, corrimientoH, corrimientoV), acotado con su
+ *  limitador; en fotos corre los planos al momento. Usado por los deslizadores del HUD y por «accion». */
+function fijarAjuste(campo: string, valor: number): void {
+  if (campo === 'ventana') ajustesObjeto = limitarAjustesObjeto({ ...ajustesObjeto, ventana: valor });
+  else if (campo === 'relieve') ajustesObjeto = limitarAjustesObjeto({ ...ajustesObjeto, relieve: valor });
+  else if (campo === 'corrimientoH') { ajustesFoto = limitarAjustesFoto({ ...ajustesFoto, corrimientoH: valor }); aplicarCorrimientoFoto(); }
+  else if (campo === 'corrimientoV') { ajustesFoto = limitarAjustesFoto({ ...ajustesFoto, corrimientoV: valor }); aplicarCorrimientoFoto(); }
+  else return;
+  sucio = true; hudSucio = true;
 }
 
 /** Al acercarse, la cámara se frena antes de la superficie (cilindro de puntos sobre el eje de mirada), con un margen chico. */
@@ -400,6 +489,7 @@ function estadoHud(ancho: number, alto: number): EstadoHud {
     aviso: Date.now() < avisoHasta ? aviso : '', sugerencia: cargando ? 'Cargando el modelo…' : sug,
     ejes: v.ejesVisibles,
     esFoto: Boolean(obj.externo?.foto), modoMover,
+    ajustesEstado: { ventana: ajustesObjeto.ventana, relieve: ajustesObjeto.relieve, corrimientoH: ajustesFoto.corrimientoH, corrimientoV: ajustesFoto.corrimientoV },
     credito: { texto: obj.atribucion.texto, avisos: obj.atribucion.avisos_marca ?? [], nota: obj.atribucion.nota, etiqueta: etiquetaUso(obj) },
     nc: { hay: hayNC, mostrar: mostrarNC },
   };
@@ -711,6 +801,8 @@ async function abrirFoto(r: ResultadoNormalizado, veredicto: Veredicto, t0: numb
   if (!r.url_archivo) throw new Error('La fuente no informó la imagen.');
   if ((r.tamano_bytes ?? 0) > TOPE_EXTERNO_BYTES) { avisar(TEXTO_TOPE, 7000); throw new Error(TEXTO_TOPE); }
   const sec = ++secuencia; cargando = true; hudSucio = true;
+  // Los ajustes de corrimiento son por foto: una foto nueva empieza neutra (nunca se arrastran a la siguiente).
+  ajustesFoto = { ...AJUSTES_FOTO_INICIAL };
   try {
     const resp = await fetch(r.url_archivo);
     if (!resp.ok) throw new Error(`No pude bajar la imagen de la fuente (${resp.status}).`);
@@ -1046,7 +1138,8 @@ async function accion(a: string): Promise<void> {
       if (fichaEst.expandida) { paneles.objetos = false; paneles.imprimir = false; paneles.ficha = true; }
     } else {
       const nuevo = !paneles[p];
-      paneles.objetos = false; paneles.imprimir = false; paneles.ficha = false; paneles[p] = nuevo;
+      paneles.objetos = false; paneles.imprimir = false; paneles.ajustes = false; paneles.ficha = false;
+      paneles[p] = nuevo;
       if (!nuevo) paneles.ficha = true;
     }
   } else if (k === 'acoplar') {
@@ -1084,6 +1177,22 @@ async function accion(a: string): Promise<void> {
   else if (k === 'generar') {
     try { const r = await generar(); r.canvas.toBlob((b) => b && bajar(`estereo_${obj.id}_${r.disposicion.modo}_${impresion.tamano}.png`, b), 'image/png'); avisar('PNG listo: se descargó.'); }
     catch (e) { avisar(String((e as Error).message ?? e), 6000); }
+  } else if (k === 'ajuste') {
+    // Botones −/+ del panel «Ajustes»: delta fijo sumado al valor actual, acotado por el limitador.
+    const [campo, crudo] = (val ?? '').split(':');
+    const delta = Number(crudo);
+    if (Number.isFinite(delta)) {
+      const actual = campo === 'ventana' ? ajustesObjeto.ventana
+        : campo === 'relieve' ? ajustesObjeto.relieve
+        : campo === 'corrimientoH' ? ajustesFoto.corrimientoH
+        : campo === 'corrimientoV' ? ajustesFoto.corrimientoV : NaN;
+      if (Number.isFinite(actual)) fijarAjuste(campo, actual + delta);
+    }
+  } else if (k === 'ajustes' && val === 'restablecer') {
+    // «Restablecer» vuelve SOLO los ajustes: no toca el modo ni el zoom (nunca modoCtl.reset()).
+    if (obj?.externo?.foto) ajustesFoto = { ...AJUSTES_FOTO_INICIAL };
+    else { ajustesObjeto = { ...AJUSTES_OBJETO_INICIAL }; modoCtl.restablecerAjustes(); }
+    aplicarCorrimientoFoto();
   } else if (k === 'abrir') window.open(val, '_blank', 'noopener');
   hudSucio = true; sucio = true;
 }
@@ -1096,17 +1205,8 @@ function ubicar(ev: PointerEvent): { x: number; y: number; ojo: Ojo } {
   else if (modo !== 'mono') ojo = 0; // anaglifo: el punto medio entre los dos ojos
   return { x, y, ojo };
 }
-canvas.addEventListener('pointerdown', (ev) => {
-  if (!disp) return; const p = ubicar(ev); const it = tocar(disp, p.x, p.y, p.ojo);
-  if (it?.accion) { ev.stopImmediatePropagation(); ev.preventDefault(); void accion(it.accion); return; }
-  if (sobreInterfaz(disp, p.x, p.y, p.ojo)) { ev.stopImmediatePropagation(); ev.preventDefault(); }
-}, { capture: true });
-canvas.addEventListener('pointermove', (ev) => {
-  if (!disp) return;
-  const p = ubicar(ev);
-  if (tocar(disp, p.x, p.y, p.ojo)) canvas.style.cursor = 'pointer';
-  else canvas.style.cursor = (Boolean(obj?.externo?.foto) || modoMover) ? 'move' : 'grab';
-});
+// Los escuchas de pointerdown/move/up del HUD están registrados antes de crear OrbitControls
+// (se ve arriba, junto a deslizadorActivo y deslizarA): el orden de registro decide quién corre primero.
 window.addEventListener('keydown', (ev) => {
   if (modalRecorte) return;
   const t = ev.target as HTMLElement | null;
@@ -1133,6 +1233,29 @@ window.__visor = {
   listo: false,
   modo: (m: Modo) => accion('modo:' + m),
   ejes: (valor?: boolean): boolean => { if (valor !== undefined) { v.setEjes(valor); hudSucio = true; sucio = true; } return v.ejesVisibles; },
+  /** Ajustes de la fase C (ventana/relieve y corrimiento de fotos): lectura y control limpios para
+   *  la fase E (ejes) y las pruebas automatizadas, sin duplicar el estado del visor. */
+  ajustes: {
+    obtener: (): { objeto: AjustesObjeto3D; foto: AjustesFoto } => ({ objeto: { ...ajustesObjeto }, foto: { ...ajustesFoto } }),
+    fijarObjeto: (parcial: Partial<AjustesObjeto3D>): AjustesObjeto3D => {
+      ajustesObjeto = limitarAjustesObjeto({ ...ajustesObjeto, ...parcial });
+      sucio = true; hudSucio = true;
+      return { ...ajustesObjeto };
+    },
+    fijarFoto: (parcial: Partial<AjustesFoto>): AjustesFoto => {
+      ajustesFoto = limitarAjustesFoto({ ...ajustesFoto, ...parcial });
+      aplicarCorrimientoFoto();
+      sucio = true; hudSucio = true;
+      return { ...ajustesFoto };
+    },
+    restablecer: (): void => {
+      ajustesObjeto = { ...AJUSTES_OBJETO_INICIAL };
+      ajustesFoto = { ...AJUSTES_FOTO_INICIAL };
+      modoCtl.restablecerAjustes();
+      aplicarCorrimientoFoto();
+      sucio = true; hudSucio = true;
+    },
+  },
   accion,
   elegir: async (id: string) => { const i = catalogo.objetos.findIndex((o) => o.id === id); if (i < 0) throw new Error('Objeto no encontrado: ' + id); await elegir(i); },
   estadoInteraccion: () => ({
