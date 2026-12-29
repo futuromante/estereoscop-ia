@@ -10,6 +10,7 @@ const MODULOS = {
   visores: () => import('./vistas/texto.js'),
   lugares: () => import('./vistas/lugares.js'),
   formulas: () => import('./vistas/formulas.js'),
+  cubo: () => import('./vistas/cubo.js'),
   visor: () => import('./vistas/visor.js'),
   editor: () => import('./vistas/editor.js'),
   'como-se-hizo': () => import('./vistas/texto.js'),
@@ -24,6 +25,7 @@ const ENLACES = [
   ['visores', 'nav.visores'],
   ['lugares', 'nav.lugares'],
   ['formulas', 'nav.formulas'],
+  ['cubo', 'nav.cubo'],
   ['editor', 'nav.editor'],
   ['como-se-hizo', 'nav.como'],
   ['por-que', 'nav.porque'],
@@ -174,7 +176,7 @@ async function montar(ruta) {
   delete document.body.dataset.fondo;
   delete document.body.dataset.diseno;
   if (ruta === 'portal' || ruta === 'visor') document.body.dataset.fondo = 'oscuro';
-  if (ruta === 'mi-acercamiento' || ruta === 'visores' || ruta === 'lugares' || ruta === 'formulas' || ruta === 'como-se-hizo' || ruta === 'por-que') {
+  if (ruta === 'mi-acercamiento' || ruta === 'visores' || ruta === 'lugares' || ruta === 'formulas' || ruta === 'cubo' || ruta === 'como-se-hizo' || ruta === 'por-que') {
     document.body.dataset.diseno = 'margen';
   }
 

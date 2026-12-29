@@ -561,9 +561,38 @@ a.formulas-catalogo-chip:hover { color: var(--acento-texto); text-decoration: no
   .formulas-destacados { margin-bottom: var(--esp-3); }
 }
 
+/* ── Cubo (educubo APL, pestaña escrita de cero) ── */
+.cubo { max-width: 48rem; margin: 0 auto; }
+.cubo h1 { margin-top: var(--esp-2); }
+.cubo-subtitulo { font: 400 1.05rem/1.6 var(--serif); }
+.cubo-credito { font-size: .85rem; color: var(--suave); margin-bottom: .25rem; }
+.cubo-licencia { font-size: .85rem; color: var(--suave); margin-bottom: var(--esp-3); }
+.cubo-figura { margin: 0 0 var(--esp-2); }
+.cubo-figura estereo-vista { --ev-aspecto: 16 / 9; width: 100%; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--ev-fondo); }
+.cubo-controles { font-size: .9rem; margin: 0 0 var(--esp-2); }
+.cubo-reticula { display: inline-flex; align-items: center; gap: .4rem; }
+.cubo-ajustes {
+  border: 1px solid var(--linea); border-radius: var(--radio);
+  padding: var(--esp-1) var(--esp-2); margin: 0 0 var(--esp-3);
+}
+.cubo-ajustes summary { cursor: pointer; font: 600 1rem/1.3 var(--serif); }
+.cubo-ajustes[open] summary { margin-bottom: var(--esp-1); }
+.cubo-ajuste { display: grid; gap: .3rem; font-size: .9rem; margin-top: var(--esp-1); }
+.cubo-ajuste-rotulo { display: flex; justify-content: space-between; gap: var(--esp-2); font-family: var(--mono); }
+.cubo-ajuste output { color: var(--acento-texto); }
+.cubo-ajuste input[type="range"] { width: 100%; accent-color: var(--acento); }
+.cubo-ajustes button {
+  font: 500 .9rem/1.3 var(--sans); color: var(--texto); background: var(--superficie);
+  border: 1px solid var(--linea); border-radius: var(--radio); padding: .5rem .8rem; cursor: pointer;
+  margin-top: var(--esp-2);
+}
+.cubo-ajustes button:hover { border-color: var(--acento); }
+
 @media print {
   .lugar-pie { display: block !important; visibility: visible !important; }
   .lugar-figura { break-inside: avoid; }
+  .cubo-figura { break-inside: avoid; }
   .ejes-controles { display: none; }
+  .cubo-controles, .cubo-ajustes { display: none; }
   .vista-barra { display: none; }
 }

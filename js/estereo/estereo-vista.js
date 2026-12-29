@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Visor3D } from './escena.js';
 import { DUBOIS_ROJO_CIAN, mezclarAnaglifo } from './anaglifo.js';
-import { parametrosEstereo, rangoVisible, REGLAS_BLENDER } from './camara.js';
+import { parametrosEstereo, rangoVisible, REGLAS_BLENDER, factoresAjusteEstereo, limitarAjustesObjeto } from './camara.js';
 import { MODOS, leerModo, fijarModo, alCambiarModo, movimientoReducido, hayWebGL, limitarZoom } from './modo.js';
 
 /** Lector mínimo de CONSTELACIÓN 0.1 / osamenta 0.1 (solo lectura, aproximado). Devuelve [{texto, x, y, z}] en em.
@@ -84,7 +84,7 @@ function _parseHex(hex) {
 
 export class EstereoVista extends HTMLElement {
   static get observedAttributes() {
-    return ['modo', 'src', 'izq', 'der', 'texto', 'fondo', 'azimut', 'elevacion', 'girar', 'profundidad', 'poster', 'llenado'];
+    return ['modo', 'src', 'izq', 'der', 'texto', 'fondo', 'azimut', 'elevacion', 'girar', 'profundidad', 'poster', 'llenado', 'paneo'];
   }
 
   constructor() {
@@ -132,6 +132,14 @@ export class EstereoVista extends HTMLElement {
     this._zoom = 1;
     this._zoomBase = 1;
     this._zoomListeners = null;
+    // Paneo (capa 2, optativo con el atributo `paneo`): desplazamiento de la mira como fracción
+    // del encuadre de un ojo. En (0, 0) el comportamiento es idéntico al de siempre.
+    this._pan = { x: 0, y: 0 };
+    this._panBoton = false;
+    // Ajustes de los objetos 3D (fase C): ventana (adelanto del plano de convergencia) y relieve
+    // (factor de la base). Los neutros { ventana: 0, relieve: 1 } reproducen el comportamiento
+    // anterior exacto: separación y convergencia en 1.
+    this._ajustes = { ventana: 0, relieve: 1 };
 
     this._v = null;
     this._canvas = null;
@@ -180,6 +188,52 @@ export class EstereoVista extends HTMLElement {
     });
   }
 
+  /** Marca la escena sucia y redibuja sin recrear el contexto WebGL ni el Visor3D. Recalcula el
+   *  encuadre (caja y radio del modelo), útil cuando la escena cambió en el lugar (por ejemplo,
+   *  se reconstruyeron los objetos de un grupo). Si el contenido no es 3D, solo marca y redibuja. */
+  redibujar() {
+    if (!this._conectado) return;
+    if (this._v && this._v.modelo) this._calcularEncuadre();
+    this._sucio = true;
+    this._dibujar();
+  }
+
+  /** Copia del paneo vigente (fracciones del ancho y del alto de un ojo). */
+  get paneo() { return { x: this._pan.x, y: this._pan.y }; }
+
+  /** Fija el paneo (fracciones del encuadre de un ojo, acotadas a [−1, 1]) y redibuja. */
+  fijarPaneo(x, y) {
+    const acotar = (v) => (Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0);
+    this._pan.x = acotar(x);
+    this._pan.y = acotar(y);
+    this._sucio = true;
+    this._dibujar();
+  }
+
+  /** Vuelve el paneo a (0, 0): el objeto vuelve al centro del encuadre. */
+  recentrar() {
+    this.fijarPaneo(0, 0);
+  }
+
+  /** Copia de los ajustes de los objetos 3D (ventana y relieve). */
+  get ajustesObjeto() { return { ventana: this._ajustes.ventana, relieve: this._ajustes.relieve }; }
+
+  set ajustesObjeto(valor) { this.fijarAjustesObjeto(valor); }
+
+  /** Fija los ajustes de los objetos 3D (AjustesObjeto3D: ventana y relieve), acotados con
+   *  limitarAjustesObjeto (ventana en [0, 1], relieve en [0, 1,5]; un valor no finito vuelve al
+   *  neutro). Con los neutros { 0, 1 } la cámara estéreo es exactamente la de siempre. */
+  fijarAjustesObjeto(valor) {
+    this._ajustes = limitarAjustesObjeto(valor && typeof valor === 'object' ? valor : {});
+    this._sucio = true;
+    this._dibujar();
+  }
+
+  /** Vuelve los ajustes al neutro: ventana 0 y relieve 1. */
+  restablecerAjustesObjeto() {
+    this.fijarAjustesObjeto({ ventana: 0, relieve: 1 });
+  }
+
   connectedCallback() {
     this._conectado = true;
     if (!this.dataset.estado) this.dataset.estado = 'cargando';
@@ -213,6 +267,7 @@ export class EstereoVista extends HTMLElement {
         c.removeEventListener('pointerup', this._punteros.te);
         c.removeEventListener('pointercancel', this._punteros.te);
         c.removeEventListener('pointerleave', this._punteros.te);
+        c.removeEventListener('contextmenu', this._punteros.menu);
       }
       this._punteros = null;
     }
@@ -504,22 +559,47 @@ export class EstereoVista extends HTMLElement {
     const c = this._canvas;
     if (!c) return;
     let abajo = false, xa = 0, ya = 0;
-    const ab = (ev) => { abajo = true; xa = ev.clientX; ya = ev.clientY; };
+    const conPaneo = this.hasAttribute('paneo');
+    const ab = (ev) => {
+      abajo = true;
+      // Paneo optativo: botón derecho arrastrado o Shift + arrastre (el arrastre normal sigue girando).
+      this._panBoton = conPaneo && ev.button === 2;
+      xa = ev.clientX;
+      ya = ev.clientY;
+    };
     const mv = (ev) => {
       if (!abajo) return;
       const dx = ev.clientX - xa;
       const dy = ev.clientY - ya;
       xa = ev.clientX;
       ya = ev.clientY;
-      this._arrastrar(dx, dy);
+      if (conPaneo && (this._panBoton || ev.shiftKey)) this._panear(dx, dy);
+      else this._arrastrar(dx, dy);
     };
-    const te = () => { abajo = false; };
+    const te = () => { abajo = false; this._panBoton = false; };
+    // El clic derecho arrastra la vista: el menú contextual del canvas no ayuda acá.
+    const menu = (ev) => { ev.preventDefault(); };
     c.addEventListener('pointerdown', ab);
     c.addEventListener('pointermove', mv);
     c.addEventListener('pointerup', te);
     c.addEventListener('pointercancel', te);
     c.addEventListener('pointerleave', te);
-    this._punteros = { ab, mv, te };
+    c.addEventListener('contextmenu', menu);
+    this._punteros = { ab, mv, te, menu };
+  }
+
+  /** Paneo «agarrar»: el contenido sigue al puntero. El desplazamiento se guarda como fracción del
+   *  encuadre de un ojo, así la velocidad coincide en mono/anaglifo (ojo completo) y en paralelo/
+   *  cruzado (mitad). Acotado a [−1, 1] para que el objeto no se pierda fuera del cuadro. */
+  _panear(dx, dy) {
+    const W = this._marco.clientWidth;
+    const H = this._marco.clientHeight;
+    if (!(W > 0) || !(H > 0)) return;
+    const ew = (this._getModoActual() === 'paralelo' || this._getModoActual() === 'cruzado') ? W / 2 : W;
+    const acotar = (v) => Math.max(-1, Math.min(1, v));
+    this._pan.x = acotar(this._pan.x - dx / ew);
+    this._pan.y = acotar(this._pan.y + dy / H);
+    this._sucio = true;
   }
 
   _arrastrar(dx, dy) {
@@ -563,6 +643,7 @@ export class EstereoVista extends HTMLElement {
         c.removeEventListener('pointerup', this._punteros.te);
         c.removeEventListener('pointercancel', this._punteros.te);
         c.removeEventListener('pointerleave', this._punteros.te);
+        c.removeEventListener('contextmenu', this._punteros.menu);
       }
       this._punteros = null;
     }
@@ -573,6 +654,8 @@ export class EstereoVista extends HTMLElement {
     }
     this._canvas = null;
     this._centro3D = null;
+    this._pan = { x: 0, y: 0 };
+    this._panBoton = false;
   }
 
   _marcarDoble() {
@@ -612,8 +695,27 @@ export class EstereoVista extends HTMLElement {
     const a = this._azimut * Math.PI / 180;
     const e = this._elevacion * Math.PI / 180;
     const dir = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a));
-    v.camara.position.copy(this._centro3D).addScaledVector(dir, dist);
-    v.camara.lookAt(this._centro3D);
+    // Paneo: la mira se corre sobre los ejes de la cámara (fracciones del encuadre de un ojo).
+    // Con paneo (0, 0) la mira es el centro del objeto, como siempre.
+    const pan = this._pan || { x: 0, y: 0 };
+    let mira = this._centro3D;
+    if (pan.x !== 0 || pan.y !== 0) {
+      const orientacion = new THREE.Matrix4().lookAt(
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3().copy(dir).negate(),
+        new THREE.Vector3(0, 1, 0)
+      );
+      const derPan = new THREE.Vector3(1, 0, 0).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(orientacion));
+      const arrPan = new THREE.Vector3(0, 1, 0).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(orientacion));
+      const tanHPan = TAN_V * (ewEncuadre / H);
+      const anchoVisible = 2 * dist * tanHPan;
+      const altoVisible = 2 * dist * TAN_V;
+      mira = this._centro3D.clone()
+        .addScaledVector(derPan, pan.x * anchoVisible)
+        .addScaledVector(arrPan, pan.y * altoVisible);
+    }
+    v.camara.position.copy(mira).addScaledVector(dir, dist);
+    v.camara.lookAt(mira);
 
     const adelante = new THREE.Vector3(0, 0, -1).applyQuaternion(v.camara.quaternion);
     const derecha = new THREE.Vector3(1, 0, 0).applyQuaternion(v.camara.quaternion);
@@ -631,9 +733,12 @@ export class EstereoVista extends HTMLElement {
       tanH, TAN_V, v.diagonal * 0.01
     );
     const p = parametrosEstereo(rango.zCercano, rango.zLejano, tanH, REGLAS_BLENDER);
+    // Ajustes de los objetos 3D (fase C): ventana y relieve. Con los neutros { ventana: 0,
+    // relieve: 1 } los factores son exactamente { separacion: 1, convergencia: 1 }.
+    const fact = factoresAjusteEstereo(rango.zCercano, rango.zLejano, p.convergencia, this._ajustes);
     const ojos = {
-      base: p.base,
-      convergencia: p.convergencia,
+      base: p.base * fact.separacion,
+      convergencia: p.convergencia * fact.convergencia,
       tanH,
       aspecto,
       cerca: Math.max(rango.zCercano * 0.5, v.diagonal * 0.001),
