@@ -98,6 +98,24 @@ function materialPegatina(THREE, letra, color, tema) {
   return material;
 }
 
+/** Un cuadrito individual (reborde + letra) para una pegatina del estado. La geometría del plano
+ *  puede pasarse compartida (opciones de la escena de piezas rígidas); si no, se crea acá. El tema
+ *  vacío resuelve el tema efectivo del sitio. */
+export function crearCuadrito(THREE, pegatina, tema, planoCompartido) {
+  const material = materialPegatina(THREE, pegatina.letra, pegatina.color, tema || temaEfectivo());
+  const cuadrito = new THREE.Mesh(planoCompartido || new THREE.PlaneGeometry(1, 1), material);
+  const rot = ROTACIONES_CARA[pegatina.cara];
+  cuadrito.rotation.set(rot.x, rot.y, 0);
+  const flotacion = 0.5 + MARGEN_FLOTACION;
+  cuadrito.position.set(
+    pegatina.cubito.x + pegatina.normal.x * flotacion,
+    pegatina.cubito.y + pegatina.normal.y * flotacion,
+    pegatina.cubito.z + pegatina.normal.z * flotacion
+  );
+  cuadrito.scale.setScalar(LADO_CUADRITO);
+  return cuadrito;
+}
+
 /** Grupo three.js con el reborde y la letra de cada facelet del estado (3×3 por omisión). */
 export function crearPegatinasCubo(THREE, opciones = {}) {
   const n = Number(opciones.n) === 2 ? 2 : 3;
@@ -111,18 +129,7 @@ export function crearPegatinasCubo(THREE, opciones = {}) {
   const plano = new THREE.PlaneGeometry(1, 1);
 
   for (const pegatina of pegatinas) {
-    const material = materialPegatina(THREE, pegatina.letra, pegatina.color, tema);
-    const cuadrito = new THREE.Mesh(plano, material);
-    const rot = ROTACIONES_CARA[pegatina.cara];
-    cuadrito.rotation.set(rot.x, rot.y, 0);
-    const flotacion = 0.5 + MARGEN_FLOTACION;
-    cuadrito.position.set(
-      pegatina.cubito.x + pegatina.normal.x * flotacion,
-      pegatina.cubito.y + pegatina.normal.y * flotacion,
-      pegatina.cubito.z + pegatina.normal.z * flotacion
-    );
-    cuadrito.scale.setScalar(LADO_CUADRITO);
-    grupo.add(cuadrito);
+    grupo.add(crearCuadrito(THREE, pegatina, tema, plano));
   }
 
   grupo.userData.liberar = () => {

@@ -1,16 +1,24 @@
-// Pestaña «Cubo» (Paso 1 de 3): educubo 3×3 de alambre rotable, visto en estéreo.
-// El educubo es el proyecto original de Gabriel Chapunov (apl-educubo, MIT); esta pestaña,
-// escrita de cero para estereoscopIA, no ejecuta APL todavía: solo muestra la geometría.
+// Pestaña «Cubo» (Paso 3 de 3): educubo de alambre con giros animados por piezas rígidas, HUD APL
+// y botonera táctil. El educubo es el proyecto original de Gabriel Chapunov (apl-educubo, MIT);
+// esta pestaña, escrita de cero para estereoscopIA, no resuelve todavía: los giros reproducen los
+// comandos del educubo.apl (verificados contra GNU APL 2.0 en visor-src/src/cubo/motor-cubo.ts).
 
 import * as THREE from 'three';
 import { leerModo, alCambiarModo } from '../estereo/modo.js';
 import { crearBarraVista } from '../relieve/barra-vista.js';
-import { crearCuboAlambre, crearEjesCubo } from '../cubo/escena-alambre.js';
-import { crearPegatinasCubo } from '../cubo/pegatinas.js';
+import { crearEjesCubo } from '../cubo/escena-alambre.js';
+import { crearCubitosCubo } from '../cubo/cubitos.js';
+import { crearControladorGiros } from '../cubo/giros-cubo.js';
+import { estadoResuelto } from '../cubo/estado-cubo.js';
+import { giroDesdeTecla } from '../cubo/motor-cubo.js';
 import '../estereo/estereo-vista.js';
 
 const REPOSITORIO = 'https://github.com/estudiochapunov/apl-educubo';
 const SITIO = 'https://estudiochapunov.github.io/apl-educubo/';
+
+// Teclas de la botonera y del teclado, en el orden del modo interactivo de apl-educubo:
+// R r L l U u D e F f B b, donde «e» ejecuta D′ (la tecla «d» gira la cámara en la TUI).
+const TECLAS = ['R', 'r', 'L', 'l', 'U', 'u', 'D', 'e', 'F', 'f', 'B', 'b'];
 
 // En paralelo/cruzado cada ojo ocupa media anchura: con el llenado de mono/anaglifo
 // el modelo se corta contra los bordes de cada mitad.
@@ -97,7 +105,8 @@ export async function montar(el, ctx) {
   let activo = true;
   let reticula = 3;
   let ejesVisibles = false;
-  let letrasVisibles = true; // Paso 2: los cuadritos llevan reborde de color y letra flotante
+  let letrasVisibles = true; // los cuadritos llevan reborde de color y letra flotante
+  let idioma = (document.documentElement.lang === 'en') ? 'en' : 'es';
 
   // ── Visor estéreo (motor unificado) ──
   const figura = document.createElement('figure');
@@ -113,25 +122,96 @@ export async function montar(el, ctx) {
     if (activo) vista.setAttribute('llenado', llenadoSegunModo(modo));
   });
 
-  // Modelo: el cubo de alambre, los ejes y las pegatinas se reconstruyen en el lugar (sin recrear el visor).
+  // Modelo: los cubitos rígidos y los ejes se reconstruyen en el lugar (sin recrear el visor).
   const modelo = new THREE.Group();
-  let grupoCubo = null;
+  let grupoCubos = null;
   let grupoEjes = null;
-  let grupoLetras = null;
 
-  function construir() {
-    if (grupoCubo) { modelo.remove(grupoCubo); grupoCubo.userData.liberar(); }
+  function construir(estado) {
+    if (grupoCubos) { modelo.remove(grupoCubos); grupoCubos.userData.liberar(); }
     if (grupoEjes) { modelo.remove(grupoEjes); grupoEjes.userData.liberar(); }
-    if (grupoLetras) { modelo.remove(grupoLetras); grupoLetras.userData.liberar(); }
-    grupoCubo = crearCuboAlambre(THREE, { n: reticula });
+    grupoCubos = crearCubitosCubo(THREE, { n: reticula, estado, idioma });
+    grupoCubos.userData.fijarLetras(letrasVisibles);
     grupoEjes = crearEjesCubo(THREE, { lado: reticula });
-    grupoLetras = crearPegatinasCubo(THREE, { n: reticula });
     grupoEjes.visible = ejesVisibles;
-    grupoLetras.visible = letrasVisibles;
-    modelo.add(grupoCubo, grupoEjes, grupoLetras);
+    modelo.add(grupoCubos, grupoEjes);
   }
 
   vista.escena = () => modelo;
+
+  // ── HUD APL (fuera del lienzo estéreo, debajo del visor) ──
+  const hud = document.createElement('div');
+  hud.className = 'cubo-hud';
+
+  const filaComando = document.createElement('p');
+  filaComando.className = 'cubo-hud-fila';
+  const rotuloComando = document.createElement('span');
+  rotuloComando.className = 'cubo-hud-rotulo';
+  rotuloComando.textContent = ctx.t('cubo.hud.comando');
+  const comandoCorto = document.createElement('code');
+  const comandoDetalle = document.createElement('span');
+  comandoDetalle.className = 'cubo-hud-detalle';
+  filaComando.append(rotuloComando, comandoCorto, comandoDetalle);
+
+  const filaEstado = document.createElement('p');
+  filaEstado.className = 'cubo-hud-fila';
+  const rotuloEstado = document.createElement('span');
+  rotuloEstado.className = 'cubo-hud-rotulo';
+  rotuloEstado.textContent = ctx.t('cubo.hud.estado');
+  const estadoSalida = document.createElement('code');
+  estadoSalida.className = 'cubo-hud-estado-texto';
+  filaEstado.append(rotuloEstado, estadoSalida);
+
+  const filaCuenta = document.createElement('p');
+  filaCuenta.className = 'cubo-hud-fila';
+  const contador = document.createElement('span');
+  contador.className = 'cubo-hud-contador';
+  const botonDeshacer = document.createElement('button');
+  botonDeshacer.type = 'button';
+  botonDeshacer.textContent = ctx.t('cubo.hud.deshacer');
+  const botonReiniciar = document.createElement('button');
+  botonReiniciar.type = 'button';
+  botonReiniciar.textContent = ctx.t('cubo.hud.reiniciar');
+  botonDeshacer.addEventListener('click', () => { if (activo) controlador.deshacer(); });
+  botonReiniciar.addEventListener('click', () => { if (activo) controlador.reiniciar(); });
+  filaCuenta.append(contador, botonDeshacer, botonReiniciar);
+
+  // Botonera compacta de los 12 giros (también para celular): la etiqueta es la TECLA.
+  const botonera = document.createElement('div');
+  botonera.className = 'cubo-giros';
+  botonera.setAttribute('role', 'group');
+  botonera.setAttribute('aria-label', ctx.t('cubo.hud.giros'));
+  for (const tecla of TECLAS) {
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.textContent = tecla;
+    if (tecla === 'e') boton.title = ctx.t('cubo.hud.leyenda.e');
+    boton.addEventListener('click', () => {
+      if (!activo) return;
+      const giro = giroDesdeTecla(tecla);
+      if (giro) controlador.encolarGiro(giro);
+    });
+    botonera.append(boton);
+  }
+
+  const leyenda = document.createElement('p');
+  leyenda.className = 'cubo-hud-leyenda';
+  leyenda.textContent = ctx.t('cubo.hud.leyenda');
+
+  hud.append(filaComando, filaEstado, filaCuenta, botonera, leyenda);
+
+  function actualizarHUD(datos) {
+    if (datos.comando) {
+      comandoCorto.textContent = datos.comando.corto;
+      comandoDetalle.textContent = datos.comando.detalle;
+    } else {
+      comandoCorto.textContent = '—';
+      comandoDetalle.textContent = ctx.t('cubo.hud.sinComando');
+    }
+    estadoSalida.textContent = datos.estado;
+    contador.textContent = plantilla(ctx.t('cubo.hud.movimientos'), { n: datos.movimientos });
+    botonDeshacer.disabled = !controlador.puedeDeshacer();
+  }
 
   // ── Controles de cámara y de escena ──
   const controles = document.createElement('div');
@@ -152,7 +232,10 @@ export async function montar(el, ctx) {
   selectorReticula.addEventListener('change', () => {
     if (!activo) return;
     reticula = Number(selectorReticula.value) === 2 ? 2 : 3;
-    construir();
+    const estadoInicial = estadoResuelto(reticula);
+    construir(estadoInicial);
+    controlador.fijarEscena(grupoCubos, reticula, estadoInicial);
+    actualizarHUD({ estado: estadoInicial, movimientos: 0, comando: null });
     vista.redibujar();
   });
   etiquetaReticula.append(textoReticula, selectorReticula);
@@ -174,9 +257,9 @@ export async function montar(el, ctx) {
   botonLetras.setAttribute('aria-pressed', 'true');
   botonLetras.textContent = ctx.t('cubo.letras');
   botonLetras.addEventListener('click', () => {
-    if (!activo || !grupoLetras) return;
+    if (!activo || !grupoCubos) return;
     letrasVisibles = !letrasVisibles;
-    grupoLetras.visible = letrasVisibles;
+    grupoCubos.userData.fijarLetras(letrasVisibles);
     botonLetras.setAttribute('aria-pressed', String(letrasVisibles));
     vista.redibujar();
   });
@@ -221,9 +304,35 @@ export async function montar(el, ctx) {
 
   ajustes.append(deslizadorVentana.fila, deslizadorRelieve.fila, botonRestablecer);
 
-  construir();
+  // ── Giros: teclado + controlador de animación ──
+  const controlador = crearControladorGiros({
+    THREE,
+    redibujar: () => { if (activo) vista.redibujar(); },
+    alAplicar: (datos) => { if (activo) actualizarHUD(datos); },
+  });
+
+  const estadoInicial = estadoResuelto(reticula);
+  construir(estadoInicial);
+  controlador.fijarEscena(grupoCubos, reticula, estadoInicial);
+
+  const alTeclear = (ev) => {
+    if (!activo || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const destino = ev.target;
+    if (destino && (
+      destino.tagName === 'INPUT' || destino.tagName === 'SELECT' || destino.tagName === 'TEXTAREA' ||
+      destino.isContentEditable
+    )) return; // el foco está en un control: las teclas escriben ahí, no giran el cubo
+    const giro = giroDesdeTecla(ev.key);
+    if (!giro) return;
+    ev.preventDefault();
+    controlador.encolarGiro(giro);
+  };
+  document.addEventListener('keydown', alTeclear);
+
+  actualizarHUD({ estado: estadoInicial, movimientos: 0, comando: null });
+
   figura.append(vista);
-  raiz.append(titulo, subtitulo, credito, licencia, figura, controles, ajustes,
+  raiz.append(titulo, subtitulo, credito, licencia, figura, controles, hud, ajustes,
     crearBarraVista(ctx, () => vista, 'cubo-educubo'));
   el.replaceChildren(raiz);
 
@@ -231,6 +340,8 @@ export async function montar(el, ctx) {
     desmontar() {
       activo = false;
       desuscribirModo();
+      document.removeEventListener('keydown', alTeclear); // limpiar el listener de teclado
+      controlador.desmontar(); // cancelar RAF y cola de giros
     }
   };
 }
