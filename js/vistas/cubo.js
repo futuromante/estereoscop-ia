@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { leerModo, alCambiarModo } from '../estereo/modo.js';
 import { crearBarraVista } from '../relieve/barra-vista.js';
 import { crearCuboAlambre, crearEjesCubo } from '../cubo/escena-alambre.js';
+import { crearPegatinasCubo } from '../cubo/pegatinas.js';
 import '../estereo/estereo-vista.js';
 
 const REPOSITORIO = 'https://github.com/estudiochapunov/apl-educubo';
@@ -96,6 +97,7 @@ export async function montar(el, ctx) {
   let activo = true;
   let reticula = 3;
   let ejesVisibles = false;
+  let letrasVisibles = true; // Paso 2: los cuadritos llevan reborde de color y letra flotante
 
   // ── Visor estéreo (motor unificado) ──
   const figura = document.createElement('figure');
@@ -111,18 +113,22 @@ export async function montar(el, ctx) {
     if (activo) vista.setAttribute('llenado', llenadoSegunModo(modo));
   });
 
-  // Modelo: el cubo de alambre y los ejes se reconstruyen en el lugar (sin recrear el visor).
+  // Modelo: el cubo de alambre, los ejes y las pegatinas se reconstruyen en el lugar (sin recrear el visor).
   const modelo = new THREE.Group();
   let grupoCubo = null;
   let grupoEjes = null;
+  let grupoLetras = null;
 
   function construir() {
     if (grupoCubo) { modelo.remove(grupoCubo); grupoCubo.userData.liberar(); }
     if (grupoEjes) { modelo.remove(grupoEjes); grupoEjes.userData.liberar(); }
+    if (grupoLetras) { modelo.remove(grupoLetras); grupoLetras.userData.liberar(); }
     grupoCubo = crearCuboAlambre(THREE, { n: reticula });
     grupoEjes = crearEjesCubo(THREE, { lado: reticula });
+    grupoLetras = crearPegatinasCubo(THREE, { n: reticula });
     grupoEjes.visible = ejesVisibles;
-    modelo.add(grupoCubo, grupoEjes);
+    grupoLetras.visible = letrasVisibles;
+    modelo.add(grupoCubo, grupoEjes, grupoLetras);
   }
 
   vista.escena = () => modelo;
@@ -163,6 +169,18 @@ export async function montar(el, ctx) {
     vista.redibujar();
   });
 
+  const botonLetras = document.createElement('button');
+  botonLetras.type = 'button';
+  botonLetras.setAttribute('aria-pressed', 'true');
+  botonLetras.textContent = ctx.t('cubo.letras');
+  botonLetras.addEventListener('click', () => {
+    if (!activo || !grupoLetras) return;
+    letrasVisibles = !letrasVisibles;
+    grupoLetras.visible = letrasVisibles;
+    botonLetras.setAttribute('aria-pressed', String(letrasVisibles));
+    vista.redibujar();
+  });
+
   const botonRecentrar = document.createElement('button');
   botonRecentrar.type = 'button';
   botonRecentrar.textContent = ctx.t('cubo.recentrar');
@@ -170,7 +188,7 @@ export async function montar(el, ctx) {
     if (activo) vista.recentrar();
   });
 
-  controles.append(etiquetaReticula, botonEjes, botonRecentrar);
+  controles.append(etiquetaReticula, botonEjes, botonLetras, botonRecentrar);
 
   // ── Panel colapsable de ajustes (ventana y relieve, neutros = comportamiento de siempre) ──
   const ajustes = document.createElement('details');
