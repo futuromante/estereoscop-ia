@@ -88,7 +88,9 @@ function unitario(eje, signo) {
 /**
  * Facelets (pegatinas) de un string de estado: una por (cara, fila, col), con el cubito que la
  * lleva, su normal saliente, la posición 3D del centro de la pegatina (el plano de la cara del
- * cubito, en celdas), la orientación del plano, la letra según el idioma y el color hex.
+ * cubito, en celdas) y la orientación del plano. La letra y el color de cada pegatina salen del
+ * carácter correspondiente del string de estado (no de la cara fija): el índice del facelet en el
+ * estado es cara·N² + fila·N + col, y la letra se traduce según el idioma de visualización.
  */
 export function pegatinasDeEstado(estado, opciones = {}) {
   const validacion = validarEstado(estado);
@@ -101,10 +103,11 @@ export function pegatinasDeEstado(estado, opciones = {}) {
   const pegatinas = [];
   for (let cara = 0; cara < 6; cara++) {
     const def = DEFINICION_CARAS[cara];
-    const letra = letraEnIdioma(LETRAS_ES[cara], idioma);
-    const color = COLORES_CARAS[cara];
     for (let fila = 0; fila < n; fila++) {
       for (let col = 0; col < n; col++) {
+        const letraEstado = estado[cara * n * n + fila * n + col];
+        const letra = letraEnIdioma(letraEstado, idioma);
+        const color = COLORES_CARAS[LETRAS_ES.indexOf(letraEstado)];
         const c = [0, 0, 0];
         c[def.fijo.eje] = def.fijo.signo * medio;
         c[def.fila.eje] = def.fila.signo * (fila - medio);

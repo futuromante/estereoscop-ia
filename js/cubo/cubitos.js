@@ -1,9 +1,11 @@
 // cubitos.js — Escena del educubo como piezas rígidas (Paso 3 de 3).
 // Cada cubito (26 en 3×3, 8 en 2×2) es un THREE.Group rígido que agrupa su alambre y sus pegatinas
 // (1 para centros de cara, 2 para aristas, 3 para vértices): durante cualquier giro las letras y
-// los rebordes de cada arista/vértice rotan JUNTOS como una sola pieza, nunca separados. La
-// geometría pura vive en geometria-alambre.js y estado-cubo.js; el cuadrito (reborde + letra con
-// su textura cacheada) en pegatinas.js; los giros animados en giros-cubo.js.
+// los rebordes de cada arista/vértice rotan JUNTOS como una sola pieza, nunca separados. Cada
+// cuadrito (pegatinas.js) trae DOS capas separables, el reborde de color y la letra flotante con
+// userData.esLetra = true: el botón «Letras» apaga solo las letras y los rebordes quedan visibles
+// incluso después de girar el cubo. La geometría pura vive en geometria-alambre.js y
+// estado-cubo.js; los giros animados en giros-cubo.js.
 //
 // Cada pieza lleva en userData: { home: posición inicial en la retícula, pos: posición actual,
 // orient: matriz de rotación entera (3×3, fila-major) }. El controlador de giros (giros-cubo.js)
@@ -80,9 +82,15 @@ export function crearCubitosCubo(THREE, opciones = {}) {
     grupo.add(pieza);
   }
 
-  grupo.userData.cuadritos = cuadritos; // para el botón «Letras» (visibilidad de los cuadritos)
+  grupo.userData.cuadritos = cuadritos; // para inspeccionar los cuadritos montados en la escena
+  // El botón «Letras» apaga SOLO la capa de letra de cada cuadrito (userData.esLetra): los rebordes
+  // de color siguen visibles, incluso después de girar el cubo, porque cada capa viaja con su pieza.
   grupo.userData.fijarLetras = (visibles) => {
-    for (const cuadrito of cuadritos) cuadrito.visible = visibles;
+    for (const cuadrito of cuadritos) {
+      for (const capa of cuadrito.children) {
+        if (capa.userData && capa.userData.esLetra) capa.visible = visibles;
+      }
+    }
   };
 
   grupo.userData.liberar = () => {

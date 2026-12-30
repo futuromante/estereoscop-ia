@@ -1,7 +1,10 @@
-// Pestaña «Cubo» (Paso 3 de 3): educubo de alambre con giros animados por piezas rígidas, HUD APL
-// y botonera táctil. El educubo es el proyecto original de Gabriel Chapunov (apl-educubo, MIT);
-// esta pestaña, escrita de cero para estereoscopIA, no resuelve todavía: los giros reproducen los
-// comandos del educubo.apl (verificados contra GNU APL 2.0 en visor-src/src/cubo/motor-cubo.ts).
+// Pestaña «Cubo» (Pasos 1 a 3): educubo de alambre rotable en estéreo, con giros animados por
+// piezas rígidas, rebordes de color y letras flotantes por cuadrito (capas separables: el botón
+// «Letras» apaga solo las letras), HUD APL y botonera táctil. Las teclas se traducen a la vista
+// actual de la cámara (como TraducirGiros en apl-educubo): el cubo gira la cara que el usuario ve.
+// El educubo es el proyecto original de Gabriel Chapunov (apl-educubo, GPL-3.0-or-later); esta
+// pestaña, escrita de cero para estereoscopIA, reproduce los comandos del educubo.apl (verificados
+// contra GNU APL 2.0 en visor-src/src/cubo/motor-cubo.ts).
 
 import * as THREE from 'three';
 import { leerModo, alCambiarModo } from '../estereo/modo.js';
@@ -10,7 +13,7 @@ import { crearEjesCubo } from '../cubo/escena-alambre.js';
 import { crearCubitosCubo } from '../cubo/cubitos.js';
 import { crearControladorGiros } from '../cubo/giros-cubo.js';
 import { estadoResuelto } from '../cubo/estado-cubo.js';
-import { giroDesdeTecla } from '../cubo/motor-cubo.js';
+import { giroDesdeTecla, traducirGiroSegunVista } from '../cubo/motor-cubo.js';
 import '../estereo/estereo-vista.js';
 
 const REPOSITORIO = 'https://github.com/estudiochapunov/apl-educubo';
@@ -23,6 +26,21 @@ const TECLAS = ['R', 'r', 'L', 'l', 'U', 'u', 'D', 'e', 'F', 'f', 'B', 'b'];
 // En paralelo/cruzado cada ojo ocupa media anchura: con el llenado de mono/anaglifo
 // el modelo se corta contra los bordes de cada mitad.
 const llenadoSegunModo = (modo) => (modo === 'paralelo' || modo === 'cruzado') ? '0.9' : '1.0';
+
+// En pantallas estrechas (≤ 520 px, celulares ~390 px) el marco 16/9 limita el cubo por la altura
+// y se ve chico. El CSS (base.css) le da al marco un aspecto 1/1 en pantallas angostas, para que
+// limite el ancho del viewport; en paralelo/cruzado cada ojo ya queda limitado por su media
+// anchura, así que acá volvemos al 16/9 (un marco alto solo agregaría espacio vacío). El llenado
+// sube a 0,95 en pantallas angostas: margen justo para que el cubo no toque los bordes del marco.
+const consultaEstrecha = (typeof matchMedia === 'function')
+  ? matchMedia('(max-width: 520px)')
+  : null;
+const esEstrecho = () => Boolean(consultaEstrecha && consultaEstrecha.matches);
+// En pantalla angosta el llenado sube a 0,95 en todos los modos: margen justo para que el cubo no
+// toque los bordes del marco (ni del cuadro de cada ojo en paralelo/cruzado).
+const llenadoSegunContexto = (modo) => esEstrecho() ? '0.95' : llenadoSegunModo(modo);
+const aspectoSegunContexto = (modo) =>
+  (esEstrecho() && (modo === 'paralelo' || modo === 'cruzado')) ? '16 / 9' : '';
 
 function numeroComa(valor) {
   return String(Number(valor)).replace('.', ',');
@@ -105,7 +123,7 @@ export async function montar(el, ctx) {
   let activo = true;
   let reticula = 3;
   let ejesVisibles = false;
-  let letrasVisibles = true; // los cuadritos llevan reborde de color y letra flotante
+  let letrasVisibles = true; // los cuadritos llevan reborde de color y letra flotante (capas separables)
   let idioma = (document.documentElement.lang === 'en') ? 'en' : 'es';
 
   // ── Visor estéreo (motor unificado) ──
@@ -116,10 +134,27 @@ export async function montar(el, ctx) {
   vista.setAttribute('zoom', '');
   vista.setAttribute('paneo', '');
   vista.setAttribute('alt', ctx.t('cubo.titulo'));
-  vista.setAttribute('llenado', llenadoSegunModo(leerModo()));
+  vista.setAttribute('llenado', llenadoSegunContexto(leerModo()));
   vista.setAttribute('elevacion', '30');
+  // Encuadre según modo y ancho de pantalla: llenado y, en paralelo/cruzado angosto, el aspecto.
+  function actualizarEncuadre(modo) {
+    vista.setAttribute('llenado', llenadoSegunContexto(modo));
+    const aspecto = aspectoSegunContexto(modo);
+    if (aspecto) vista.style.setProperty('--ev-aspecto', aspecto);
+    else vista.style.removeProperty('--ev-aspecto');
+  }
+  const alCambiarEstrecho = () => {
+    if (activo) actualizarEncuadre(leerModo());
+  };
+  if (consultaEstrecha) {
+    if (typeof consultaEstrecha.addEventListener === 'function') {
+      consultaEstrecha.addEventListener('change', alCambiarEstrecho);
+    } else if (typeof consultaEstrecha.addListener === 'function') {
+      consultaEstrecha.addListener(alCambiarEstrecho); // MediaQueryList viejo (Safari ≤ 13)
+    }
+  }
   const desuscribirModo = alCambiarModo((modo) => {
-    if (activo) vista.setAttribute('llenado', llenadoSegunModo(modo));
+    if (activo) actualizarEncuadre(modo);
   });
 
   // Modelo: los cubitos rígidos y los ejes se reconstruyen en el lugar (sin recrear el visor).
@@ -131,6 +166,8 @@ export async function montar(el, ctx) {
     if (grupoCubos) { modelo.remove(grupoCubos); grupoCubos.userData.liberar(); }
     if (grupoEjes) { modelo.remove(grupoEjes); grupoEjes.userData.liberar(); }
     grupoCubos = crearCubitosCubo(THREE, { n: reticula, estado, idioma });
+    // Los rebordes de color quedan siempre; el botón «Letras» apaga solo la capa de letras
+    // (userData.esLetra de cada cuadrito, dentro de su pieza rígida).
     grupoCubos.userData.fijarLetras(letrasVisibles);
     grupoEjes = crearEjesCubo(THREE, { lado: reticula });
     grupoEjes.visible = ejesVisibles;
@@ -138,6 +175,19 @@ export async function montar(el, ctx) {
   }
 
   vista.escena = () => modelo;
+
+  /** Giro REAL del modelo para la tecla/botón recibido, según la vista vigente de la cámara (como
+   *  TraducirGiros en apl-educubo): el cubo gira la cara que el usuario ve y el HUD muestra el
+   *  giro real aplicado. Si el visor todavía no puede dar la base de cámara (o la base llega
+   *  degenerada), la traducción devuelve el mismo giro: comportamiento de siempre. */
+  function giroSegunVista(giro) {
+    if (!giro || typeof vista.obtenerBaseCamara !== 'function') return giro;
+    try {
+      return traducirGiroSegunVista(giro, vista.obtenerBaseCamara());
+    } catch (_) {
+      return giro; // el visor sin escena montada: la tecla gira como siempre
+    }
+  }
 
   // ── HUD APL (fuera del lienzo estéreo, debajo del visor) ──
   const hud = document.createElement('div');
@@ -188,7 +238,7 @@ export async function montar(el, ctx) {
     if (tecla === 'e') boton.title = ctx.t('cubo.hud.leyenda.e');
     boton.addEventListener('click', () => {
       if (!activo) return;
-      const giro = giroDesdeTecla(tecla);
+      const giro = giroSegunVista(giroDesdeTecla(tecla));
       if (giro) controlador.encolarGiro(giro);
     });
     botonera.append(boton);
@@ -259,6 +309,7 @@ export async function montar(el, ctx) {
   botonLetras.addEventListener('click', () => {
     if (!activo || !grupoCubos) return;
     letrasVisibles = !letrasVisibles;
+    // Solo la capa de letras: los rebordes de color siguen visibles con «Letras» apagado.
     grupoCubos.userData.fijarLetras(letrasVisibles);
     botonLetras.setAttribute('aria-pressed', String(letrasVisibles));
     vista.redibujar();
@@ -307,6 +358,7 @@ export async function montar(el, ctx) {
   // ── Giros: teclado + controlador de animación ──
   const controlador = crearControladorGiros({
     THREE,
+    idioma, // el detalle del comando APL del HUD sale en el idioma del sitio
     redibujar: () => { if (activo) vista.redibujar(); },
     alAplicar: (datos) => { if (activo) actualizarHUD(datos); },
   });
@@ -322,7 +374,7 @@ export async function montar(el, ctx) {
       destino.tagName === 'INPUT' || destino.tagName === 'SELECT' || destino.tagName === 'TEXTAREA' ||
       destino.isContentEditable
     )) return; // el foco está en un control: las teclas escriben ahí, no giran el cubo
-    const giro = giroDesdeTecla(ev.key);
+    const giro = giroSegunVista(giroDesdeTecla(ev.key));
     if (!giro) return;
     ev.preventDefault();
     controlador.encolarGiro(giro);
@@ -342,6 +394,13 @@ export async function montar(el, ctx) {
       desuscribirModo();
       document.removeEventListener('keydown', alTeclear); // limpiar el listener de teclado
       controlador.desmontar(); // cancelar RAF y cola de giros
+      if (consultaEstrecha) {
+        if (typeof consultaEstrecha.removeEventListener === 'function') {
+          consultaEstrecha.removeEventListener('change', alCambiarEstrecho);
+        } else if (typeof consultaEstrecha.removeListener === 'function') {
+          consultaEstrecha.removeListener(alCambiarEstrecho); // MediaQueryList viejo (Safari ≤ 13)
+        }
+      }
     }
   };
 }

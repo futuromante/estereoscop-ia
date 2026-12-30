@@ -253,6 +253,42 @@ describe('pegatinas del estado resuelto 3×3', () => {
   });
 });
 
+describe('pegatinas de un estado mezclado', () => {
+  // Estados reales de un 3×3 girado: tras aplicar R al resuelto, y tras aplicar R y U.
+  const MEZCLA_R = 'BBRBBRBBRAANAANAANRRARRARRABNNBNNBNNVVVVVVVVVZZZZZZZZZ';
+  const MEZCLA_RU = 'BBBBBBRRRAANAANAANZZZRRARRAVVVBNNBNNRRAVVVVVVBNNZZZZZZ';
+
+  it('valida los estados mezclados tras R y tras R y U', () => {
+    expect(validarEstado(MEZCLA_R)).toEqual({ ok: true, n: 3 });
+    expect(validarEstado(MEZCLA_RU)).toEqual({ ok: true, n: 3 });
+  });
+
+  it('cada pegatina toma la letra y el color exactos de su carácter del estado, no de la cara', () => {
+    for (const mezcla of [MEZCLA_R, MEZCLA_RU]) {
+      const pegs = pegatinasDeEstado(mezcla);
+      expect(pegs).toHaveLength(54);
+      // el orden es cara por cara y fila por fila: la pegatina i corresponde al carácter i
+      for (let i = 0; i < 54; i++) {
+        expect(pegs[i].letra).toBe(mezcla[i]);
+        expect(pegs[i].color).toBe(COLORES_CARAS[(LETRAS_ES as readonly string[]).indexOf(mezcla[i])]);
+      }
+      // con la mezcla, los seis colores están repartidos por las caras (no uno por cara fija)
+      expect(new Set(pegs.map((p) => p.letra))).toEqual(new Set(LETRAS_ES));
+    }
+  });
+
+  it('en inglés traduce el carácter de cada pegatina del estado mezclado, con el mismo color', () => {
+    const pegs = pegatinasDeEstado(MEZCLA_RU, { idioma: 'en' });
+    expect(pegs).toHaveLength(54);
+    for (let i = 0; i < 54; i++) {
+      expect(pegs[i].letra).toBe(letraEnIdioma(MEZCLA_RU[i], 'en'));
+      expect(pegs[i].color).toBe(COLORES_CARAS[(LETRAS_ES as readonly string[]).indexOf(MEZCLA_RU[i])]);
+    }
+    // y cubre los seis colores: la mezcla llegó a cada cara
+    expect(new Set(pegs.map((p) => p.letra))).toEqual(new Set(LETRAS_EN));
+  });
+});
+
 describe('pegatinas del estado resuelto 2×2', () => {
   const pegs = pegatinasDeEstado(ESTADO_RESUELTO_2);
 

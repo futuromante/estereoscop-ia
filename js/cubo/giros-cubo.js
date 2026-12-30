@@ -55,9 +55,11 @@ function aplicarMatriz(m, v) {
 
 const IDENTIDAD = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 
-/** Crea el controlador. opciones: { THREE, redibujar(), alAplicar(datos) }. */
+/** Crea el controlador. opciones: { THREE, idioma ('es'|'en', para el comando APL del HUD),
+ *  redibujar(), alAplicar(datos) }. */
 export function crearControladorGiros(opciones = {}) {
   const THREE = opciones.THREE;
+  const idioma = opciones.idioma === 'en' ? 'en' : 'es';
   const redibujar = typeof opciones.redibujar === 'function' ? opciones.redibujar : () => {};
   const alAplicar = typeof opciones.alAplicar === 'function' ? opciones.alAplicar : () => {};
 
@@ -109,7 +111,7 @@ export function crearControladorGiros(opciones = {}) {
       ud.orient = multiplicarMatrices(matriz, ud.orient);
       asentar(pieza);
     }
-    return { estado, movimientos, comando: comandoAplDeGiro(giro), giro, previo };
+    return { estado, movimientos, comando: comandoAplDeGiro(giro, idioma), giro, previo };
   }
 
   function procesar() {
@@ -180,7 +182,9 @@ export function crearControladorGiros(opciones = {}) {
       procesar();
     },
 
-    /** Deshace el último giro (solo en reposo): revierte estado y piezas exactamente. */
+    /** Deshace el último giro (solo en reposo): revierte estado y piezas exactamente. Mientras
+     *  queden movimientos en la pila, el HUD sigue mostrando el comando APL del último movimiento
+     *  restante; el aviso «Todavía no hay movimientos» (comando null) llega solo con la pila vacía. */
     deshacer() {
       if (desmontado || ocupado() || historial.length === 0) return false;
       const { estado: previo, giro } = historial.pop();
@@ -194,8 +198,14 @@ export function crearControladorGiros(opciones = {}) {
       }
       estado = previo;
       movimientos = Math.max(0, movimientos - 1);
+      const ultimo = historial.length > 0 ? historial[historial.length - 1].giro : null;
       redibujar();
-      alAplicar({ estado, movimientos, comando: null, giro: null });
+      alAplicar({
+        estado,
+        movimientos,
+        comando: ultimo ? comandoAplDeGiro(ultimo, idioma) : null,
+        giro: ultimo,
+      });
       return true;
     },
 

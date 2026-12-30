@@ -18,6 +18,7 @@
 // No hay capas medias M/E/S en educubo.apl.
 
 import { LETRAS_ES, estadoResuelto, validarEstado } from './estado-cubo';
+import type { Idioma } from './estado-cubo';
 
 /** Los 12 giros básicos del educubo (FlipX2 'X' va aparte). */
 export const GIROS = ['R', 'r', 'L', 'l', 'U', 'u', 'D', 'd', 'F', 'f', 'B', 'b'] as const;
@@ -241,6 +242,24 @@ const DESCRIPCIONES: Record<Giro, string> = {
   X: 'FlipX2, giro de 180° de todo el cubo sobre el eje X (U↔D, F↔B)',
 };
 
+/** Las mismas 13 descripciones en inglés (HUD de la pestaña del cubo con idioma 'en'); los nombres
+ *  Mover… son identificadores de funciones de educubo.apl y quedan igual en ambos idiomas. */
+const DESCRIPCIONES_EN: Record<Giro, string> = {
+  R: 'clockwise turn of the right layer, viewed from the R face',
+  r: 'counterclockwise turn of the right layer, viewed from the R face (R′)',
+  L: 'clockwise turn of the left layer, viewed from the L face',
+  l: 'counterclockwise turn of the left layer, viewed from the L face (L′)',
+  U: 'clockwise turn of the upper layer, viewed from the U face',
+  u: 'counterclockwise turn of the upper layer, viewed from the U face (U′)',
+  D: 'clockwise turn of the bottom layer, viewed from the D face',
+  d: 'counterclockwise turn of the bottom layer, viewed from the D face (D′)',
+  F: 'clockwise turn of the front layer, viewed from the F face',
+  f: 'counterclockwise turn of the front layer, viewed from the F face (F′)',
+  B: 'clockwise turn of the back layer, viewed from the B face',
+  b: 'counterclockwise turn of the back layer, viewed from the B face (B′)',
+  X: 'FlipX2, a 180° turn of the whole cube about the X axis (U↔D, F↔B)',
+};
+
 /** Nombres reales de las funciones de giro de educubo.apl (aplCommands del fixture verificado con
  *  GNU APL 2.0): los inversos son MoverRp, MoverLp, MoverUp, MoverDp, MoverFp y MoverBp. FlipX2
  *  ('X') existe en educubo.apl, pero su comando textual mostrado por esta pestaña (c←'X' Aplicar c,
@@ -257,12 +276,110 @@ const NOMBRES_APL: Record<Giro, string> = {
 
 /** Comando APL equivalente del giro, en el formato del educubo.apl verificado con GNU APL 2.0
  *  (aplCommands del fixture): la letra del giro es el argumento de la función Aplicar sobre el
- *  estado c (c←'R' Aplicar c) y el detalle usa el nombre real de la función de ese giro. */
-export function comandoAplDeGiro(giro: Giro): { corto: string; detalle: string } {
+ *  estado c (c←'R' Aplicar c) y el detalle usa el nombre real de la función de ese giro. El
+ *  parámetro opcional idioma ('es' por omisión) traduce la descripción del detalle al inglés para
+ *  el HUD de la pestaña del cubo; el corto y la firma por defecto quedan 100 % retrocompatibles. */
+export function comandoAplDeGiro(giro: Giro, idioma: Idioma = 'es'): { corto: string; detalle: string } {
   if (!esGiro(giro)) {
     throw new Error('comandoAplDeGiro: giro desconocido ' + String(giro));
   }
-  return { corto: "c←'" + giro + "' Aplicar c", detalle: NOMBRES_APL[giro] + ': ' + DESCRIPCIONES[giro] };
+  const descripcion = idioma === 'en' ? DESCRIPCIONES_EN[giro] : DESCRIPCIONES[giro];
+  return { corto: "c←'" + giro + "' Aplicar c", detalle: NOMBRES_APL[giro] + ': ' + descripcion };
+}
+
+// ── Giros según la vista (como TraducirGiros en apl-educubo) ──
+
+/** Base de la cámara en coordenadas de mundo (la da obtenerBaseCamara de <estereo-vista>): frente
+ *  apunta DESDE el cubo HACIA la cámara, arriba es el vector up de la cámara y derecha el vector
+ *  right, todos calculados con los mismos ángulos _azimut/_elevacion que _dibujar3D. */
+export interface BaseCamara {
+  frente: [number, number, number];
+  arriba: [number, number, number];
+  derecha: [number, number, number];
+}
+
+/** Normales salientes de las 6 caras del modelo (convención U=+Y, D=−Y, F=+Z, B=−Z, L=−X, R=+X). */
+const NORMALES_CARA: Record<string, [number, number, number]> = {
+  U: [0, 1, 0], D: [0, -1, 0], F: [0, 0, 1], B: [0, 0, -1], L: [-1, 0, 0], R: [1, 0, 0],
+};
+
+const CARA_OPUESTA: Record<string, string> = { U: 'D', D: 'U', F: 'B', B: 'F', L: 'R', R: 'L' };
+
+/** Caras perpendiculares a la normal de cada cara (las 4 que no comparten su eje). */
+const PERPENDICULARES: Record<string, string[]> = {
+  U: ['F', 'B', 'L', 'R'], D: ['F', 'B', 'L', 'R'],
+  F: ['U', 'D', 'L', 'R'], B: ['U', 'D', 'L', 'R'],
+  L: ['U', 'D', 'F', 'B'], R: ['U', 'D', 'F', 'B'],
+};
+
+function productoEscalar(a: ArrayLike<number>, b: ArrayLike<number>): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+/** Cara cuya normal maximiza el producto punto con el vector dado, entre las candidatas. */
+function caraHacia(v: ArrayLike<number>, candidatas: string[]): string {
+  let mejor = candidatas[0];
+  let mejorP = -Infinity;
+  for (const cara of candidatas) {
+    const p = productoEscalar(NORMALES_CARA[cara], v);
+    if (p > mejorP) {
+      mejorP = p;
+      mejor = cara;
+    }
+  }
+  return mejor;
+}
+
+/** Traduce el giro de una tecla o botón al giro REAL del modelo según la base de la cámara, como
+ *  TraducirGiros en apl-educubo: el cubo gira la cara que el usuario está viendo. R gira horaria
+ *  la capa que aparece a la derecha de la pantalla (mirándola de frente), L la de la izquierda,
+ *  U la de arriba, D la de abajo, F la del frente y B la del fondo; las minúsculas son los
+ *  inversos y FlipX2 ('X') no depende de la vista. Con la cámara sin orbitar (frente≈(0,0,1),
+ *  arriba≈(0,1,0), derecha≈(1,0,0), incluida la vista inicial oblicua 30°/20°) devuelve
+ *  exactamente el mismo giro, y orbitando hasta la cara naranja (B) al frente R se traduce a L.
+ *  Una base ausente, incompleta o degenerada devuelve el giro sin traducir (comportamiento de
+ *  siempre, retrocompatible). Verificado contra las 6 vistas de
+ *  __fixtures__/gnu-apl-traducir-giros.json (GNU APL 2.0) en motor-cubo.test.ts. */
+export function traducirGiroSegunVista(giro: Giro, baseCamara: BaseCamara | null | undefined): Giro {
+  if (!esGiro(giro)) {
+    throw new Error('traducirGiroSegunVista: giro desconocido ' + String(giro));
+  }
+  if (giro === 'X') return 'X';
+  const base = baseCamara as BaseCamara | null | undefined;
+  const vectorValido = (v: unknown): v is [number, number, number] =>
+    Array.isArray(v) && v.length === 3 && (v as unknown[]).every((c) => Number.isFinite(Number(c)));
+  if (!base || !vectorValido(base.frente) || !vectorValido(base.arriba) || !vectorValido(base.derecha)) {
+    return giro;
+  }
+  if (
+    productoEscalar(base.frente, base.frente) < 1e-12 ||
+    productoEscalar(base.arriba, base.arriba) < 1e-12 ||
+    productoEscalar(base.derecha, base.derecha) < 1e-12
+  ) {
+    return giro; // vector nulo: base inservible, no se traduce
+  }
+
+  // Qué cara del modelo queda al frente, arriba y a la derecha de la pantalla.
+  const caraFrente = caraHacia(base.frente, ['U', 'D', 'F', 'B', 'L', 'R']);
+  const caraArriba = caraHacia(base.arriba, PERPENDICULARES[caraFrente]);
+  const caraDerecha = caraHacia(
+    base.derecha,
+    PERPENDICULARES[caraFrente].filter((cara) => PERPENDICULARES[caraArriba].includes(cara))
+  );
+
+  // Cada tecla gira la cara del modelo que ocupa ese lugar en la pantalla (la letra del giro
+  // básico horario es la letra de la cara); las minúsculas giran la misma capa en sentido inverso.
+  const SEGUN_CLAVE: Record<'R' | 'L' | 'U' | 'D' | 'F' | 'B', string> = {
+    R: caraDerecha,
+    L: CARA_OPUESTA[caraDerecha],
+    U: caraArriba,
+    D: CARA_OPUESTA[caraArriba],
+    F: caraFrente,
+    B: CARA_OPUESTA[caraFrente],
+  };
+  const clave = giro.toUpperCase() as 'R' | 'L' | 'U' | 'D' | 'F' | 'B';
+  const destino = SEGUN_CLAVE[clave] as Giro;
+  return giro === clave ? destino : INVERSOS[destino];
 }
 
 // ── Colores y piezas rígidas ──

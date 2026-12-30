@@ -5,6 +5,7 @@
 // coherencia 3D de parametrosAnimacionGiro con aplicarGiro.
 import { describe, expect, it } from 'vitest';
 import fixtures from './__fixtures__/gnu-apl-fixtures.json';
+import fixtureGiros from './__fixtures__/gnu-apl-traducir-giros.json';
 import {
   ESTADO_RESUELTO_3,
   ESTADO_RESUELTO_2,
@@ -24,6 +25,9 @@ import {
   giroDesdeTecla,
   inversoDeGiro,
   parametrosAnimacionGiro,
+  traducirGiroSegunVista,
+  type BaseCamara,
+  type Giro,
 } from './motor-cubo';
 
 const moves3 = fixtures.moves3 as Record<string, string>;
@@ -69,6 +73,48 @@ function rotar3D(p: { x: number; y: number; z: number }, eje: 'x' | 'y' | 'z', a
 }
 
 const indiceDe = (p: Pegatina) => (p.cara * 3 + p.fila) * 3 + p.col;
+
+/** Base de cámara de <estereo-vista> para azimut/elevación en grados, calculada acá de forma
+ *  independiente (misma matemática que _dibujar3D y obtenerBaseCamara, sin importar el visor):
+ *  frente desde el cubo hacia la cámara, y arriba/derecha de la cámara con el up (0,1,0) del
+ *  lookAt de three.js (el up de la cámara es el (0,1,0) del mundo sin su componente sobre el eje
+ *  de la vista; la derecha es up × frente, normalizado). */
+function baseDeVistaOblicua(azimutGrados: number, elevacionGrados: number): BaseCamara {
+  const a = (azimutGrados * Math.PI) / 180;
+  const e = (elevacionGrados * Math.PI) / 180;
+  const frente: [number, number, number] = [
+    Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e),
+  ];
+  const senoE = frente[1]; // componente del (0,1,0) del mundo sobre el eje de la vista
+  const arribaCrudo: [number, number, number] = [
+    -senoE * frente[0], 1 - senoE * frente[1], -senoE * frente[2],
+  ];
+  const largoArriba = Math.hypot(...arribaCrudo);
+  const cruz: [number, number, number] = [frente[2], 0, -frente[0]];
+  const largoCruz = Math.hypot(...cruz);
+  return {
+    frente,
+    arriba: [arribaCrudo[0] / largoArriba, arribaCrudo[1] / largoArriba, arribaCrudo[2] / largoArriba],
+    derecha: [cruz[0] / largoCruz, cruz[1] / largoCruz, cruz[2] / largoCruz],
+  };
+}
+
+/** Las 6 vistas del fixture de TraducirGiros, ya tipadas como BaseCamara. */
+const vistasGiros = fixtureGiros.vistas as unknown as Record<
+  string,
+  {
+    camaraApl: string;
+    centrosUDFBRL: string;
+    frente: [number, number, number];
+    arriba: [number, number, number];
+    derecha: [number, number, number];
+    traducido: string;
+    giroR: string;
+    estadoTrasR: string;
+  }
+>;
+const baseDe = (v: { frente: [number, number, number]; arriba: [number, number, number]; derecha: [number, number, number] }): BaseCamara =>
+  ({ frente: v.frente, arriba: v.arriba, derecha: v.derecha });
 
 describe('fixtures de GNU APL 2.0', () => {
   it('el fixture está verificado con GNU APL y trae las partes esperadas', () => {
@@ -386,6 +432,26 @@ describe('comando APL equivalente', () => {
     }
     expect(() => comandoAplDeGiro('M' as never)).toThrow(/desconocido/);
   });
+
+  it('acepta idioma "en" para las 13 descripciones sin romper la firma por defecto en "es"', () => {
+    // Por omisión sigue siendo castellano (100 % retrocompatible)…
+    expect(comandoAplDeGiro('R')).toEqual(comandoAplDeGiro('R', 'es'));
+    expect(comandoAplDeGiro('R').detalle).toMatch(/^MoverR: giro horario/);
+    // …y con 'en' el corto es el mismo comando APL, con la descripción traducida:
+    const en = comandoAplDeGiro('R', 'en');
+    expect(en.corto).toBe("c←'R' Aplicar c");
+    expect(en.detalle).toMatch(/^MoverR: clockwise turn of the right layer/);
+    expect(comandoAplDeGiro('r', 'en').detalle).toContain('(R′)'); // los inversos conservan la marca del primo
+    for (const giro of [...GIROS, 'X'] as const) {
+      const enGiro = comandoAplDeGiro(giro, 'en');
+      expect(enGiro.corto).toBe(comandoAplDeGiro(giro).corto); // el comando APL no se traduce
+      expect(enGiro.detalle.length).toBeGreaterThan(0);
+      expect(enGiro.detalle).not.toBe(comandoAplDeGiro(giro).detalle); // de verdad traduce los 13
+    }
+    expect(comandoAplDeGiro('X', 'en').detalle).toMatch(/^MoverX: FlipX2, a 180° turn/);
+    // Idioma desconocido: vuelve al castellano (mismo criterio del resto del sitio).
+    expect(comandoAplDeGiro('R', 'fr' as never)).toEqual(comandoAplDeGiro('R'));
+  });
 });
 
 describe('controlador de giros js/cubo/giros-cubo.js (espejo del motor)', () => {
@@ -433,6 +499,67 @@ describe('controlador de giros js/cubo/giros-cubo.js (espejo del motor)', () => 
   });
 });
 
+describe('deshacer conserva el último comando APL (controlador giros-cubo.js)', () => {
+  it('encolar R y U (2 movimientos): deshacer muestra el comando de R; solo con la pila vacía, sinComando', async () => {
+    // @ts-expect-error el espejo js/ no tiene declaraciones de tipos: se verifica en runtime acá.
+    const { crearControladorGiros } = await import('../../../js/cubo/giros-cubo.js');
+    const capturados: Array<{
+      estado: string;
+      movimientos: number;
+      comando: { corto: string; detalle: string } | null;
+      giro: string | null;
+    }> = [];
+    // Escena mínima sin piezas (como en la prueba anterior) y rAF que completa el giro al instante.
+    const grupo = { children: [] as unknown[], add() {}, attach() {}, remove() {} };
+    const raf = globalThis.requestAnimationFrame;
+    const caf = globalThis.cancelAnimationFrame;
+    globalThis.requestAnimationFrame = ((paso: (t: number) => void) => {
+      paso(performance.now() + 999);
+      return 0;
+    }) as typeof raf;
+    globalThis.cancelAnimationFrame = () => {};
+    try {
+      const controlador = crearControladorGiros({
+        THREE: {
+          Group: class {
+            rotation: Record<string, number> = {};
+            attach() {}
+          },
+        },
+        redibujar: () => {},
+        alAplicar: (datos: (typeof capturados)[number]) => capturados.push(datos),
+      });
+      controlador.fijarEscena(grupo as never, 3, ESTADO_RESUELTO_3);
+
+      controlador.encolarGiro('R');
+      controlador.encolarGiro('U');
+      expect(capturados.at(-1)!.movimientos).toBe(2);
+      expect(capturados.at(-1)!.comando?.corto).toBe("c←'U' Aplicar c");
+
+      // Primera deshecho: queda 1 movimiento (R) y el HUD sigue mostrando SU comando, nunca null.
+      expect(controlador.deshacer()).toBe(true);
+      const trasPrimera = capturados.at(-1)!;
+      expect(trasPrimera.movimientos).toBe(1);
+      expect(trasPrimera.giro).toBe('R');
+      expect(trasPrimera.comando).toEqual(comandoAplDeGiro('R'));
+      expect(trasPrimera.comando?.corto).toBe("c←'R' Aplicar c");
+      expect(nombreHudDe(trasPrimera.comando!.detalle)).toBe('MoverR');
+
+      // Segunda deshecho: pila vacía (0 movimientos), recién ahí el comando es null.
+      expect(controlador.deshacer()).toBe(true);
+      const trasSegunda = capturados.at(-1)!;
+      expect(trasSegunda.movimientos).toBe(0);
+      expect(trasSegunda.comando).toBeNull();
+      expect(trasSegunda.giro).toBeNull();
+      expect(controlador.puedeDeshacer()).toBe(false);
+      expect(controlador.deshacer()).toBe(false); // ya no hay movimientos que deshacer
+    } finally {
+      globalThis.requestAnimationFrame = raf;
+      globalThis.cancelAnimationFrame = caf;
+    }
+  });
+});
+
 describe('soporte 2×2 del motor', () => {
   it('los 12 giros ×4 son identidad también con 24 símbolos únicos', () => {
     for (const giro of GIROS) {
@@ -455,5 +582,78 @@ describe('soporte 2×2 del motor', () => {
     const x = aplicarFlipX2(U24, 2);
     expect(x).not.toBe(U24);
     expect(aplicarFlipX2(x, 2)).toBe(U24);
+  });
+});
+
+describe('giros según la vista (TraducirGiros, fixture GNU APL 2.0)', () => {
+  const SECUENCIA = fixtureGiros.secuenciaBase as string;
+
+  it('el fixture está verificado con GNU APL y trae las 6 vistas con sus tres vectores', () => {
+    expect(fixtureGiros.verificadoConGnuApl).toBe(true);
+    expect(SECUENCIA).toBe('RLUDFBrludfb');
+    expect(Object.keys(vistasGiros).sort()).toEqual(['a', 'base', 'd', 'dd', 's', 'w']);
+    for (const vista of Object.values(vistasGiros)) {
+      for (const v of [vista.frente, vista.arriba, vista.derecha]) {
+        expect(v).toHaveLength(3);
+        expect(Math.hypot(v[0], v[1], v[2])).toBeCloseTo(1, 12); // unitarios
+      }
+    }
+  });
+
+  it('cada vista traduce la secuencia base letra a letra (y R al giro del fixture)', () => {
+    for (const [nombre, vista] of Object.entries(vistasGiros)) {
+      const base = baseDe(vista);
+      const traducida = [...SECUENCIA]
+        .map((g) => traducirGiroSegunVista(g as Giro, base))
+        .join('');
+      expect(traducida, 'vista ' + nombre).toBe(vista.traducido);
+      expect(traducirGiroSegunVista('R', base), 'vista ' + nombre).toBe(vista.giroR);
+    }
+  });
+
+  it('aplicar el giro traducido de R reproduce el estadoTrasR de cada vista', () => {
+    for (const [nombre, vista] of Object.entries(vistasGiros)) {
+      const giroR = traducirGiroSegunVista('R', baseDe(vista));
+      expect(aplicarGiro(ESTADO_RESUELTO_3, giroR), 'vista ' + nombre).toBe(vista.estadoTrasR);
+    }
+  });
+
+  it('FlipX2 no depende de la vista, y una base ausente o degenerada devuelve el giro sin traducir', () => {
+    for (const vista of Object.values(vistasGiros)) {
+      expect(traducirGiroSegunVista('X', baseDe(vista))).toBe('X');
+    }
+    expect(traducirGiroSegunVista('R', null)).toBe('R');
+    expect(traducirGiroSegunVista('r', undefined)).toBe('r');
+    expect(traducirGiroSegunVista('U', { frente: [0, 0, 0], arriba: [0, 1, 0], derecha: [1, 0, 0] })).toBe('U');
+    expect(traducirGiroSegunVista('F', { frente: [0, 0, 1], arriba: [0, 1, 0] } as unknown as BaseCamara)).toBe('F');
+    expect(traducirGiroSegunVista('B', { frente: [1, 2, 3], arriba: [0, 1, 0], derecha: [1, 0, 0] } as unknown as BaseCamara)).toBe('B');
+  });
+
+  it('vista inicial oblicua azimut=30°, elevacion=20°: la traducción es la identidad', () => {
+    const base = baseDeVistaOblicua(30, 20);
+    for (const giro of [...GIROS] as const) {
+      expect(traducirGiroSegunVista(giro, base)).toBe(giro);
+    }
+    // Con esa base la traducción de la secuencia coincide con la vista «base» del fixture.
+    const traducida = [...SECUENCIA].map((g) => traducirGiroSegunVista(g as Giro, base)).join('');
+    expect(traducida).toBe(vistasGiros.base.traducido);
+  });
+
+  it('vista orbitada azimut=210°, elevacion=20°: la cara naranja (B) queda al frente y R se traduce a L', () => {
+    const base = baseDeVistaOblicua(210, 20);
+    const punto = (n: [number, number, number], v: [number, number, number]) =>
+      n[0] * v[0] + n[1] * v[1] + n[2] * v[2];
+    // La normal B maximiza el producto punto con el frente: la cara naranja mira a la cámara.
+    for (const [cara, normal] of Object.entries({
+      U: [0, 1, 0], D: [0, -1, 0], F: [0, 0, 1], L: [-1, 0, 0], R: [1, 0, 0],
+    })) {
+      expect(punto(normal as [number, number, number], base.frente), 'cara ' + cara)
+        .toBeLessThan(punto([0, 0, -1], base.frente));
+    }
+    expect(traducirGiroSegunVista('R', base)).toBe('L');
+    expect(traducirGiroSegunVista('r', base)).toBe('l');
+    // La asignación de caras (frente B, arriba U, derecha L) coincide con la vista «dd» del fixture.
+    const traducida = [...SECUENCIA].map((g) => traducirGiroSegunVista(g as Giro, base)).join('');
+    expect(traducida).toBe(vistasGiros.dd.traducido);
   });
 });

@@ -1,0 +1,145 @@
+{
+  "verificadoConGnuApl": true,
+  "fuente": {
+    "equipo": "Lenovo (GNU APL 2.0)",
+    "gnuAplVersion": "GNU APL 2.0 (Build Date: 2026-03-15 16:10:26 CET)",
+    "repo": "estudiochapunov/apl-educubo",
+    "commit": "f2c3e0c882eeaf2c53f4cc1a001768fb5c63e083",
+    "fechaGeneracion": "2026-12-30"
+  },
+  "secuenciaBase": "RLUDFBrludfb",
+  "vistas": {
+    "base": {
+      "camaraApl": "",
+      "centrosUDFBRL": "BARNVZ",
+      "frente": [
+        0,
+        0,
+        1
+      ],
+      "arriba": [
+        0,
+        1,
+        0
+      ],
+      "derecha": [
+        1,
+        0,
+        0
+      ],
+      "traducido": "RLUDFBrludfb",
+      "giroR": "R",
+      "estadoTrasR": "BBRBBRBBRAANAANAANRRARRARRABNNBNNBNNVVVVVVVVVZZZZZZZZZ"
+    },
+    "d": {
+      "camaraApl": "d",
+      "centrosUDFBRL": "BAZVRN",
+      "frente": [
+        1,
+        0,
+        0
+      ],
+      "arriba": [
+        0,
+        1,
+        0
+      ],
+      "derecha": [
+        0,
+        0,
+        -1
+      ],
+      "traducido": "BFUDRLbfudrl",
+      "giroR": "B",
+      "estadoTrasR": "ZZZBBBBBBAAAAAAVVVRRRRRRRRRNNNNNNNNNBVVBVVBVVZZAZZAZZA"
+    },
+    "dd": {
+      "camaraApl": "dd",
+      "centrosUDFBRL": "BANRZV",
+      "frente": [
+        0,
+        0,
+        -1
+      ],
+      "arriba": [
+        0,
+        1,
+        0
+      ],
+      "derecha": [
+        -1,
+        0,
+        0
+      ],
+      "traducido": "LRUDBFlrudbf",
+      "giroR": "L",
+      "estadoTrasR": "NBBNBBNBBRAARAARAABRRBRRBRRNNANNANNAVVVVVVVVVZZZZZZZZZ"
+    },
+    "a": {
+      "camaraApl": "a",
+      "centrosUDFBRL": "BAVZNR",
+      "frente": [
+        -1,
+        0,
+        0
+      ],
+      "arriba": [
+        0,
+        1,
+        0
+      ],
+      "derecha": [
+        0,
+        0,
+        1
+      ],
+      "traducido": "FBUDLRfbudlr",
+      "giroR": "F",
+      "estadoTrasR": "BBBBBBVVVZZZAAAAAARRRRRRRRRNNNNNNNNNVVAVVAVVABZZBZZBZZ"
+    },
+    "w": {
+      "camaraApl": "w",
+      "centrosUDFBRL": "RNABVZ",
+      "frente": [
+        0,
+        -1,
+        0
+      ],
+      "arriba": [
+        0,
+        0,
+        1
+      ],
+      "derecha": [
+        1,
+        0,
+        0
+      ],
+      "traducido": "RLFBDUrlfbdu",
+      "giroR": "R",
+      "estadoTrasR": "BBRBBRBBRAANAANAANRRARRARRABNNBNNBNNVVVVVVVVVZZZZZZZZZ"
+    },
+    "s": {
+      "camaraApl": "s",
+      "centrosUDFBRL": "NRBAVZ",
+      "frente": [
+        0,
+        1,
+        0
+      ],
+      "arriba": [
+        0,
+        0,
+        -1
+      ],
+      "derecha": [
+        1,
+        0,
+        0
+      ],
+      "traducido": "RLBFUDrlbfud",
+      "giroR": "R",
+      "estadoTrasR": "BBRBBRBBRAANAANAANRRARRARRABNNBNNBNNVVVVVVVVVZZZZZZZZZ"
+    }
+  }
+}
