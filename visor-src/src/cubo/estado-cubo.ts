@@ -33,9 +33,9 @@ export interface Pegatina {
   caraNombre: 'U' | 'D' | 'F' | 'B' | 'L' | 'R';
   fila: number;
   col: number;
-  /** Letra del color, según el idioma de visualización. */
+  /** Letra del color de ESTE facelet en el estado, según el idioma de visualización. */
   letra: string;
-  /** Color hex del cuadrito (el mismo del reborde y de la letra). */
+  /** Color hex de ESTE facelet según el carácter del estado (el mismo del reborde y de la letra). */
   color: string;
   /** Centro del cubito, en celdas: N=3 → coordenadas en {−1, 0, 1}; N=2 → en {−0,5, +0,5}. */
   cubito: Punto;
@@ -144,7 +144,9 @@ function unitario(eje: 0 | 1 | 2, signo: 1 | -1): Punto {
 /**
  * Facelets (pegatinas) de un string de estado: una por (cara, fila, col), con el cubito que la
  * lleva, su normal saliente, la posición 3D del centro de la pegatina (el plano de la cara del
- * cubito, en celdas), la orientación del plano, la letra según el idioma y el color hex.
+ * cubito, en celdas) y la orientación del plano. La letra y el color de cada pegatina salen del
+ * carácter correspondiente del string de estado (no de la cara fija): el índice del facelet en el
+ * estado es cara·N² + fila·N + col, y la letra se traduce según el idioma de visualización.
  */
 export function pegatinasDeEstado(estado: string, opciones?: { idioma?: Idioma }): Pegatina[] {
   const validacion = validarEstado(estado);
@@ -157,10 +159,11 @@ export function pegatinasDeEstado(estado: string, opciones?: { idioma?: Idioma }
   const pegatinas: Pegatina[] = [];
   for (let cara = 0; cara < 6; cara++) {
     const def = DEFINICION_CARAS[cara];
-    const letra = letraEnIdioma(LETRAS_ES[cara], idioma);
-    const color = COLORES_CARAS[cara];
     for (let fila = 0; fila < n; fila++) {
       for (let col = 0; col < n; col++) {
+        const letraEstado = estado[cara * n * n + fila * n + col];
+        const letra = letraEnIdioma(letraEstado, idioma);
+        const color = COLORES_CARAS[(LETRAS_ES as readonly string[]).indexOf(letraEstado)];
         const c = [0, 0, 0];
         c[def.fijo.eje] = def.fijo.signo * medio;
         c[def.fila.eje] = def.fila.signo * (fila - medio);

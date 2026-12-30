@@ -1,6 +1,8 @@
-// Pestaña «Cubo» (Paso 1 de 3): educubo 3×3 de alambre rotable, visto en estéreo.
-// El educubo es el proyecto original de Gabriel Chapunov (apl-educubo, GPL-3.0-or-later); esta pestaña,
-// escrita de cero para estereoscopIA, no ejecuta APL todavía: solo muestra la geometría.
+// Pestaña «Cubo» (Pasos 1 y 2): educubo 3×3 de alambre rotable en estéreo, con los rebordes de
+// color y las letras flotantes de cada cuadrito (capas separables: el botón «Letras» apaga solo
+// las letras). El educubo es el proyecto original de Gabriel Chapunov (apl-educubo,
+// GPL-3.0-or-later); esta pestaña, escrita de cero para estereoscopIA, no ejecuta APL todavía:
+// solo muestra la geometría.
 
 import * as THREE from 'three';
 import { leerModo, alCambiarModo } from '../estereo/modo.js';
@@ -15,6 +17,21 @@ const SITIO = 'https://estudiochapunov.github.io/apl-educubo/';
 // En paralelo/cruzado cada ojo ocupa media anchura: con el llenado de mono/anaglifo
 // el modelo se corta contra los bordes de cada mitad.
 const llenadoSegunModo = (modo) => (modo === 'paralelo' || modo === 'cruzado') ? '0.9' : '1.0';
+
+// En pantallas estrechas (≤ 520 px, celulares ~390 px) el marco 16/9 limita el cubo por la altura
+// y se ve chico. El CSS (base.css) le da al marco un aspecto 1/1 en pantallas angostas, para que
+// limite el ancho del viewport; en paralelo/cruzado cada ojo ya queda limitado por su media
+// anchura, así que acá volvemos al 16/9 (un marco alto solo agregaría espacio vacío). El llenado
+// sube a 0,95 en pantallas angostas: margen justo para que el cubo no toque los bordes del marco.
+const consultaEstrecha = (typeof matchMedia === 'function')
+  ? matchMedia('(max-width: 520px)')
+  : null;
+const esEstrecho = () => Boolean(consultaEstrecha && consultaEstrecha.matches);
+// En pantalla angosta el llenado sube a 0,95 en todos los modos: margen justo para que el cubo no
+// toque los bordes del marco (ni del cuadro de cada ojo en paralelo/cruzado).
+const llenadoSegunContexto = (modo) => esEstrecho() ? '0.95' : llenadoSegunModo(modo);
+const aspectoSegunContexto = (modo) =>
+  (esEstrecho() && (modo === 'paralelo' || modo === 'cruzado')) ? '16 / 9' : '';
 
 function numeroComa(valor) {
   return String(Number(valor)).replace('.', ',');
@@ -107,10 +124,27 @@ export async function montar(el, ctx) {
   vista.setAttribute('zoom', '');
   vista.setAttribute('paneo', '');
   vista.setAttribute('alt', ctx.t('cubo.titulo'));
-  vista.setAttribute('llenado', llenadoSegunModo(leerModo()));
+  vista.setAttribute('llenado', llenadoSegunContexto(leerModo()));
   vista.setAttribute('elevacion', '30');
+  // Encuadre según modo y ancho de pantalla: llenado y, en paralelo/cruzado angosto, el aspecto.
+  function actualizarEncuadre(modo) {
+    vista.setAttribute('llenado', llenadoSegunContexto(modo));
+    const aspecto = aspectoSegunContexto(modo);
+    if (aspecto) vista.style.setProperty('--ev-aspecto', aspecto);
+    else vista.style.removeProperty('--ev-aspecto');
+  }
+  const alCambiarEstrecho = () => {
+    if (activo) actualizarEncuadre(leerModo());
+  };
+  if (consultaEstrecha) {
+    if (typeof consultaEstrecha.addEventListener === 'function') {
+      consultaEstrecha.addEventListener('change', alCambiarEstrecho);
+    } else if (typeof consultaEstrecha.addListener === 'function') {
+      consultaEstrecha.addListener(alCambiarEstrecho); // MediaQueryList viejo (Safari ≤ 13)
+    }
+  }
   const desuscribirModo = alCambiarModo((modo) => {
-    if (activo) vista.setAttribute('llenado', llenadoSegunModo(modo));
+    if (activo) actualizarEncuadre(modo);
   });
 
   // Modelo: el cubo de alambre, los ejes y las pegatinas se reconstruyen en el lugar (sin recrear el visor).
@@ -127,7 +161,8 @@ export async function montar(el, ctx) {
     grupoEjes = crearEjesCubo(THREE, { lado: reticula });
     grupoLetras = crearPegatinasCubo(THREE, { n: reticula });
     grupoEjes.visible = ejesVisibles;
-    grupoLetras.visible = letrasVisibles;
+    // Los rebordes de color quedan siempre; el botón «Letras» apaga solo la capa de letras.
+    if (grupoLetras.userData.letras) grupoLetras.userData.letras.visible = letrasVisibles;
     modelo.add(grupoCubo, grupoEjes, grupoLetras);
   }
 
@@ -176,7 +211,8 @@ export async function montar(el, ctx) {
   botonLetras.addEventListener('click', () => {
     if (!activo || !grupoLetras) return;
     letrasVisibles = !letrasVisibles;
-    grupoLetras.visible = letrasVisibles;
+    // Solo la capa de letras: los rebordes de color siguen visibles con «Letras» apagado.
+    if (grupoLetras.userData.letras) grupoLetras.userData.letras.visible = letrasVisibles;
     botonLetras.setAttribute('aria-pressed', String(letrasVisibles));
     vista.redibujar();
   });
@@ -231,6 +267,13 @@ export async function montar(el, ctx) {
     desmontar() {
       activo = false;
       desuscribirModo();
+      if (consultaEstrecha) {
+        if (typeof consultaEstrecha.removeEventListener === 'function') {
+          consultaEstrecha.removeEventListener('change', alCambiarEstrecho);
+        } else if (typeof consultaEstrecha.removeListener === 'function') {
+          consultaEstrecha.removeListener(alCambiarEstrecho); // MediaQueryList viejo (Safari ≤ 13)
+        }
+      }
     }
   };
 }

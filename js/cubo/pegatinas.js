@@ -1,16 +1,22 @@
-// pegatinas.js — Letras flotantes y reborde de color por cuadrito del educubo (Paso 2 de 3).
-// Para cada facelet del estado (estado-cubo.js) dibuja un cuadrito con su marco perimetral en el
-// color de la cara y la letra de ese color flotando apenas por delante de la cara del cubito, para
-// que se lea en estéreo sin z-fighting ni parpadeo entre ojos. La textura (reborde + letra con halo
-// de alto contraste, legible también en anaglifo) es una CanvasTexture de alta resolución cacheada
-// por (letra, color, tema): a lo sumo 12 texturas, nunca una por pegatina. Prácticas de legibilidad
-// del Taller de poesía visual y de <estereo-vista>: tipografía bold, halo opuesto al color del
-// glifo y alphaTest en lugar de transparencia difusa (sin semitransparencia que baila entre ojos).
+// pegatinas.js — Rebordes de color y letras flotantes por cuadrito del educubo (Paso 2 de 3).
+// Para cada facelet del estado (estado-cubo.js) dibuja DOS capas sobre la cara del cubito, ambas
+// separables: el cuadrito con su marco perimetral en el color del facelet, y la letra de ese color
+// flotando apenas por delante del reborde. El botón «Letras» oculta SOLO la capa de letras: los
+// rebordes de color quedan visibles (no se vuelve al solo alambre). Cada capa es una CanvasTexture
+// de alta resolución cacheada por (color|tema) los rebordes y por (letra|color|tema) las letras:
+// a lo sumo 6 texturas de reborde y 12 de letra por tema, nunca una por pegatina, y no se desechan
+// al reconstruir el cubo. Prácticas de legibilidad del Taller de poesía visual y de
+// <estereo-vista>: tipografía bold que aprovecha el interior del reborde (grande para leerla en un
+// celular), halo opuesto al color del glifo (contraste de luminancia en anaglifo) y alphaTest en
+// lugar de transparencia difusa (sin semitransparencia que baila entre ojos).
 
 import { estadoResuelto, pegatinasDeEstado } from './estado-cubo.js';
 
 const LADO_TEXTURA = 256;
-const MARGEN_FLOTACION = 0.05; // cuánto flota la letra por delante de la cara del cubito, en celdas
+// Cuánto flota cada capa por delante de la cara del cubito, en celdas. La letra va por delante del
+// reborde: planos separados sin z-fighting, y los dos ojos ven las mismas capas al mismo fondo.
+const FLOTACION_REBORDE = 0.03;
+const FLOTACION_LETRA = 0.05;
 const LADO_CUADRITO = 0.9; // lado del cuadrito con reborde, en celdas (dentro del alambre del cubito)
 
 // Rotación que orienta el plano (su normal local +Z) hacia la normal saliente de cada cara,
@@ -34,71 +40,112 @@ function temaEfectivo() {
   return oscuro ? 'oscuro' : 'claro';
 }
 
-// Texturas y materiales compartidos por (letra, color, tema): se crean una vez por sesión del
-// navegador y no se desechan al reconstruir el cubo (el mismo criterio de texturasLetras).
-const texturas = new Map();
-const materiales = new Map();
+// Texturas y materiales compartidos: se crean una vez por sesión del navegador y no se desechan al
+// reconstruir el cubo (el mismo criterio de texturasLetras). Los mapas viven por (color|tema) y
+// (letra|color|tema): el estado mezclado reutiliza siempre las mismas texturas cacheadas.
+const texturasReborde = new Map();
+const texturasLetra = new Map();
+const materialesReborde = new Map();
+const materialesLetra = new Map();
 
-function texturaPegatina(THREE, letra, color, tema) {
-  const clave = letra + '|' + color + '|' + tema;
-  const guardada = texturas.get(clave);
-  if (guardada) return guardada;
-
-  const L = LADO_TEXTURA;
+function lienzoTextura(L) {
   const lienzo = document.createElement('canvas');
   lienzo.width = L;
   lienzo.height = L;
   const ctx = lienzo.getContext('2d');
   ctx.clearRect(0, 0, L, L);
+  return ctx;
+}
 
-  // Reborde: marco perimetral del cuadrito, en el color de la cara.
-  const borde = 16;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = borde * 2;
-  ctx.strokeRect(borde, borde, L - borde * 2, L - borde * 2);
-
-  // Letra del color, con halo de alto contraste opuesto (legible sobre fondo claro y oscuro,
-  // y también en anaglifo rojo-cian: el halo aporta contraste de luminancia en ambos ojos).
-  const halo = tema === 'oscuro' ? '#f4f0e6' : '#26231e';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = '700 148px sans-serif';
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = halo;
-  ctx.lineWidth = 30;
-  ctx.strokeText(letra, L / 2, L / 2 + 6);
-  ctx.fillStyle = color;
-  ctx.fillText(letra, L / 2, L / 2 + 6);
-
-  const textura = new THREE.CanvasTexture(lienzo);
+function texturaDe(THREE, ctx) {
+  const textura = new THREE.CanvasTexture(ctx.canvas);
   if (THREE.SRGBColorSpace !== undefined) textura.colorSpace = THREE.SRGBColorSpace;
   textura.minFilter = THREE.LinearFilter;
   textura.magFilter = THREE.LinearFilter;
   textura.generateMipmaps = false;
   textura.needsUpdate = true;
-  texturas.set(clave, textura);
   return textura;
 }
 
-function materialPegatina(THREE, letra, color, tema) {
-  const clave = letra + '|' + color + '|' + tema;
-  const guardada = materiales.get(clave);
+/** Textura SOLO del reborde: marco perimetral del cuadrito en el color del facelet, interior vacío. */
+function texturaReborde(THREE, color, tema) {
+  const clave = color + '|' + tema;
+  const guardada = texturasReborde.get(clave);
   if (guardada) return guardada;
+
+  const L = LADO_TEXTURA;
+  const ctx = lienzoTextura(L);
+  const borde = 16;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = borde * 2;
+  ctx.strokeRect(borde, borde, L - borde * 2, L - borde * 2);
+
+  const textura = texturaDe(THREE, ctx);
+  texturasReborde.set(clave, textura);
+  return textura;
+}
+
+/** Textura SOLO de la letra: el glifo del color con halo de alto contraste, resto transparente.
+ *  La letra ocupa bien el interior del reborde (el anillo deja libre el 75 % central del lienzo). */
+function texturaLetra(THREE, letra, color, tema) {
+  const clave = letra + '|' + color + '|' + tema;
+  const guardada = texturasLetra.get(clave);
+  if (guardada) return guardada;
+
+  const L = LADO_TEXTURA;
+  const ctx = lienzoTextura(L);
+  // Halo de alto contraste opuesto al color del glifo (legible sobre fondo claro y oscuro, y también
+  // en anaglifo rojo-cian: el halo aporta contraste de luminancia en ambos ojos).
+  const halo = tema === 'oscuro' ? '#f4f0e6' : '#26231e';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 190px sans-serif';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = halo;
+  ctx.lineWidth = 32;
+  ctx.strokeText(letra, L / 2, L / 2 + 8);
+  ctx.fillStyle = color;
+  ctx.fillText(letra, L / 2, L / 2 + 8);
+
+  const textura = texturaDe(THREE, ctx);
+  texturasLetra.set(clave, textura);
+  return textura;
+}
+
+function materialDe(THREE, textura) {
   // alphaTest con depthWrite: los píxeles del halo no llegan a mezclar transparencia, así los dos
   // ojos ven exactamente los mismos píxeles (cero parpadeo entre ojo izquierdo y derecho).
-  const material = new THREE.MeshBasicMaterial({
-    map: texturaPegatina(THREE, letra, color, tema),
+  return new THREE.MeshBasicMaterial({
+    map: textura,
     transparent: true,
     alphaTest: 0.35,
     depthWrite: true,
     side: THREE.FrontSide,
     toneMapped: false
   });
-  materiales.set(clave, material);
+}
+
+function materialReborde(THREE, color, tema) {
+  const clave = color + '|' + tema;
+  const guardada = materialesReborde.get(clave);
+  if (guardada) return guardada;
+  const material = materialDe(THREE, texturaReborde(THREE, color, tema));
+  materialesReborde.set(clave, material);
   return material;
 }
 
-/** Grupo three.js con el reborde y la letra de cada facelet del estado (3×3 por omisión). */
+function materialLetra(THREE, letra, color, tema) {
+  const clave = letra + '|' + color + '|' + tema;
+  const guardada = materialesLetra.get(clave);
+  if (guardada) return guardada;
+  const material = materialDe(THREE, texturaLetra(THREE, letra, color, tema));
+  materialesLetra.set(clave, material);
+  return material;
+}
+
+/** Grupo three.js con los rebordes y las letras de cada facelet del estado (3×3 por omisión).
+ *  Dos subgrupos separables en grupo.userData: «rebordes» (siempre visibles) y «letras» (la que
+ *  apaga el botón «Letras»). */
 export function crearPegatinasCubo(THREE, opciones = {}) {
   const n = Number(opciones.n) === 2 ? 2 : 3;
   const idioma = opciones.idioma === 'en' ? 'en' : 'es';
@@ -108,25 +155,41 @@ export function crearPegatinasCubo(THREE, opciones = {}) {
 
   const grupo = new THREE.Group();
   grupo.name = '__pegatinas-cubo';
-  const plano = new THREE.PlaneGeometry(1, 1);
+  const subRebordes = new THREE.Group();
+  subRebordes.name = '__rebordes-cubo';
+  const subLetras = new THREE.Group();
+  subLetras.name = '__letras-cubo';
+  // Una sola geometría de plano por capa: las 54 pegatinas la comparten y liberar() la desecha una vez.
+  const planoReborde = new THREE.PlaneGeometry(1, 1);
+  const planoLetra = new THREE.PlaneGeometry(1, 1);
 
-  for (const pegatina of pegatinas) {
-    const material = materialPegatina(THREE, pegatina.letra, pegatina.color, tema);
-    const cuadrito = new THREE.Mesh(plano, material);
+  function colocar(mesh, pegatina, flotacion) {
     const rot = ROTACIONES_CARA[pegatina.cara];
-    cuadrito.rotation.set(rot.x, rot.y, 0);
-    const flotacion = 0.5 + MARGEN_FLOTACION;
-    cuadrito.position.set(
+    mesh.rotation.set(rot.x, rot.y, 0);
+    mesh.position.set(
       pegatina.cubito.x + pegatina.normal.x * flotacion,
       pegatina.cubito.y + pegatina.normal.y * flotacion,
       pegatina.cubito.z + pegatina.normal.z * flotacion
     );
-    cuadrito.scale.setScalar(LADO_CUADRITO);
-    grupo.add(cuadrito);
+    mesh.scale.setScalar(LADO_CUADRITO);
   }
 
+  for (const pegatina of pegatinas) {
+    const cuadrito = new THREE.Mesh(planoReborde, materialReborde(THREE, pegatina.color, tema));
+    colocar(cuadrito, pegatina, 0.5 + FLOTACION_REBORDE);
+    subRebordes.add(cuadrito);
+
+    const letrita = new THREE.Mesh(planoLetra, materialLetra(THREE, pegatina.letra, pegatina.color, tema));
+    colocar(letrita, pegatina, 0.5 + FLOTACION_LETRA);
+    subLetras.add(letrita);
+  }
+
+  grupo.add(subRebordes, subLetras);
+  grupo.userData.rebordes = subRebordes;
+  grupo.userData.letras = subLetras;
   grupo.userData.liberar = () => {
-    plano.dispose(); // las texturas y materiales del caché siguen vivos para la próxima reconstrucción
+    planoReborde.dispose(); // las texturas y materiales del caché siguen vivos para la próxima reconstrucción
+    planoLetra.dispose();
     grupo.clear();
   };
   return grupo;

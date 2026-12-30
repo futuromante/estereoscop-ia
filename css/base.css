@@ -569,6 +569,12 @@ a.formulas-catalogo-chip:hover { color: var(--acento-texto); text-decoration: no
 .cubo-licencia { font-size: .85rem; color: var(--suave); margin-bottom: var(--esp-3); }
 .cubo-figura { margin: 0 0 var(--esp-2); }
 .cubo-figura estereo-vista { --ev-aspecto: 16 / 9; width: 100%; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--ev-fondo); }
+/* En pantallas angostas (celulares ~390 px) el marco 16/9 deja el cubo chico, limitado por la
+   altura: un marco cuadrado hace que limite el ancho del viewport y el cubo crece. El JS de la
+   pestaña vuelve al 16/9 solo en paralelo/cruzado (cada ojo ya limita por su media anchura). */
+@media (max-width: 32.5rem) {
+  .cubo-figura estereo-vista { --ev-aspecto: 1 / 1; }
+}
 .cubo-controles { font-size: .9rem; margin: 0 0 var(--esp-2); }
 .cubo-reticula { display: inline-flex; align-items: center; gap: .4rem; }
 .cubo-ajustes {
