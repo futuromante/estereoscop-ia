@@ -1,5 +1,5 @@
 // Pestaña «Cubo» (Paso 1 de 3): educubo 3×3 de alambre rotable, visto en estéreo.
-// El educubo es el proyecto original de Gabriel Chapunov (apl-educubo, MIT); esta pestaña,
+// El educubo es el proyecto original de Gabriel Chapunov (apl-educubo, GPL-3.0-or-later); esta pestaña,
 // escrita de cero para estereoscopIA, no ejecuta APL todavía: solo muestra la geometría.
 
 import * as THREE from 'three';
