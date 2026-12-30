@@ -178,6 +178,34 @@ export class EstereoVista extends HTMLElement {
     this._sucio = true;
   }
 
+  /** Base de la cámara en coordenadas de mundo, con los mismos ángulos _azimut/_elevacion que usa
+   *  _dibujar3D: frente apunta DESDE el cubo HACIA la cámara, arriba es el vector up de la cámara
+   *  y derecha el vector right (ambos con el up (0,1,0) del lookAt de siempre). Devuelve
+   *  { frente: [x,y,z], arriba: [x,y,z], derecha: [x,y,z] }. Método público y optativo para las
+   *  vistas que lo pidan (la pestaña del cubo lo usa para traducir las teclas de giro a la vista
+   *  actual, como TraducirGiros en apl-educubo): no cambia ningún comportamiento por defecto del
+   *  visor ni toca la escena. */
+  obtenerBaseCamara() {
+    const a = this._azimut * Math.PI / 180;
+    const e = this._elevacion * Math.PI / 180;
+    const dir = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a));
+    // Misma orientación que la cámara de _dibujar3D (posición en +dir mirando al centro, con el
+    // up (0,1,0)): la matriz lookAt da los ejes right/up que _dibujar3D lee del quaternion.
+    const orientacion = new THREE.Matrix4().lookAt(
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3().copy(dir).negate(),
+      new THREE.Vector3(0, 1, 0)
+    );
+    const q = new THREE.Quaternion().setFromRotationMatrix(orientacion);
+    const derecha = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+    const arriba = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+    return {
+      frente: [dir.x, dir.y, dir.z],
+      arriba: [arriba.x, arriba.y, arriba.z],
+      derecha: [derecha.x, derecha.y, derecha.z],
+    };
+  }
+
   /** Fuerza un redibujo y resuelve con un Blob PNG (o null si todavía no hay canvas). */
   capturarPNG() {
     return new Promise((resolver) => {

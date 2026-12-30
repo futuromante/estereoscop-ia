@@ -1,0 +1,113 @@
+{
+  "verificadoConGnuApl": true,
+  "fuente": {
+    "equipo": "Lenovo (GNU APL 2.0)",
+    "gnuAplVersion": "GNU APL 2.0 (Build Date: 2026-03-15 16:10:26 CET)",
+    "repo": "estudiochapunov/apl-educubo",
+    "commit": "f2c3e0c882eeaf2c53f4cc1a001768fb5c63e083",
+    "fechaGeneracion": "2026-12-29"
+  },
+  "convenciones": {
+    "tensor": [
+      6,
+      3,
+      3
+    ],
+    "caras": [
+      "U",
+      "D",
+      "F",
+      "B",
+      "L",
+      "R"
+    ],
+    "coloresEs": {
+      "U": "B",
+      "D": "A",
+      "F": "R",
+      "B": "N",
+      "L": "V",
+      "R": "Z"
+    },
+    "coloresEn": {
+      "U": "W",
+      "D": "Y",
+      "F": "R",
+      "B": "O",
+      "L": "G",
+      "R": "B"
+    },
+    "teclasInteractivas": {
+      "R": "R",
+      "r": "r",
+      "L": "L",
+      "l": "l",
+      "U": "U",
+      "u": "u",
+      "D": "D",
+      "e": "d",
+      "F": "F",
+      "f": "f",
+      "B": "B",
+      "b": "b",
+      "nota": "En el TUI interactivo de apl-educubo la tecla 'e' ejecuta D' (d) porque 'd' gira la cámara a la derecha. No hay capas medias M/E/S en educubo.apl."
+    }
+  },
+  "solved3": "BBBBBBBBBAAAAAAAAARRRRRRRRRNNNNNNNNNVVVVVVVVVZZZZZZZZZ",
+  "solved2": "BBBBAAAARRRRNNNNVVVVZZZZ",
+  "u54Init": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz01",
+  "moves3": {
+    "R": "BBRBBRBBRAANAANAANRRARRARRABNNBNNBNNVVVVVVVVVZZZZZZZZZ",
+    "r": "BBNBBNBBNAARAARAARRRBRRBRRBANNANNANNVVVVVVVVVZZZZZZZZZ",
+    "L": "NBBNBBNBBRAARAARAABRRBRRBRRNNANNANNAVVVVVVVVVZZZZZZZZZ",
+    "l": "RBBRBBRBBNAANAANAAARRARRARRNNBNNBNNBVVVVVVVVVZZZZZZZZZ",
+    "U": "BBBBBBBBBAAAAAAAAAZZZRRRRRRVVVNNNNNNRRRVVVVVVNNNZZZZZZ",
+    "u": "BBBBBBBBBAAAAAAAAAVVVRRRRRRZZZNNNNNNNNNVVVVVVRRRZZZZZZ",
+    "D": "BBBBBBBBBAAAAAAAAARRRRRRVVVNNNNNNZZZVVVVVVNNNZZZZZZRRR",
+    "d": "BBBBBBBBBAAAAAAAAARRRRRRZZZNNNNNNVVVVVVVVVRRRZZZZZZNNN",
+    "F": "BBBBBBVVVZZZAAAAAARRRRRRRRRNNNNNNNNNVVAVVAVVABZZBZZBZZ",
+    "f": "BBBBBBZZZVVVAAAAAARRRRRRRRRNNNNNNNNNVVBVVBVVBAZZAZZAZZ",
+    "B": "ZZZBBBBBBAAAAAAVVVRRRRRRRRRNNNNNNNNNBVVBVVBVVZZAZZAZZA",
+    "b": "VVVBBBBBBAAAAAAZZZRRRRRRRRRNNNNNNNNNAVVAVVAVVZZBZZBZZB"
+  },
+  "movesU54": {
+    "R": "ABUDEXGHaJKhMNePQbSTLVWOYZRIcdFfgCijklmnopqrszwt0xu1yv",
+    "r": "ABhDEeGHbJKUMNXPQaSTCVWFYZIRcdOfgLijklmnopqrsvy1ux0twz",
+    "L": "jBCgEFdHISKLVNOYQRATUDWXGZabcPefMhiJqnkrolspmtuvwxyz01",
+    "l": "SBCVEFYHIjKLgNOdQRJTUMWXPZabcGefDhiAmpslorknqtuvwxyz01",
+    "U": "GDAHEBIFCJKLMNOPQRtuvVWXYZaklmefghijSTUnopqrsbcdwxyz01",
+    "u": "CFIBEHADGJKLMNOPQRklmVWXYZatuvefghijbcdnopqrsSTUwxyz01",
+    "D": "ABCDEFGHIPMJQNKROLSTUVWXqrsbcdefgz01klmnophijtuvwxyYZa",
+    "d": "ABCDEFGHILORKNQJMPSTUVWXz01bcdefgqrsklmnopYZatuvwxyhij",
+    "F": "ABCDEFspmzwtMNOPQRYVSZWTaXUbcdefghijklJnoKqrLGuvHxyI01",
+    "f": "ABCDEFtwzmpsMNOPQRUXaTWZSVYbcdefghijklInoHqrGLuvKxyJ01",
+    "B": "vy1DEFGHIJKLMNOknqSTUVWXYZahebifcjgdClmBopArstuRwxQz0P",
+    "b": "qnkDEFGHIJKLMNO1yvSTUVWXYZadgjcfibehPlmQopRrstuAwxBz0C"
+  },
+  "aplCommands": {
+    "R": "c←'R' Aplicar c ⍝ sec←NormalizarAlg ⋄ ⊃{⍺ Mover ⍵}/⌽(⊂c),{⍵}¨sec ⍝ MoverR c[6;;]←⌽⍉c[6;;]  ⍝ RotCW cara R anillo col N: U→F→D→⌽B[;1]  (UFR→UBR)",
+    "r": "c←'r' Aplicar c ⍝ sec←NormalizarAlg ⋄ ⊃{⍺ Mover ⍵}/⌽(⊂c),{⍵}¨sec ⍝ MoverRp c[6;;]←⍉⌽c[6;;]  ⍝ RotCCW cara R anillo col N inverso (UBR→UFR)",
+    "L": "c←'L' Aplicar c ⍝ sec←NormalizarAlg ⋄ ⊃{⍺ Mover ⍵}/⌽(⊂c),{⍵}¨sec ⍝ MoverL c[5;;]←⌽⍉c[5;;]  ⍝ RotCW cara L anillo col 1: U→F→D→⌽B[;N]",
+    "l": "c←'l' Aplicar c ⍝ sec←NormalizarAlg ⋄ ⊃{⍺ Mover ⍵}/⌽(⊂c),{⍵}¨sec ⍝ MoverLp c[5;;]←⍉⌽c[5;;]  ⍝ RotCCW cara L anillo col 1 inverso",
+    "U": "c←'U' Aplicar c ⍝ sec←NormalizarAlg ⋄ ⊃{⍺ Mover ⍵}/⌽(⊂c),{⍵}¨sec ⍝ MoverU c[1;;]←⍉⌽c[1;;]  ⍝ RotCCW U (coords fila1=B) anillo fila 1: F→L→B→R  (UFR→UBR)",
+    "u": "c←'u' Aplicar c ⍝ sec←NormalizarAlg ⋄ ⊃{⍺ Mover ⍵}/⌽(⊂c),{⍵}¨sec ⍝ MoverUp c[1;;]←⌽⍉c[1;;]  ⍝ RotCW U anillo fila 1 inverso",
+    "D": "c←'D' Aplicar c ⍝ sec←NormalizarAlg ⋄ ⊃{⍺ Mover ⍵}/⌽(⊂c),{⍵}¨sec ⍝ MoverD c[2;;]←⌽⍉c[2;;]  ⍝ RotCW cara D anillo fila N: F→L→B→R",
+    "d": "c←'d' Aplicar c ⍝ sec←NormalizarAlg ⋄ ⊃{⍺ Mover ⍵}/⌽(⊂c),{⍵}¨sec ⍝ MoverDp c[2;;]←⍉⌽c[2;;]  ⍝ RotCCW cara D anillo fila N inverso",
+    "F": "c←'F' Aplicar c ⍝ sec←NormalizarAlg ⋄ ⊃{⍺ Mover ⍵}/⌽(⊂c),{⍵}¨sec ⍝ MoverF c[3;;]←⌽⍉c[3;;]  ⍝ RotCW cara F anillo: U[N;]→⌽L[;N]→D[1;]→⌽R[;1]",
+    "f": "c←'f' Aplicar c ⍝ sec←NormalizarAlg ⋄ ⊃{⍺ Mover ⍵}/⌽(⊂c),{⍵}¨sec ⍝ MoverFp c[3;;]←⍉⌽c[3;;]  ⍝ RotCCW cara F anillo F inverso",
+    "B": "c←'B' Aplicar c ⍝ sec←NormalizarAlg ⋄ ⊃{⍺ Mover ⍵}/⌽(⊂c),{⍵}¨sec ⍝ MoverB c[4;;]←⌽⍉c[4;;]  ⍝ RotCW cara B anillo: U[1;]→R[;N]→⌽D[N;]→L[;1]",
+    "b": "c←'b' Aplicar c ⍝ sec←NormalizarAlg ⋄ ⊃{⍺ Mover ⍵}/⌽(⊂c),{⍵}¨sec ⍝ MoverBp c[4;;]←⍉⌽c[4;;]  ⍝ RotCCW cara B anillo B inverso"
+  },
+  "sequences3": {
+    "RUru": "BBVBBRBBRAAZAAAAAARRARRBRRRNZZNNNNNNNVVVVVVVVZZBNZZBZZ",
+    "RUFBLD": "VZZVBBVVAARRVAZVNBNRZBRZNAABBRNNARZABBBVVRNNZRNNRZAVAZ",
+    "RUFBLDru": "RNBZBVVVVARZVAZVNABBBBRBNAANAZZNARZABBRVVRNNZNRZNZARRV"
+  },
+  "sequencesU54": {
+    "RUFBLD": "muvlEBkpLRZYnN0qeIdVzHWwhKJCFSifMUyPGDAroTjg1acbXxQsOt"
+  },
+  "flipX2": {
+    "c3": "AAAAAAAAABBBBBBBBBNNNNNNNNNRRRRRRRRRVVVVVVVVVZZZZZZZZZ",
+    "u54": "JKLMNOPQRABCDEFGHIjihgfedcbaZYXWVUTSsrqponmlk10zyxwvut"
+  }
+}

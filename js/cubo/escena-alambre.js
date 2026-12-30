@@ -1,51 +1,11 @@
-// Montaje three.js del educubo de alambre: cubitos con aristas nítidas (EdgesGeometry compartida
-// sobre un BoxGeometry) y ejes X/Y/Z con puntas y letras. La geometría pura (centros, dimensiones,
-// aristas y clasificación de los cubitos) vive en geometria-alambre.js, transpilada de
+// Montaje three.js de los ejes X/Y/Z del educubo, con puntas y letras. La escena del cubo de
+// alambre vive hoy en cubitos.js (piezas rígidas con sus cuadritos de dos capas); acá queda solo
+// crearEjesCubo, lo que consume js/vistas/cubo.js (crearCuboAlambre, el montaje suelto del Paso 1,
+// ya no se usa y se retiró). La geometría pura vive en geometria-alambre.js, transpilada de
 // visor-src/src/cubo/geometria-alambre.ts.
 
-import { construirGeometria } from './geometria-alambre.js';
-
-const COLOR_ALAMBRE = 0x0097a7; // el acento del sitio: el alambre se distingue sobre el fondo marfil
 const COLOR_EJES = 0xb4b2aa; // los grises del «trío cartesiano» del editor
 const COLOR_LETRAS = '#8E8B82';
-
-/** Grupo three.js con el cubo N×N×N de alambre (sin el núcleo central). */
-export function crearCuboAlambre(THREE, opciones = {}) {
-  const geo = construirGeometria(Number(opciones.n) === 2 ? 2 : 3, { gap: opciones.gap });
-  const grupo = new THREE.Group();
-  grupo.name = '__cubo-alambre';
-
-  // Malla invisible del tamaño del cubo completo: le da al motor los puntos con los que mide la
-  // profundidad estéreo (LineSegments no es malla y no entra en el rango de profundidad; sin esta
-  // caja, parametrosEstereo no tendría zCercano ni zLejano).
-  const cajaMalla = new THREE.Mesh(
-    new THREE.BoxGeometry(geo.lado, geo.lado, geo.lado),
-    new THREE.MeshBasicMaterial()
-  );
-  cajaMalla.visible = false;
-  grupo.add(cajaMalla);
-
-  // Un solo BoxGeometry para todos los cubitos: EdgesGeometry se calcula una vez y cada cubito es
-  // un LineSegments posicionado en su centro y escalado a su lado (con el hueco de la retícula).
-  const cajaCubito = new THREE.BoxGeometry(1, 1, 1);
-  const aristasCubito = new THREE.EdgesGeometry(cajaCubito);
-  const materialAlambre = new THREE.LineBasicMaterial({ color: COLOR_ALAMBRE });
-  for (const cubito of geo.cubitos) {
-    const lineas = new THREE.LineSegments(aristasCubito, materialAlambre);
-    lineas.position.set(cubito.centro.x, cubito.centro.y, cubito.centro.z);
-    lineas.scale.setScalar(geo.ladoCubito);
-    grupo.add(lineas);
-  }
-
-  grupo.userData.liberar = () => {
-    cajaMalla.geometry.dispose();
-    cajaMalla.material.dispose();
-    cajaCubito.dispose();
-    aristasCubito.dispose();
-    materialAlambre.dispose();
-  };
-  return grupo;
-}
 
 // Letras X/Y/Z como Sprite con CanvasTexture, cacheadas por carácter.
 const texturasLetras = new Map();

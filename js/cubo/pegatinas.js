@@ -1,14 +1,16 @@
-// pegatinas.js — Rebordes de color y letras flotantes por cuadrito del educubo (Paso 2 de 3).
+// pegatinas.js — Rebordes de color y letras flotantes por cuadrito del educubo (Pasos 2 y 3).
 // Para cada facelet del estado (estado-cubo.js) dibuja DOS capas sobre la cara del cubito, ambas
 // separables: el cuadrito con su marco perimetral en el color del facelet, y la letra de ese color
 // flotando apenas por delante del reborde. El botón «Letras» oculta SOLO la capa de letras: los
-// rebordes de color quedan visibles (no se vuelve al solo alambre). Cada capa es una CanvasTexture
-// de alta resolución cacheada por (color|tema) los rebordes y por (letra|color|tema) las letras:
-// a lo sumo 6 texturas de reborde y 12 de letra por tema, nunca una por pegatina, y no se desechan
-// al reconstruir el cubo. Prácticas de legibilidad del Taller de poesía visual y de
-// <estereo-vista>: tipografía bold que aprovecha el interior del reborde (grande para leerla en un
-// celular), halo opuesto al color del glifo (contraste de luminancia en anaglifo) y alphaTest en
-// lugar de transparencia difusa (sin semitransparencia que baila entre ojos).
+// rebordes de color quedan visibles (no se vuelve al solo alambre), también después de girar el
+// cubo, porque cada capa viaja pegada a su cubito en la escena de piezas rígidas (cubitos.js):
+// la malla de letra lleva userData.esLetra = true y la escena apaga solo esas mallas. Cada capa es
+// una CanvasTexture de alta resolución cacheada por (color|tema) los rebordes y por
+// (letra|color|tema) las letras: a lo sumo 6 texturas de reborde y 12 de letra por tema, nunca una
+// por pegatina, y no se desechan al reconstruir el cubo. Prácticas de legibilidad del Taller de
+// poesía visual y de <estereo-vista>: tipografía bold que aprovecha el interior del reborde (grande
+// para leerla en un celular), halo opuesto al color del glifo (contraste de luminancia en anaglifo)
+// y alphaTest en lugar de transparencia difusa (sin semitransparencia que baila entre ojos).
 
 import { estadoResuelto, pegatinasDeEstado } from './estado-cubo.js';
 
@@ -143,9 +145,64 @@ function materialLetra(THREE, letra, color, tema) {
   return material;
 }
 
+/** Orienta y ubica una malla de cuadrito suelta sobre la cara de su pegatina: rotación de la cara,
+ *  posición con la flotación dada (el plano de la cara del cubito está a 0,5 celdas) y escala. */
+function colocar(mesh, pegatina, flotacion) {
+  const rot = ROTACIONES_CARA[pegatina.cara];
+  mesh.rotation.set(rot.x, rot.y, 0);
+  mesh.position.set(
+    pegatina.cubito.x + pegatina.normal.x * flotacion,
+    pegatina.cubito.y + pegatina.normal.y * flotacion,
+    pegatina.cubito.z + pegatina.normal.z * flotacion
+  );
+  mesh.scale.setScalar(LADO_CUADRITO);
+}
+
+/** Un cuadrito individual de una pegatina del estado, para la escena de piezas rígidas: grupo con
+ *  las DOS capas separables, el reborde de color (siempre visible) y la letra flotante marcada con
+ *  userData.esLetra = true (la que apaga el botón «Letras»). La rotación y la posición quedan en el
+ *  grupo (cubitos.js lo pasa a coordenadas locales de su pieza sin tocar las capas) y la letra se
+ *  corre apenas por delante del reborde con un offset local en Z. La geometría del plano puede
+ *  pasarse compartida (la escena comparte una sola); si no, se crea acá. El tema vacío resuelve el
+ *  tema efectivo del sitio. */
+export function crearCuadrito(THREE, pegatina, tema, planoCompartido) {
+  const temaResuelto = tema || temaEfectivo();
+  const plano = planoCompartido || new THREE.PlaneGeometry(1, 1);
+  const cuadrito = new THREE.Group();
+  cuadrito.name = '__cuadrito';
+  // Rotación y posición en el grupo (sin escala: la escala del cuadrito va en las capas, así el
+  // offset Z de la letra queda en celdas y no se multiplica por el lado del cuadrito).
+  const rot = ROTACIONES_CARA[pegatina.cara];
+  cuadrito.rotation.set(rot.x, rot.y, 0);
+  cuadrito.position.set(
+    pegatina.cubito.x + pegatina.normal.x * (0.5 + FLOTACION_REBORDE),
+    pegatina.cubito.y + pegatina.normal.y * (0.5 + FLOTACION_REBORDE),
+    pegatina.cubito.z + pegatina.normal.z * (0.5 + FLOTACION_REBORDE)
+  );
+
+  const reborde = new THREE.Mesh(plano, materialReborde(THREE, pegatina.color, temaResuelto));
+  reborde.scale.setScalar(LADO_CUADRITO);
+  cuadrito.add(reborde);
+
+  // La letra flota apenas por delante del reborde: el grupo ya está orientado a la cara, alcanza
+  // con correrla sobre el Z local (diferencia de flotación, sin z-fighting entre las dos capas).
+  const letra = new THREE.Mesh(plano, materialLetra(THREE, pegatina.letra, pegatina.color, temaResuelto));
+  letra.scale.setScalar(LADO_CUADRITO);
+  letra.position.z = FLOTACION_LETRA - FLOTACION_REBORDE;
+  letra.userData.esLetra = true; // capa separable: el botón «Letras» apaga solo esta
+  cuadrito.add(letra);
+
+  cuadrito.userData.liberar = () => {
+    if (!planoCompartido) plano.dispose();
+    cuadrito.clear();
+  };
+  return cuadrito;
+}
+
 /** Grupo three.js con los rebordes y las letras de cada facelet del estado (3×3 por omisión).
  *  Dos subgrupos separables en grupo.userData: «rebordes» (siempre visibles) y «letras» (la que
- *  apaga el botón «Letras»). */
+ *  apaga el botón «Letras»). Escena suelta del Paso 2: la pestaña del cubo usa las piezas rígidas
+ *  de cubitos.js, que montan el mismo cuadrito de dos capas con crearCuadrito. */
 export function crearPegatinasCubo(THREE, opciones = {}) {
   const n = Number(opciones.n) === 2 ? 2 : 3;
   const idioma = opciones.idioma === 'en' ? 'en' : 'es';
@@ -163,17 +220,6 @@ export function crearPegatinasCubo(THREE, opciones = {}) {
   const planoReborde = new THREE.PlaneGeometry(1, 1);
   const planoLetra = new THREE.PlaneGeometry(1, 1);
 
-  function colocar(mesh, pegatina, flotacion) {
-    const rot = ROTACIONES_CARA[pegatina.cara];
-    mesh.rotation.set(rot.x, rot.y, 0);
-    mesh.position.set(
-      pegatina.cubito.x + pegatina.normal.x * flotacion,
-      pegatina.cubito.y + pegatina.normal.y * flotacion,
-      pegatina.cubito.z + pegatina.normal.z * flotacion
-    );
-    mesh.scale.setScalar(LADO_CUADRITO);
-  }
-
   for (const pegatina of pegatinas) {
     const cuadrito = new THREE.Mesh(planoReborde, materialReborde(THREE, pegatina.color, tema));
     colocar(cuadrito, pegatina, 0.5 + FLOTACION_REBORDE);
@@ -181,6 +227,7 @@ export function crearPegatinasCubo(THREE, opciones = {}) {
 
     const letrita = new THREE.Mesh(planoLetra, materialLetra(THREE, pegatina.letra, pegatina.color, tema));
     colocar(letrita, pegatina, 0.5 + FLOTACION_LETRA);
+    letrita.userData.esLetra = true; // misma marca de capa separable que en crearCuadrito
     subLetras.add(letrita);
   }
 
