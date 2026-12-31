@@ -1,4 +1,4 @@
-// Transpilado desde visor-src/src/modo.ts (controlador único de modos de exhibición, 28/12/2026).
+// Transpilado desde visor-src/src/modo.ts (controlador único de modos de exhibición, 31/12/2026).
 // modo.ts — Modo de exhibición estéreo: vocabulario único, conversión, persistencia y controlador (capa 2).
 // Fuente de verdad de js/estereo/modo.js (portal). El visor (main.ts) lo usa sin persistencia: su modo
 // viene solo de la URL. El Taller publicado (editor/, que no se modifica) sigue leyendo y escribiendo la
@@ -91,10 +91,11 @@ export class ControladorModo {
     suscriptores = [];
     modoActual;
     exhibicionActual = { separacion: 1, convergencia: 1, zoom: 1 };
-    /** Ajustes de los objetos 3D (fase C): ventana (adelanto del plano de convergencia) y relieve
-     *  (factor de la base). Estado único: el visor ya no guarda una copia aparte; los factores de
-     *  exhibición se derivan solo de acá (factoresObjeto / aplicarAjustesObjeto). */
-    objetoActual = { ventana: 0, relieve: 1 };
+    /** Ajustes de los objetos 3D (fase C): ventana (adelanto del plano de convergencia), relieve
+     *  (factor de la base) y salida («Salir de la pantalla», 0 = detrás). Estado único: el visor ya
+     *  no guarda una copia aparte; los factores de exhibición se derivan solo de acá
+     *  (factoresObjeto / aplicarAjustesObjeto). Con salida > 0 manda salida sobre ventana/relieve. */
+    objetoActual = { ventana: 0, relieve: 1, salida: 0 };
     /** true mientras el modo vigente en memoria proviene de una elección que no pudo guardarse y no hay
      *  ningún valor guardado que la contradiga (almacenamiento que rechaza toda escritura): las lecturas
      *  no lo revierten. Cualquier escritura propia exitosa o valor guardado legible lo apaga. */
@@ -186,9 +187,11 @@ export class ControladorModo {
     setZoom(factor) { this.exhibicionActual.zoom = limitarZoom(factor); }
     /** Copia del estado de exhibición (para informar sin exponer el estado interno). */
     get exhibicion() { return { ...this.exhibicionActual }; }
-    /** Ajustes de los objetos 3D (fase C): ventana (0 = sin adelanto) y relieve (1 = base). */
+    /** Ajustes de los objetos 3D (fase C): ventana (0 = sin adelanto), relieve (1 = base) y
+     *  salida (0 = detrás, 1 = tope de confort). */
     get ventana() { return this.objetoActual.ventana; }
     get relieve() { return this.objetoActual.relieve; }
+    get salida() { return this.objetoActual.salida; }
     /** Copia de los ajustes de objetos 3D (para informar sin exponer el estado interno). */
     get ajustesObjeto() { return { ...this.objetoActual }; }
     /** Fija la ventana (adelanto del plano de convergencia), acotada con limitarAjustesObjeto al
@@ -201,6 +204,11 @@ export class ControladorModo {
      *  valor no finito vuelve al neutro 1). No toca el modo ni el zoom ni los factores de exhibición. */
     setRelieve(r) {
         this.objetoActual = limitarAjustesObjeto({ ...this.objetoActual, relieve: r });
+    }
+    /** Fija el control «Salir de la pantalla», acotado con limitarAjustesObjeto al rango [0, 1]
+     *  (un valor no finito vuelve al neutro 0). Con salida > 0 manda sobre ventana/relieve. */
+    setSalida(v) {
+        this.objetoActual = limitarAjustesObjeto({ ...this.objetoActual, salida: v });
     }
     /** Fusiona ajustes parciales de objetos 3D con los vigentes, los acota con limitarAjustesObjeto y
      *  devuelve el estado acotado resultante (copia). No toca el modo ni el zoom. */
@@ -224,17 +232,17 @@ export class ControladorModo {
         return fact;
     }
     /** Vuelve al estado inicial: modo inicial (guardado y notificado) y factores de exhibición en 1
-     *  (ajustes de objetos 3D incluidos: ventana 0 y relieve 1). */
+     *  (ajustes de objetos 3D incluidos: ventana 0, relieve 1 y salida 0). */
     reset() {
-        this.objetoActual = { ventana: 0, relieve: 1 };
+        this.objetoActual = { ventana: 0, relieve: 1, salida: 0 };
         this.exhibicionActual = { separacion: 1, convergencia: 1, zoom: 1 };
         this.fijar(this.inicial);
     }
-    /** Vuelve SOLO los ajustes al neutro: ventana 0, relieve 1, separación y convergencia en 1.
-     *  A diferencia de reset(), no toca el modo ni el zoom, no escribe nada y no notifica (igual
-     *  que los setters de los factores). */
+    /** Vuelve SOLO los ajustes al neutro: ventana 0, relieve 1, salida 0, separación y convergencia
+     *  en 1. A diferencia de reset(), no toca el modo ni el zoom, no escribe nada y no notifica
+     *  (igual que los setters de los factores). */
     restablecerAjustes() {
-        this.objetoActual = { ventana: 0, relieve: 1 };
+        this.objetoActual = { ventana: 0, relieve: 1, salida: 0 };
         this.exhibicionActual.separacion = 1;
         this.exhibicionActual.convergencia = 1;
     }

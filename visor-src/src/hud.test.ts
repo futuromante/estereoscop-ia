@@ -5,7 +5,7 @@
 // angosto 360×700); los toques sobre deslizadores (tocar y sobreInterfaz, con el corrimiento del
 // ojo); y el mapeo puro valorDeDeslizadorEnX de la X tocada o arrastrada al valor acotado del riel.
 import { describe, expect, it } from 'vitest';
-import { armarDisposicion, corrimiento, dibujar, elementoBajoPuntero, PROFUNDIDAD, rectangulosElementosHud, tocar, sobreInterfaz, valorDeDeslizadorEnX, xRelativaAlOjo, type Disposicion, type EstadoHud, type Item } from './hud';
+import { armarDisposicion, corrimiento, dibujar, elementoBajoPuntero, profundidadesHud, PROFUNDIDAD, rectangulosElementosHud, tocar, sobreInterfaz, valorDeDeslizadorEnX, xRelativaAlOjo, type Disposicion, type EstadoHud, type Item } from './hud';
 import { calcularOpacidadesHud, OPACIDAD_ATENUADA, OPACIDAD_COMPLETA } from './transparencia-hud';
 
 /** Medición determinista sin DOM: ancho proporcional a la cantidad de caracteres. */
@@ -96,10 +96,11 @@ describe('panel «Ajustes» para objetos 3D', () => {
 
   it('deslizadores Ventana (0 a 1) y Relieve (0 a 1,5) con el valor actual y nivel «valor»', () => {
     const deslizadores = d.items.filter((i): i is Item & { tipo: 'deslizador' } => i.tipo === 'deslizador');
-    expect(deslizadores.map((s) => s.accion)).toEqual(['deslizar:ventana', 'deslizar:relieve']);
-    const ventana = deslizadores[0], relieve = deslizadores[1];
+    expect(deslizadores.map((s) => s.accion)).toEqual(['deslizar:ventana', 'deslizar:relieve', 'deslizar:salida']);
+    const ventana = deslizadores[0], relieve = deslizadores[1], salida = deslizadores[2];
     expect(ventana.min).toBe(0); expect(ventana.max).toBe(1); expect(ventana.valor).toBe(0.5);
     expect(relieve.min).toBe(0); expect(relieve.max).toBe(1.5); expect(relieve.valor).toBe(1);
+    expect(salida.min).toBe(0); expect(salida.max).toBe(1); expect(salida.valor).toBe(0);
     expect(deslizadores.every((s) => s.nivel === 'valor')).toBe(true);
     expect(d.items.some((i) => i.tipo === 'texto' && i.texto === 'Ventana')).toBe(true);
     expect(d.items.some((i) => i.tipo === 'texto' && i.texto === 'Relieve')).toBe(true);
@@ -119,7 +120,7 @@ describe('panel «Ajustes» para objetos 3D', () => {
 
   it('botones − y + con las acciones exactas de cada campo, y «Restablecer»', () => {
     const acciones = d.items.filter((i) => i.tipo === 'boton' && i.accion?.startsWith('ajuste:')).map((i) => i.accion);
-    expect(acciones).toEqual(['ajuste:ventana:-0.1', 'ajuste:ventana:0.1', 'ajuste:relieve:-0.1', 'ajuste:relieve:0.1']);
+    expect(acciones).toEqual(['ajuste:ventana:-0.1', 'ajuste:ventana:0.1', 'ajuste:relieve:-0.1', 'ajuste:relieve:0.1', 'ajuste:salida:-0.05', 'ajuste:salida:0.05']);
     const restablecer = d.items.find((i) => i.accion === 'ajustes:restablecer');
     expect(restablecer?.texto).toBe('Restablecer');
     expect(restablecer?.tipo).toBe('boton');
@@ -229,7 +230,7 @@ describe('encuadre del panel «Ajustes»', () => {
     expect(panel.x + panel.w).toBeLessThanOrEqual(banda.x + banda.w);
     expect(panel.y + panel.h).toBeLessThanOrEqual(banda.y);
     // y los deslizadores siguen ahí (compactados, no eliminados)
-    expect(d.items.filter((i) => i.tipo === 'deslizador').length).toBe(2);
+    expect(d.items.filter((i) => i.tipo === 'deslizador').length).toBe(3);
     expect(d.items.some((i) => i.accion === 'ajustes:restablecer')).toBe(true);
   });
 });
@@ -641,5 +642,55 @@ describe('rótulos «más cerca» y «más lejos» del corrimiento horizontal', 
     const d = armarDisposicion(estadoBase(600, 720, { esFoto: false, paneles: abiertos }), medirFalsa);
     expect(d.items.some((i) => i.texto === 'más cerca')).toBe(false);
     expect(d.items.some((i) => i.texto === 'más lejos')).toBe(false);
+  });
+});
+
+describe('control «Salir de la pantalla» en el HUD', () => {
+  it('con salida === 0 no se dibuja el marco y la disparidad del HUD es idéntica a hoy', () => {
+    const d = armarDisposicion(estadoBase(600, 800, {
+      paneles: { objetos: false, ficha: false, imprimir: false, ajustes: true },
+    }), medirFalsa);
+    expect(d.items.some((i) => i.tipo === 'marco')).toBe(false);
+    expect(d.profundidades).toEqual(PROFUNDIDAD);
+    expect(profundidadesHud(0, -0.05)).toEqual(PROFUNDIDAD);
+  });
+
+  it('con salida > 0 dibuja un marco a paralaje cero y adelanta el HUD por delante del frente con tope', () => {
+    const d = armarDisposicion(estadoBase(600, 800, {
+      salida: 0.75, dFrenteHud: -0.008,
+      ajustesEstado: { ventana: 0, relieve: 1, salida: 0.75, corrimientoH: 0, corrimientoV: 0 },
+      paneles: { objetos: false, ficha: false, imprimir: false, ajustes: true },
+    }), medirFalsa);
+    const marco = d.items.find((i) => i.tipo === 'marco');
+    expect(marco?.nivel).toBe('etiqueta');
+    expect(corrimiento('etiqueta', 1, d.ancho, d.profundidades)).toBe(0); // paralaje cero
+    expect(d.profundidades!.valor).toBeLessThan(-0.008); // por delante del frente del objeto
+    expect(d.profundidades!.valor).toBeGreaterThanOrEqual(-0.012); // tope de confort
+    expect(d.profundidades!.titulo).toBeLessThanOrEqual(-0.012);
+    // marco dentro del lienzo y debajo de los paneles (no tapa ni el objeto ni el HUD)
+    expect(marco!.x).toBeGreaterThanOrEqual(0);
+    expect(marco!.x + marco!.w).toBeLessThanOrEqual(d.ancho);
+    const panel = d.items.find((i) => i.id === 'panel:opciones');
+    expect(d.items.indexOf(marco!)).toBeLessThan(d.items.indexOf(panel!));
+  });
+
+  it('los 3 presets y la barra fina (0 a 1, paso 0,05) están en el panel y marcan el activo', () => {
+    const d = armarDisposicion(estadoBase(600, 800, {
+      ajustesEstado: { ventana: 0, relieve: 1, salida: 0.75, corrimientoH: 0, corrimientoV: 0 },
+      paneles: { objetos: false, ficha: false, imprimir: false, ajustes: true },
+    }), medirFalsa);
+    expect(d.items.some((i) => i.tipo === 'texto' && i.texto === 'Salir de la pantalla')).toBe(true);
+    const presets = d.items.filter((i) => i.tipo === 'boton' && i.accion?.startsWith('salida:'));
+    expect(presets.map((p) => [p.texto, p.accion])).toEqual([
+      ['Detrás', 'salida:0'], ['En el vidrio', 'salida:0.25'], ['Sale', 'salida:0.75'],
+    ]);
+    expect(presets.map((p) => Boolean(p.activo))).toEqual([false, false, true]);
+    const salida = d.items.find((i) => i.tipo === 'deslizador' && i.accion === 'deslizar:salida')!;
+    expect(salida.min).toBe(0); expect(salida.max).toBe(1); expect(salida.valor).toBe(0.75);
+    expect(d.items.some((i) => i.tipo === 'texto' && i.texto === '75 %')).toBe(true);
+    // los presets y el riel no pisan la banda de crédito
+    const banda = bandaDeCredito(d.items);
+    expect(presets.every((p) => p.y + p.h <= banda.y)).toBe(true);
+    expect(salida.y + salida.h).toBeLessThanOrEqual(banda.y);
   });
 });

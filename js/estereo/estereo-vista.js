@@ -3,7 +3,11 @@
 import * as THREE from 'three';
 import { Visor3D } from './escena.js';
 import { DUBOIS_ROJO_CIAN, mezclarAnaglifo } from './anaglifo.js';
-import { parametrosEstereo, rangoVisible, REGLAS_BLENDER, factoresAjusteEstereo, limitarAjustesObjeto } from './camara.js';
+import {
+  parametrosEstereo, parametrosSalida, rangoVisible, medianaProfundidadVisible,
+  estimarVistaFisica, bordeConParalaje, factorEncuadreBorde, limitarSalida,
+  REGLAS_BLENDER, factoresAjusteEstereo, limitarAjustesObjeto, SUAVIZADO_SALIDA_MS
+} from './camara.js';
 import { MODOS, leerModo, fijarModo, alCambiarModo, movimientoReducido, hayWebGL, limitarZoom } from './modo.js';
 
 /** Lector mínimo de CONSTELACIÓN 0.1 / osamenta 0.1 (solo lectura, aproximado). Devuelve [{texto, x, y, z}] en em.
@@ -105,14 +109,20 @@ export class EstereoVista extends HTMLElement {
     const contenido = document.createElement('div');
     contenido.className = 'contenido';
     const slot = document.createElement('slot');
+    // Superposición a paralaje cero (plano de la pantalla): marco de referencia y ventana flotante.
+    // pointer-events: none para no tapar el objeto ni los controles.
+    const superposicion = document.createElement('div');
+    superposicion.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden';
     marco.appendChild(contenido);
     marco.appendChild(slot);
+    marco.appendChild(superposicion);
     sombra.appendChild(estilo);
     sombra.appendChild(marco);
 
     this._sombra = sombra;
     this._marco = marco;
     this._contenido = contenido;
+    this._superposicion = superposicion;
 
     this._tipo = null;
     this._modoAttr = null;
@@ -136,10 +146,18 @@ export class EstereoVista extends HTMLElement {
     // del encuadre de un ojo. En (0, 0) el comportamiento es idéntico al de siempre.
     this._pan = { x: 0, y: 0 };
     this._panBoton = false;
-    // Ajustes de los objetos 3D (fase C): ventana (adelanto del plano de convergencia) y relieve
-    // (factor de la base). Los neutros { ventana: 0, relieve: 1 } reproducen el comportamiento
-    // anterior exacto: separación y convergencia en 1.
-    this._ajustes = { ventana: 0, relieve: 1 };
+    // Ajustes de los objetos 3D (fase C): ventana (adelanto del plano de convergencia), relieve
+    // (factor de la base) y salida («Salir de la pantalla»). Los neutros
+    // { ventana: 0, relieve: 1, salida: 0 } reproducen el comportamiento anterior exacto.
+    this._ajustes = { ventana: 0, relieve: 1, salida: 0 };
+    // Suavizado exponencial (~180 ms) del VALOR DE CONTROL «Salir de la pantalla» y de la razón
+    // normalizada uMed de la mediana en (0, 1): cada cuadro evalúa parametrosSalida sobre el
+    // rango del cuadro, así girar, acercar o alejar nunca deja la convergencia delante del
+    // objeto (C < zCercano) ni excede el tope frontal, y el encuadre sale del mismo resultado
+    // renderizado.
+    this._suaveSalida = null;
+    this._ultimoSuave = 0;
+    this._transicionSalida = false;
 
     this._v = null;
     this._canvas = null;
@@ -243,23 +261,113 @@ export class EstereoVista extends HTMLElement {
     this.fijarPaneo(0, 0);
   }
 
-  /** Copia de los ajustes de los objetos 3D (ventana y relieve). */
-  get ajustesObjeto() { return { ventana: this._ajustes.ventana, relieve: this._ajustes.relieve }; }
+  /** Copia de los ajustes de los objetos 3D (ventana, relieve y salida). */
+  get ajustesObjeto() { return { ...this._ajustes }; }
 
   set ajustesObjeto(valor) { this.fijarAjustesObjeto(valor); }
 
-  /** Fija los ajustes de los objetos 3D (AjustesObjeto3D: ventana y relieve), acotados con
-   *  limitarAjustesObjeto (ventana en [0, 1], relieve en [0, 1,5]; un valor no finito vuelve al
-   *  neutro). Con los neutros { 0, 1 } la cámara estéreo es exactamente la de siempre. */
+  /** Valor del control «Salir de la pantalla» (0 = detrás, 0,25 = en el vidrio, 0,75 = sale, 1 = tope). */
+  get salida() { return this._ajustes.salida; }
+  set salida(valor) { this.fijarAjustesObjeto({ ...this._ajustes, salida: valor }); }
+
+  /** Fija los ajustes de los objetos 3D (AjustesObjeto3D: ventana, relieve y salida), acotados con
+   *  limitarAjustesObjeto (ventana y salida en [0, 1], relieve en [0, 1,5]; un valor no finito vuelve
+   *  al neutro). Con los neutros { 0, 1, 0 } la cámara estéreo es exactamente la de siempre.
+   *  Con salida > 0 manda salida sobre ventana/relieve; al volver a 0 se restauran estos últimos. */
   fijarAjustesObjeto(valor) {
     this._ajustes = limitarAjustesObjeto(valor && typeof valor === 'object' ? valor : {});
     this._sucio = true;
     this._dibujar();
   }
 
-  /** Vuelve los ajustes al neutro: ventana 0 y relieve 1. */
+  /** Vuelve los ajustes al neutro: ventana 0, relieve 1 y salida 0. */
   restablecerAjustesObjeto() {
-    this.fijarAjustesObjeto({ ventana: 0, relieve: 1 });
+    this.fijarAjustesObjeto({ ventana: 0, relieve: 1, salida: 0 });
+  }
+
+  /** Suavizado exponencial del VALOR DE CONTROL (salida) y de la razón normalizada uMed de la
+   *  mediana en (0, 1) (0 = frente, 1 = fondo). El suavizado vive en el control, NO en (base,
+   *  1/C): cada cuadro evalúa parametrosSalida sobre el rango del cuadro, así girar, acercar o
+   *  alejar nunca deja la convergencia delante del objeto (C < zCercano) ni excede el tope
+   *  frontal, y el encuadre (factor y ventana flotante) sale del mismo resultado renderizado.
+   *  Con salida === 0 fija el valor exacto inmediato; al converger fija el objetivo exacto y deja
+   *  de pedir cuadros. Si este cuadro no hubo mediana observable se conserva la última. */
+  _suavizarControlSalida(salidaObjetivo, uMedObjetivo) {
+    const ahora = performance.now();
+    const dt = Math.max(0, ahora - this._ultimoSuave);
+    this._ultimoSuave = ahora;
+    if (this._suaveSalida === null) {
+      // Primer cuadro con salida > 0: el control nace en el objetivo, sin retraso.
+      this._suaveSalida = { salida: salidaObjetivo, uMed: uMedObjetivo, uMedValida: uMedObjetivo !== null };
+      this._transicionSalida = false;
+      return { salida: salidaObjetivo, uMed: uMedObjetivo };
+    }
+    const previa = this._suaveSalida;
+    const alpha = dt > 0 ? 1 - Math.exp(-dt / SUAVIZADO_SALIDA_MS) : 0;
+    let salidaNueva = previa.salida + (salidaObjetivo - previa.salida) * alpha;
+    if (Math.abs(salidaNueva - salidaObjetivo) <= 1e-6) salidaNueva = salidaObjetivo;
+    let uMedNueva;
+    if (uMedObjetivo !== null) {
+      if (previa.uMedValida && previa.uMed !== null) {
+        uMedNueva = previa.uMed + (uMedObjetivo - previa.uMed) * alpha;
+        if (Math.abs(uMedNueva - uMedObjetivo) <= 1e-6) uMedNueva = uMedObjetivo;
+      } else {
+        uMedNueva = uMedObjetivo;
+      }
+    } else {
+      uMedNueva = previa.uMedValida ? previa.uMed : null; // sin mediana observable: se conserva la última
+    }
+    this._suaveSalida = { salida: salidaNueva, uMed: uMedNueva, uMedValida: uMedNueva !== null };
+    this._transicionSalida = salidaNueva !== salidaObjetivo || (uMedObjetivo !== null && uMedNueva !== uMedObjetivo);
+    if (this._transicionSalida) this._sucio = true; // mantiene el bucle de render bajo demanda activo
+    return { salida: salidaNueva, uMed: uMedNueva };
+  }
+
+  /** Marco de referencia a paralaje cero y franjas de ventana flotante (capa HTML sobre el lienzo,
+   *  idéntica posición en ambos ojos, sin bloquear punteros). Con salida === 0 no se dibuja nada. */
+  _actualizarSuperposicion(modo, salida, ventanaFlotante, fondo) {
+    const capa = this._superposicion;
+    capa.replaceChildren();
+    if (!(salida > 0)) return;
+    const borde = '1px solid rgba(109,102,90,0.65)';
+    const marco = (left, width) => {
+      const d = document.createElement('div');
+      d.style.cssText = `position:absolute;top:3px;bottom:3px;left:${left};width:${width};box-sizing:border-box;border:${borde}`;
+      capa.appendChild(d);
+    };
+    const doble = modo === 'paralelo' || modo === 'cruzado';
+    if (doble) {
+      marco('3px', 'calc(50% - 6px)');
+      marco('calc(50% + 3px)', 'calc(50% - 6px)');
+    } else {
+      marco('3px', 'calc(100% - 6px)');
+    }
+    if (!(ventanaFlotante > 0) || modo === 'mono') return;
+    // La ventana flotante flota DELANTE (disparidad negativa): el ojo IZQUIERDO recorta su borde
+    // IZQUIERDO y el DERECHO su borde DERECHO. En paralelo el ojo izquierdo es la mitad izquierda
+    // (franja en el borde exterior izquierdo del contenedor) y el derecho la mitad derecha (borde
+    // exterior derecho); en cruzado están cruzados: el ojo izquierdo se dibuja en la mitad derecha
+    // (franja pegada al centro, borde izquierdo de esa mitad) y el derecho en la mitad izquierda
+    // (franja pegada al centro, borde derecho de esa mitad). `ventanaFlotante` es fracción del
+    // ancho de UNA vista: en modo doble cada franja mide franja·50 % del contenedor.
+    const w = `${ventanaFlotante * (doble ? 50 : 100)}%`;
+    const franja = (left, right) => {
+      const d = document.createElement('div');
+      d.style.cssText = `position:absolute;top:0;bottom:0;${left !== null ? 'left:' + left : 'right:' + right};width:${w};background:${fondo}`;
+      capa.appendChild(d);
+    };
+    if (doble) {
+      if (modo === 'paralelo') {
+        franja('0', null);   // ojo izquierdo (mitad izquierda): su borde izquierdo
+        franja(null, '0');   // ojo derecho (mitad derecha): su borde derecho
+      } else {
+        franja('50%', null); // ojo izquierdo (mitad derecha): su borde izquierdo, pegado al centro
+        franja(null, '50%'); // ojo derecho (mitad izquierda): su borde derecho, pegado al centro
+      }
+    } else {
+      franja(null, '0');
+      franja('0', null);
+    }
   }
 
   connectedCallback() {
@@ -650,7 +758,8 @@ export class EstereoVista extends HTMLElement {
       ultimo = tiempo;
       if (this._sucio && this._visible && this._conectado) {
         this._dibujar();
-        this._sucio = false;
+        // Mantiene el render bajo demanda activo mientras dure el suavizado de salida.
+        this._sucio = this._transicionSalida;
       }
       if (this._conectado) this._rafId = requestAnimationFrame(paso);
     };
@@ -684,6 +793,10 @@ export class EstereoVista extends HTMLElement {
     this._centro3D = null;
     this._pan = { x: 0, y: 0 };
     this._panBoton = false;
+    this._suaveSalida = null;
+    this._ultimoSuave = 0;
+    this._transicionSalida = false;
+    this._superposicion.replaceChildren();
   }
 
   _marcarDoble() {
@@ -699,8 +812,10 @@ export class EstereoVista extends HTMLElement {
     if (tipo === 'modelo' || tipo === 'escena' || tipo === 'curva' || tipo === 'cst') {
       this._dibujar3D(modo);
     } else if (tipo === 'par') {
+      this._actualizarSuperposicion(modo, 0, 0, '');
       this._dibujarPar(modo);
     } else if (tipo === 'texto') {
+      this._actualizarSuperposicion(modo, 0, 0, '');
       this._dibujarTexto(modo);
     }
   }
@@ -760,23 +875,84 @@ export class EstereoVista extends HTMLElement {
       [arriba.x, arriba.y, arriba.z],
       tanH, TAN_V, v.diagonal * 0.01
     );
-    const p = parametrosEstereo(rango.zCercano, rango.zLejano, tanH, REGLAS_BLENDER);
-    // Ajustes de los objetos 3D (fase C): ventana y relieve. Con los neutros { ventana: 0,
-    // relieve: 1 } los factores son exactamente { separacion: 1, convergencia: 1 }.
-    const fact = factoresAjusteEstereo(rango.zCercano, rango.zLejano, p.convergencia, this._ajustes);
-    const ojos = {
-      base: p.base * fact.separacion,
-      convergencia: p.convergencia * fact.convergencia,
-      tanH,
-      aspecto,
-      cerca: Math.max(rango.zCercano * 0.5, v.diagonal * 0.001),
-      lejos: rango.zLejano * 2 + v.diagonal
-    };
+    const cerca = Math.max(rango.zCercano * 0.5, v.diagonal * 0.001);
+    const lejos = rango.zLejano * 2 + v.diagonal;
+    const salida = limitarSalida(this._ajustes.salida);
+    let ojos, ventanaFlotante = 0;
+
+    if (salida > 0) {
+      // Anti-reset: se suaviza el VALOR DE CONTROL (y la razón uMed de la mediana) y
+      // parametrosSalida se evalúa SIEMPRE sobre el rango visible ACTUAL de este cuadro, así
+      // girar, acercar o alejar nunca deja la convergencia delante del objeto ni excede el tope
+      // frontal, y el encuadre (factor y ventana flotante) sale del mismo resultado renderizado.
+      // Con salida > 0 manda salida (ventana y relieve se restauran al volver a 0).
+      const vistaFisica = estimarVistaFisica({ anchoCss: W, altoCss: H, dpr, modo });
+      const zMediana = medianaProfundidadVisible(
+        v.puntos, pos,
+        [adelante.x, adelante.y, adelante.z],
+        [derecha.x, derecha.y, derecha.z],
+        [arriba.x, arriba.y, arriba.z],
+        tanH, TAN_V, v.diagonal * 0.01
+      );
+      // Razón normalizada de la mediana en (0, 1): 0 = frente, 1 = fondo; se suaviza para que la
+      // mediana no salte al girar. Es relativa al rango de CADA cuadro.
+      const invCercR = 1 / rango.zCercano;
+      const invLejR = 1 / Math.max(rango.zLejano, rango.zCercano * 1.05);
+      let uMed = null;
+      if (zMediana !== null) {
+        const u = (invCercR - 1 / zMediana) / (invCercR - invLejR);
+        if (u > 0 && u < 1) uMed = u;
+      }
+      const suave = this._suavizarControlSalida(salida, uMed);
+      const zMedSuavizada = suave.uMed !== null ? 1 / (invCercR - suave.uMed * (invCercR - invLejR)) : null;
+      const par = parametrosSalida(rango.zCercano, rango.zLejano, tanH, suave.salida, vistaFisica, REGLAS_BLENDER, zMedSuavizada);
+      const bk = par.base * par.k, invC = 1 / par.convergencia;
+      const paso = Math.max(1, Math.ceil(v.puntos.length / 3 / 4000));
+      let maxBorde = 0;
+      for (let i = 0; i + 2 < v.puntos.length; i += 3 * paso) {
+        const x = v.puntos[i] - pos[0], y = v.puntos[i + 1] - pos[1], z = v.puntos[i + 2] - pos[2];
+        const prof = x * adelante.x + y * adelante.y + z * adelante.z;
+        if (prof <= 0) continue;
+        const lx = x * derecha.x + y * derecha.y + z * derecha.z;
+        const ly = x * arriba.x + y * arriba.y + z * arriba.z;
+        // Margen holgado (1,6): no se descartan puntos cerca del borde, que son justamente los
+        // que definen la violación de ventana con paralaje negativa.
+        if (Math.abs(lx) > prof * tanH * 1.6 || Math.abs(ly) > prof * TAN_V * 1.6) continue;
+        const b = bordeConParalaje(lx, prof, bk * (invC - 1 / prof), tanH);
+        if (b > maxBorde) maxBorde = b;
+      }
+      // El factor y la ventana flotante salen del MISMO par renderizado: con el control suavizado
+      // cambian suaves, y un giro o zoom los mantiene alineados con el render.
+      const borde = factorEncuadreBorde(maxBorde);
+      // Factor de encuadre aplicado solo a los ojos derivados del render: sin mutar la cámara
+      // del usuario ni acumularse entre cuadros.
+      ventanaFlotante = borde.ventanaFlotante;
+      ojos = {
+        base: par.base,
+        convergencia: par.convergencia,
+        tanH: tanH * borde.factor,
+        aspecto, cerca, lejos
+      };
+    } else {
+      const p = parametrosEstereo(rango.zCercano, rango.zLejano, tanH, REGLAS_BLENDER);
+      // Ajustes viejos (ventana y relieve), idénticos a hoy con los neutros { 0, 1 }.
+      const fact = factoresAjusteEstereo(rango.zCercano, rango.zLejano, p.convergencia, this._ajustes);
+      ojos = {
+        base: p.base * fact.separacion,
+        convergencia: p.convergencia * fact.convergencia,
+        tanH,
+        aspecto, cerca, lejos
+      };
+      this._suaveSalida = null;
+      this._ultimoSuave = 0;
+      this._transicionSalida = false;
+    }
     v.camara.fov = 2 * Math.atan(TAN_V) * 180 / Math.PI;
     v.camara.aspect = aspecto;
     v.camara.updateProjectionMatrix();
 
     const fondoActual = this._fondoResuelto();
+    this._actualizarSuperposicion(modo, salida, ventanaFlotante, fondoActual);
     const fondoHex = _hexNumero(fondoActual);
     const fondoRGB = _parseHex(fondoActual);
     v.salida.material.uniforms.fondo.value.set(fondoRGB.r, fondoRGB.g, fondoRGB.b);

@@ -593,6 +593,12 @@ a.formulas-catalogo-chip:hover { color: var(--acento-texto); text-decoration: no
   margin-top: var(--esp-2);
 }
 .cubo-ajustes button:hover { border-color: var(--acento); }
+.cubo-salida { border-top: 1px solid var(--linea); margin-top: var(--esp-2); }
+.cubo-salida-titulo { font: 600 .9rem/1.3 var(--sans); margin: var(--esp-1) 0 0; }
+.cubo-salida-presets { display: flex; flex-wrap: wrap; gap: .4rem; }
+.cubo-salida-presets button { margin-top: .3rem; }
+.cubo-salida-presets button[aria-pressed="true"] { color: var(--sobre-acento, #fff); background: var(--acento); border-color: var(--acento); }
+.cubo-ajuste-salida input[type="range"] { height: .4rem; }
 
 /* ── Cubo: HUD APL y botonera de giros (Paso 3 de 3) ── */
 /* El HUD vive fuera del lienzo estéreo, debajo del visor: limpio en escritorio y en celular. */

@@ -330,19 +330,19 @@ describe('ajustes de objetos 3D (fase C): ventana y relieve', () => {
   });
 
   it('limitarAjustesObjeto acota ventana a [0, 1] y relieve a [0, 1,5], con 0 y 1 si falta o no es finito', () => {
-    expect(limitarAjustesObjeto({})).toEqual({ ventana: 0, relieve: 1 });
-    expect(limitarAjustesObjeto(undefined as unknown as Partial<AjustesObjeto3D>)).toEqual({ ventana: 0, relieve: 1 });
-    expect(limitarAjustesObjeto({ ventana: Number.NaN, relieve: Number.NaN })).toEqual({ ventana: 0, relieve: 1 });
-    expect(limitarAjustesObjeto({ ventana: Number.POSITIVE_INFINITY, relieve: Number.NEGATIVE_INFINITY })).toEqual({ ventana: 0, relieve: 1 });
+    expect(limitarAjustesObjeto({})).toEqual({ ventana: 0, relieve: 1, salida: 0 });
+    expect(limitarAjustesObjeto(undefined as unknown as Partial<AjustesObjeto3D>)).toEqual({ ventana: 0, relieve: 1, salida: 0 });
+    expect(limitarAjustesObjeto({ ventana: Number.NaN, relieve: Number.NaN, salida: Number.NaN })).toEqual({ ventana: 0, relieve: 1, salida: 0 });
+    expect(limitarAjustesObjeto({ ventana: Number.POSITIVE_INFINITY, relieve: Number.NEGATIVE_INFINITY, salida: Number.POSITIVE_INFINITY })).toEqual({ ventana: 0, relieve: 1, salida: 0 });
     // topes por debajo y por encima
-    expect(limitarAjustesObjeto({ ventana: -3, relieve: -1 })).toEqual({ ventana: 0, relieve: 0 });
-    expect(limitarAjustesObjeto({ ventana: 5, relieve: 9 })).toEqual({ ventana: 1, relieve: 1.5 });
+    expect(limitarAjustesObjeto({ ventana: -3, relieve: -1, salida: -1 })).toEqual({ ventana: 0, relieve: 0, salida: 0 });
+    expect(limitarAjustesObjeto({ ventana: 5, relieve: 9, salida: 5 })).toEqual({ ventana: 1, relieve: 1.5, salida: 1 });
     // dentro del rango vuelve idéntico, bordes incluidos (comparación bit a bit)
-    const dentro = limitarAjustesObjeto({ ventana: 0.3, relieve: 1.2 });
+    const dentro = limitarAjustesObjeto({ ventana: 0.3, relieve: 1.2, salida: 0 });
     expect(dentro.ventana).toBe(0.3);
     expect(dentro.relieve).toBe(1.2);
-    expect(limitarAjustesObjeto({ ventana: 0, relieve: 0 })).toEqual({ ventana: 0, relieve: 0 });
-    expect(limitarAjustesObjeto({ ventana: 1, relieve: 1.5 })).toEqual({ ventana: 1, relieve: 1.5 });
+    expect(limitarAjustesObjeto({ ventana: 0, relieve: 0, salida: 0 })).toEqual({ ventana: 0, relieve: 0, salida: 0 });
+    expect(limitarAjustesObjeto({ ventana: 1, relieve: 1.5, salida: 1 })).toEqual({ ventana: 1, relieve: 1.5, salida: 1 });
   });
 
   /** Nube de puntos determinista con la forma y la escala del asteroide 101955 Bennu:
@@ -396,7 +396,7 @@ describe('ajustes de objetos 3D (fase C): ventana y relieve', () => {
 
   it('con ventana 0 y relieve 1 devuelve exactamente { separacion: 1, convergencia: 1 } (idéntico al actual)', () => {
     for (const caso of casos()) {
-      const f = factoresAjusteEstereo(caso.zCercano, caso.zLejano, caso.convergenciaAuto, { ventana: 0, relieve: 1 });
+      const f = factoresAjusteEstereo(caso.zCercano, caso.zLejano, caso.convergenciaAuto, { ventana: 0, relieve: 1, salida: 0 });
       expect(f.separacion).toBe(1);
       expect(f.convergencia).toBe(1);
       expect(f).toEqual({ separacion: 1, convergencia: 1 });
@@ -406,14 +406,14 @@ describe('ajustes de objetos 3D (fase C): ventana y relieve', () => {
   it('invarianza del relieve total: mover la ventana de 0 a 1 no cambia base ni relieve (Bennu y genéricos)', () => {
     for (const caso of casos()) {
       for (const relieve of [1, 1.35, 1.5]) {
-        const f0 = factoresAjusteEstereo(caso.zCercano, caso.zLejano, caso.convergenciaAuto, { ventana: 0, relieve });
+        const f0 = factoresAjusteEstereo(caso.zCercano, caso.zLejano, caso.convergenciaAuto, { ventana: 0, relieve, salida: 0 });
         const base0 = caso.baseAuto * f0.separacion; // base = baseAuto · separación, sin dependencia de la ventana
         const C0 = caso.convergenciaAuto * f0.convergencia;
         const relief0 = disparidad(caso.zLejano, base0, C0, tanH) - disparidad(caso.zCercano, base0, C0, tanH);
         // el relieve total es exactamente el analítico (sin término en C): base·k·(1/zCercano − 1/zLejano)
         expect(relief0).toBeCloseTo(base0 * k * (1 / caso.zCercano - 1 / caso.zLejano), 12);
         for (const ventana of [0.05, 0.2, 0.5, 0.75, 0.9, 1]) {
-          const f = factoresAjusteEstereo(caso.zCercano, caso.zLejano, caso.convergenciaAuto, { ventana, relieve });
+          const f = factoresAjusteEstereo(caso.zCercano, caso.zLejano, caso.convergenciaAuto, { ventana, relieve, salida: 0 });
           // la separación (y con ella la base) no cambia al mover la ventana
           expect(f.separacion).toBe(f0.separacion);
           expect(caso.baseAuto * f.separacion).toBe(base0);
@@ -432,7 +432,7 @@ describe('ajustes de objetos 3D (fase C): ventana y relieve', () => {
     expect(zMaxVentana).toBeGreaterThan(caso.convergenciaAuto);
     let anterior = 1;
     for (const t of [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1]) {
-      const f = factoresAjusteEstereo(caso.zCercano, caso.zLejano, caso.convergenciaAuto, { ventana: t, relieve: 1.25 });
+      const f = factoresAjusteEstereo(caso.zCercano, caso.zLejano, caso.convergenciaAuto, { ventana: t, relieve: 1.25, salida: 0 });
       expect(f.separacion).toBe(1.25); // la separación es el relieve acotado, sin importar la ventana
       expect(f.convergencia).toBeGreaterThanOrEqual(1);
       expect(f.convergencia).toBeGreaterThanOrEqual(anterior);
@@ -442,7 +442,7 @@ describe('ajustes de objetos 3D (fase C): ventana y relieve', () => {
       anterior = f.convergencia;
     }
     // con ventana 1 el plano llega a zMaxVentana: la disparidad de lo más cercano queda negativa
-    const f1 = factoresAjusteEstereo(caso.zCercano, caso.zLejano, caso.convergenciaAuto, { ventana: 1, relieve: 1 });
+    const f1 = factoresAjusteEstereo(caso.zCercano, caso.zLejano, caso.convergenciaAuto, { ventana: 1, relieve: 1, salida: 0 });
     expect(1 / (caso.convergenciaAuto * f1.convergencia)).toBeCloseTo(1 / zMaxVentana, 12);
     const base = caso.baseAuto * f1.separacion;
     const C1 = caso.convergenciaAuto * f1.convergencia;
@@ -452,9 +452,9 @@ describe('ajustes de objetos 3D (fase C): ventana y relieve', () => {
 
   it('caso degenerado sin profundidad hacia atrás: la ventana queda acotada por zCercano y el relieve sigue invariante', () => {
     // zCercano 10, zLejano 5 (fuera de lo común, solo robustez): zMaxVentana = max(convergenciaAuto, 10)
-    const f = factoresAjusteEstereo(10, 5, 9.96, { ventana: 1, relieve: 1 });
+    const f = factoresAjusteEstereo(10, 5, 9.96, { ventana: 1, relieve: 1, salida: 0 });
     expect(f.convergencia).toBeCloseTo(10 / 9.96, 12); // zMaxVentana = max(9,96, 10 + 0,7·0) = 10
-    const g = factoresAjusteEstereo(10, 5, 9.96, { ventana: 0, relieve: 1 });
+    const g = factoresAjusteEstereo(10, 5, 9.96, { ventana: 0, relieve: 1, salida: 0 });
     expect(g).toEqual({ separacion: 1, convergencia: 1 });
   });
 });

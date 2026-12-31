@@ -8,6 +8,19 @@ export type Nivel = 'etiqueta' | 'valor' | 'titulo';
 export const PROFUNDIDAD: Record<Nivel, number> = { etiqueta: 0, valor: -0.0036, titulo: -0.0071 };
 const ORDEN: Nivel[] = ['etiqueta', 'valor', 'titulo']; // de atrás hacia adelante
 
+/** Disparidad del HUD cuando el objeto sale del vidrio. Con salida === 0 — o con el frente del
+ *  objeto en el vidrio o detrás de él (dFrente ≥ 0) — se mantienen los niveles históricos
+ *  (−0,36 % y −0,71 %) sin ningún cambio. Con el frente DELANTE del vidrio (dFrente < 0) los
+ *  valores y los títulos quedan POR DELANTE del frente renderizado (0,3 % delante de dFrente, y
+ *  el título 0,3 % delante del valor), con topes de confort de −4,5 % (valores) y −5 % (títulos),
+ *  así no quedan atrapados detrás del objeto cuando éste sobresale del vidrio. */
+export function profundidadesHud(salida = 0, dFrente = 0): Record<Nivel, number> {
+  if (!(salida > 0) || !(Number.isFinite(dFrente) && dFrente < 0)) return { ...PROFUNDIDAD };
+  const valor = Math.max(-0.045, Math.min(-0.006, dFrente - 0.003));
+  const titulo = Math.max(-0.05, valor - 0.003);
+  return { etiqueta: 0, valor, titulo };
+}
+
 export const COLOR = {
   fondo: '#fbf7ec', panel: 'rgba(251,247,236,0.97)', borde: '#d8cfbd', texto: '#25221d',
   tenue: '#6d665a', acento: '#1d5f8a', sobreAcento: '#ffffff',
@@ -17,7 +30,7 @@ export const FUENTE = '"Helvetica Neue", Helvetica, Arial, "DejaVu Sans", sans-s
 export type Ojo = -1 | 0 | 1;
 
 export interface Item {
-  tipo: 'panel' | 'texto' | 'boton' | 'enlace' | 'deslizador';
+  tipo: 'panel' | 'texto' | 'boton' | 'enlace' | 'deslizador' | 'marco';
   x: number; y: number; w: number; h: number;
   nivel: Nivel;
   texto?: string;
@@ -39,11 +52,12 @@ export interface Item {
   max?: number;
   valor?: number;
 }
-export interface Disposicion { ancho: number; alto: number; fs: number; items: Item[] }
+export interface Disposicion { ancho: number; alto: number; fs: number; items: Item[]; profundidades?: Record<Nivel, number> }
 
-/** Corrimiento horizontal (px) de un nivel para un ojo: x_izq = x0 − d·W/2, x_der = x0 + d·W/2. */
-export function corrimiento(nivel: Nivel, ojo: Ojo, ancho: number): number {
-  return (ojo * PROFUNDIDAD[nivel] * ancho) / 2;
+/** Corrimiento horizontal (px) de un nivel para un ojo: x_izq = x0 − d·W/2, x_der = x0 + d·W/2.
+ *  `profundidades` permite adelantar el HUD cuando salida > 0; por omisión usa PROFUNDIDAD. */
+export function corrimiento(nivel: Nivel, ojo: Ojo, ancho: number, profundidades: Record<Nivel, number> = PROFUNDIDAD): number {
+  return (ojo * profundidades[nivel] * ancho) / 2;
 }
 
 /** Mitad de la pantalla en modos dobles (cruzado/paralelo): 'izq' o 'der'; 'unica' en mono y anaglifo. */
@@ -72,7 +86,11 @@ export interface EstadoHud {
   paneles: { objetos: boolean; ficha: boolean; imprimir: boolean; ajustes?: boolean };
   fichaExpandida?: boolean; // si la ficha HTML está expandida, la banda de crédito del canvas se oculta
   /** Estado de los ajustes de la fase C que muestra el panel «Ajustes» (neutro si falta). */
-  ajustesEstado?: { ventana: number; relieve: number; corrimientoH: number; corrimientoV: number };
+  ajustesEstado?: { ventana: number; relieve: number; salida?: number; corrimientoH: number; corrimientoV: number };
+  /** Valor del control «Salir de la pantalla»: con > 0 se dibuja el marco a paralaje cero y se
+   *  adelanta la disparidad del HUD (dFrenteHud = disparidad del frente del objeto, negativa). */
+  salida?: number;
+  dFrenteHud?: number;
   paginaLista: number;
   impresion: { modo: string; tamano: string; tamanos: { id: string; nombre: string }[]; ocupado: boolean };
   aviso: string;
@@ -123,6 +141,7 @@ function partir(medir: Medir, t: string, max: number, tam: number, negrita: bool
 
 export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
   const W = e.ancho, H = e.alto;
+  const profundidades = profundidadesHud(e.salida ?? 0, e.dFrenteHud);
   const fs = Math.max(10, Math.min(15, Math.round(Math.min(W / 36, H / 28))));
   const m = Math.max(Math.round(fs * 1.4), Math.ceil(W * 0.02)); // margen: lejos del borde, sin violar la ventana
   const bh = Math.round(fs * 2.1), pad = Math.round(fs * 0.8), g = Math.round(fs * 0.45);
@@ -176,6 +195,13 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
   const yCred = H - m - hCred;
   const suelo = banda ? yCred - g : H - m; // los paneles no pisan el crédito
 
+  // Marco de referencia a paralaje cero (nivel «etiqueta», d = 0: idéntica posición en ambos ojos).
+  // Solo con salida > 0: da contra qué comparar la salida del objeto, sin tapar el objeto ni el HUD
+  // (se dibuja antes que los paneles y botones, que quedan encima).
+  if ((e.salida ?? 0) > 0) {
+    const mMarco = Math.max(3, Math.round(m * 0.55));
+    items.push({ tipo: 'marco', x: mMarco, y: mMarco, w: W - 2 * mMarco, h: H - 2 * mMarco, nivel: 'etiqueta', color: 'rgba(109,102,90,0.65)' });
+  }
   if (banda) items.push({ tipo: 'panel', id: 'panel:credito', x: m, y: yCred, w: W - 2 * m, h: hCred, nivel: 'etiqueta' });
   let yC = yCred + pad;
   if (banda) {
@@ -234,8 +260,10 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
     items.push({ tipo: 'panel', id: 'panel:impresion', x: m, y: ph0, w: pw, h: yy - ph0 + pad, nivel: 'etiqueta' }, ...sub);
   } else if (e.paneles.ajustes) {
     // Panel «Ajustes»: deslizadores que el HUD dibuja duplicados en cada ojo. En objetos 3D controla
-    // ventana y relieve; en fotos estéreo, el corrimiento horizontal y vertical del par.
-    const ae = e.ajustesEstado ?? { ventana: 0, relieve: 1, corrimientoH: 0, corrimientoV: 0 };
+    // ventana, relieve y «Salir de la pantalla» (presets + barra fina); en fotos estéreo, el
+    // corrimiento horizontal y vertical del par.
+    const ae = e.ajustesEstado ?? { ventana: 0, relieve: 1, salida: 0, corrimientoH: 0, corrimientoV: 0 };
+    const salidaActual = ae.salida ?? e.salida ?? 0;
     const esFotoA = Boolean(e.esFoto);
     const iw = pw - 2 * pad;
     const deslizadores = esFotoA
@@ -246,11 +274,12 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
       : [
           { etq: 'Ventana', campo: 'ventana', min: 0, max: 1, paso: 0.1, valor: ae.ventana },
           { etq: 'Relieve', campo: 'relieve', min: 0, max: 1.5, paso: 0.1, valor: ae.relieve },
+          { etq: 'Salida', campo: 'salida', min: 0, max: 1, paso: 0.05, valor: salidaActual },
         ];
     const txtValor = (campo: string, v: number): string => {
       const pct = Math.round(v * 100);
       if (campo === 'ventana') return pct <= 0 ? '0 % (detrás)' : `${pct} %`;
-      if (campo === 'relieve') return `${pct} %`;
+      if (campo === 'relieve' || campo === 'salida') return `${pct} %`;
       // Corrimiento de fotos: el paso es 0,5 %, así que las etiquetas llevan 1 decimal (con coma).
       const r = Math.round(v * 1000) / 10; // 1 decimal exacto, sin caer en −0
       const t = r.toFixed(1).replace('.', ',');
@@ -262,11 +291,12 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
     // más holgada a más compacta y se usa la primera que entra (la última mete etiqueta y valor en
     // la fila del riel, para los casos con el crédito muy alto y el HUD muy chico).
     const dispMax = Math.max(0, suelo - yPanel);
-    type Densidad = { hCab: number; mTit: number; gap: number; inline: boolean };
+    type Densidad = { hCab: number; mTit: number; gap: number; inline: boolean; hSec: number };
     const densidades: Densidad[] = [
-      { hCab: fs * 1.45, mTit: fs * 1.9, gap: g * 2.5, inline: false },
-      { hCab: fs * 1.25, mTit: fs * 1.6, gap: g * 1.7, inline: false },
-      { hCab: 0, mTit: fs * 1.6, gap: g * 1.2, inline: true },
+      { hCab: fs * 1.45, mTit: fs * 1.9, gap: g * 2.5, inline: false, hSec: fs * 1.6 },
+      { hCab: fs * 1.25, mTit: fs * 1.6, gap: g * 1.7, inline: false, hSec: fs * 1.35 },
+      { hCab: 0, mTit: fs * 1.6, gap: g * 1.2, inline: true, hSec: fs * 1.25 },
+      { hCab: 0, mTit: fs * 1.25, gap: g * 0.6, inline: true, hSec: fs * 1.1 },
     ];
     const armar = (d: Densidad): { sub: Item[]; ph: number } => {
       const sub: Item[] = [];
@@ -276,8 +306,29 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
       const wB = bh;
       const riel: { izq: number; der: number } = { izq: 0, der: 0 }; // extremos del riel, para los rótulos
       for (const dz of deslizadores) {
+        // Sección «Salir de la pantalla»: tres presets + barra fina, solo en objetos 3D.
+        if (dz.campo === 'salida') {
+          sub.push({ tipo: 'texto', x: m + pad, y: yy, w: iw, h: d.hSec, nivel: 'etiqueta', texto: 'Salir de la pantalla', tam: Math.max(10, fs * 0.82), negrita: true, color: COLOR.acento });
+          yy += d.hSec;
+          const presets = [{ t: 'Detrás', v: 0 }, { t: 'En el vidrio', v: 0.25 }, { t: 'Sale', v: 0.75 }];
+          const tamP = Math.max(9, fs * 0.8);
+          const anchos = presets.map((p) => Math.ceil(medir(p.t, tamP) + pad * 1.1));
+          const totalP = anchos.reduce((a, b) => a + b, 0) + 2 * g;
+          const escP = totalP > iw ? iw / totalP : 1;
+          const hP = Math.round(bh * 0.85);
+          let xx = m + pad;
+          presets.forEach((p, i) => {
+            const w = Math.floor(anchos[i] * escP);
+            sub.push({ tipo: 'boton', x: xx, y: yy, w, h: hP, nivel: 'valor', texto: p.t, tam: tamP * Math.min(1, escP), accion: 'salida:' + String(p.v), activo: Math.abs(salidaActual - p.v) < 1e-6 });
+            xx += w + g;
+          });
+          yy += hP + d.gap * 0.8;
+        }
         const txt = txtValor(dz.campo, dz.valor);
         const wTxt = Math.round(medir(txt, fs * 0.9));
+        const fina = dz.campo === 'salida'; // barra fina (riel y manija más chicos)
+        const hDesl = fina ? Math.round(wB * 0.72) : wB;
+        const tamDesl = fina ? fs * 0.75 : fs;
         if (d.inline) {
           const tamE = Math.max(10, fs * 0.8);
           const wEtq = Math.round(medir(dz.etq, tamE));
@@ -290,7 +341,7 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
           sub.push({ tipo: 'texto', x: m + pad + iw - wTxt, y: yy, w: wTxt, h: wB, nivel: 'valor', texto: txt, tam: fs * 0.9, color: COLOR.acento });
           sub.push({ tipo: 'boton', x: xMenos, y: yy, w: wB, h: wB, nivel: 'valor', texto: '−', accion: `ajuste:${dz.campo}:${-dz.paso}` });
           sub.push({ tipo: 'boton', x: xMas, y: yy, w: wB, h: wB, nivel: 'valor', texto: '+', accion: `ajuste:${dz.campo}:${dz.paso}` });
-          if (wRiel > wB) sub.push({ tipo: 'deslizador', x: xRiel, y: yy, w: wRiel, h: wB, nivel: 'valor', min: dz.min, max: dz.max, valor: dz.valor, tam: fs, accion: 'deslizar:' + dz.campo });
+          if (wRiel > wB) sub.push({ tipo: 'deslizador', x: xRiel, y: yy + (wB - hDesl) / 2, w: wRiel, h: hDesl, nivel: 'valor', min: dz.min, max: dz.max, valor: dz.valor, tam: tamDesl, accion: 'deslizar:' + dz.campo });
         } else {
           sub.push({ tipo: 'texto', x: m + pad, y: yy, w: iw, h: d.hCab, nivel: 'etiqueta', texto: dz.etq, tam: Math.max(11, fs * 0.8), color: COLOR.tenue });
           sub.push({ tipo: 'texto', x: m + pad + iw - wTxt, y: yy, w: wTxt, h: d.hCab, nivel: 'valor', texto: txt, tam: fs * 0.9, color: COLOR.acento });
@@ -298,7 +349,7 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
           sub.push({ tipo: 'boton', x: m + pad, y: yy, w: wB, h: wB, nivel: 'valor', texto: '−', accion: `ajuste:${dz.campo}:${-dz.paso}` });
           sub.push({ tipo: 'boton', x: m + pw - pad - wB, y: yy, w: wB, h: wB, nivel: 'valor', texto: '+', accion: `ajuste:${dz.campo}:${dz.paso}` });
           // Riel entre los dos botones, con área de toque que desborda un poco la fila.
-          sub.push({ tipo: 'deslizador', x: m + pad + wB + g, y: yy - g / 2, w: pw - 2 * (pad + wB + g), h: wB + g, nivel: 'valor', min: dz.min, max: dz.max, valor: dz.valor, tam: fs, accion: 'deslizar:' + dz.campo });
+          sub.push({ tipo: 'deslizador', x: m + pad + wB + g, y: yy - g / 2 + (wB - hDesl) / 2, w: pw - 2 * (pad + wB + g), h: hDesl + g, nivel: 'valor', min: dz.min, max: dz.max, valor: dz.valor, tam: tamDesl, accion: 'deslizar:' + dz.campo });
           riel.izq = m + pad + wB + g; riel.der = m + pw - pad - wB - g;
         }
         yy += wB + d.gap; // ya por debajo del área de toque del riel (que desborda g/2 la fila)
@@ -351,7 +402,7 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
   const hEjes = Math.round(bh * 0.85);
   const yEjes = Math.max(yPanel, yCred - 2 * g - bh - hEjes);
   items.push({ tipo: 'boton', x: W - m - wEjes, y: yEjes, w: wEjes, h: hEjes, nivel: 'etiqueta', texto: 'Ejes', tam: tamEjes, accion: 'ejes', activo: e.ejes });
-  return { ancho: W, alto: H, fs, items };
+  return { ancho: W, alto: H, fs, items, profundidades };
 }
 
 function redondeado(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
@@ -368,7 +419,7 @@ export function dibujar(ctx: CanvasRenderingContext2D, d: Disposicion, ojo: Ojo,
   ctx.clearRect(0, 0, d.ancho, d.alto);
   ctx.textBaseline = 'middle';
   for (const nivel of ORDEN) {
-    const dx = corrimiento(nivel, ojo, d.ancho);
+    const dx = corrimiento(nivel, ojo, d.ancho, d.profundidades);
     ctx.save(); ctx.translate(dx, 0);
     for (const it of d.items) {
       if (it.nivel !== nivel) continue;
@@ -382,6 +433,10 @@ export function dibujar(ctx: CanvasRenderingContext2D, d: Disposicion, ojo: Ojo,
       if (it.tipo === 'panel') {
         ctx.fillStyle = COLOR.panel; redondeado(ctx, it.x, it.y, it.w, it.h, d.fs * 0.6); ctx.fill();
         ctx.strokeStyle = COLOR.borde; ctx.lineWidth = 1; ctx.stroke();
+      } else if (it.tipo === 'marco') {
+        // Marco de referencia a paralaje cero (idéntica posición en ambos ojos).
+        ctx.strokeStyle = it.color ?? COLOR.borde; ctx.lineWidth = 1;
+        ctx.strokeRect(it.x + 0.5, it.y + 0.5, Math.max(0, it.w - 1), Math.max(0, it.h - 1));
       } else if (it.tipo === 'boton') {
         const lleno = it.activo || it.primario;
         redondeado(ctx, it.x, it.y, it.w, it.h, it.h / 2);
@@ -428,7 +483,7 @@ export function dibujar(ctx: CanvasRenderingContext2D, d: Disposicion, ojo: Ojo,
  *  el valor para la X tocada lo resuelve valorDeDeslizadorEnX. */
 export function tocar(d: Disposicion, x: number, y: number, ojo: Ojo): Item | null {
   for (const nivel of [...ORDEN].reverse()) {
-    const dx = corrimiento(nivel, ojo, d.ancho);
+    const dx = corrimiento(nivel, ojo, d.ancho, d.profundidades);
     for (let i = d.items.length - 1; i >= 0; i--) {
       const it = d.items[i];
       if (it.nivel !== nivel || !it.accion) continue;
@@ -440,12 +495,12 @@ export function tocar(d: Disposicion, x: number, y: number, ojo: Ojo): Item | nu
 /** Valor de un deslizador para una X tocada o arrastrada (coordenadas del ojo), acotado a [min, max].
  *  Puro: compensa el corrimiento estéreo del nivel del ítem y usa el mismo mapeo que el dibujo
  *  (la manija viaja insetada por su radio dentro de los extremos del riel). */
-export function valorDeDeslizadorEnX(item: Item, xOjo: number, ojo: Ojo, anchoOjo: number): number {
+export function valorDeDeslizadorEnX(item: Item, xOjo: number, ojo: Ojo, anchoOjo: number, profundidades?: Record<Nivel, number>): number {
   const minBruto = item.min ?? 0;
   const maxBruto = item.max ?? 1;
   const min = Number.isFinite(minBruto) ? minBruto : 0;
   const max = Number.isFinite(maxBruto) ? maxBruto : 1;
-  const dx = corrimiento(item.nivel, ojo, anchoOjo);
+  const dx = corrimiento(item.nivel, ojo, anchoOjo, profundidades);
   const tam = item.tam ?? 12;
   const rm = Math.max(8, Math.round(tam * 0.75)); // radio de la manija: el mismo cálculo que en dibujar()
   const span = item.w - 2 * rm;
@@ -457,7 +512,7 @@ export function valorDeDeslizadorEnX(item: Item, xOjo: number, ojo: Ojo, anchoOj
 /** ¿El punto cae sobre algún panel, botón, enlace o deslizador? (para no girar el modelo al tocar la interfaz) */
 export function sobreInterfaz(d: Disposicion, x: number, y: number, ojo: Ojo): boolean {
   return d.items.some((it) => (it.tipo === 'panel' || it.tipo === 'boton' || it.tipo === 'enlace' || it.tipo === 'deslizador') &&
-    x - corrimiento(it.nivel, ojo, d.ancho) >= it.x && x - corrimiento(it.nivel, ojo, d.ancho) <= it.x + it.w && y >= it.y && y <= it.y + it.h);
+    x - corrimiento(it.nivel, ojo, d.ancho, d.profundidades) >= it.x && x - corrimiento(it.nivel, ojo, d.ancho, d.profundidades) <= it.x + it.w && y >= it.y && y <= it.y + it.h);
 }
 
 /** Rectángulos de los elementos atenuables del HUD (tanda 4), en coordenadas de vista base
@@ -487,7 +542,7 @@ export function rectangulosElementosHud(d: Disposicion): ElementoHudRect[] {
  *  tocar()): solo marca qué elemento recupera opacidad 1. */
 export function elementoBajoPuntero(d: Disposicion, xVista: number, yVista: number, ojo: Ojo = 0): string | null {
   const contiene = (it: Item): boolean =>
-    puntoEnRect({ x: xVista - corrimiento(it.nivel, ojo, d.ancho), y: yVista }, { x: it.x, y: it.y, w: it.w, h: it.h });
+    puntoEnRect({ x: xVista - corrimiento(it.nivel, ojo, d.ancho, d.profundidades), y: yVista }, { x: it.x, y: it.y, w: it.w, h: it.h });
   for (let i = d.items.length - 1; i >= 0; i--) {
     const it = d.items[i];
     if (!contiene(it)) continue;

@@ -18,14 +18,14 @@ const ojos: Ojos = { base: 0.064, convergencia: 2.5, tanH: 18 / 85, aspecto: 1.4
 
 describe('ojos de impresión en objetos 3D (los que generar() pasa a imprimir())', () => {
   it('traen la base y la convergencia con los factores de ventana y relieve aplicados', () => {
-    const fact = factoresAjusteEstereo(1, 4, 2.2, { ventana: 0.4, relieve: 1.3 });
+    const fact = factoresAjusteEstereo(1, 4, 2.2, { ventana: 0.4, relieve: 1.3, salida: 0 });
     const o = ajustarOjosCatalogo(ojos, false, 3.75, fact);
     expect(o.base).toBe(ojos.base * fact.separacion);
     expect(o.convergencia).toBe(ojos.convergencia * fact.convergencia);
   });
 
   it('el frustum por ojo que imprimir renderiza (camaraOjo → frustumOjo) refleja esos factores', () => {
-    const fact = factoresAjusteEstereo(1, 4, 2.2, { ventana: 0.4, relieve: 1.3 });
+    const fact = factoresAjusteEstereo(1, 4, 2.2, { ventana: 0.4, relieve: 1.3, salida: 0 });
     const o = ajustarOjosCatalogo(ojos, false, 3.75, fact);
     const f = frustumOjo(1, o.base, o.convergencia, o.tanH, o.aspecto, o.cerca, o.lejos);
     const f0 = frustumOjo(1, ojos.base, ojos.convergencia, o.tanH, o.aspecto, o.cerca, o.lejos);
@@ -37,7 +37,7 @@ describe('ojos de impresión en objetos 3D (los que generar() pasa a imprimir())
   });
 
   it('con los ajustes neutros los ojos y el frustum son idénticos a los de antes de la fase C', () => {
-    const neutros = factoresAjusteEstereo(1, 4, 2.2, { ventana: 0, relieve: 1 });
+    const neutros = factoresAjusteEstereo(1, 4, 2.2, { ventana: 0, relieve: 1, salida: 0 });
     expect(neutros).toEqual({ separacion: 1, convergencia: 1 });
     expect(ajustarOjosCatalogo(ojos, false, 3.75, neutros)).toBe(ojos);
     const f = frustumOjo(0, ojos.base, ojos.convergencia, ojos.tanH, ojos.aspecto, ojos.cerca, ojos.lejos);

@@ -70,14 +70,14 @@ function enlaceExterno(url, texto, ctx) {
   return enlace;
 }
 
-/** Deslizador de un ajuste (ventana o relieve) con su salida formateada. */
-function crearDeslizador(ctx, clave, min, max, paso, valor, alCambiar) {
+/** Deslizador de un ajuste (ventana, relieve o salida) con su salida formateada. */
+function crearDeslizador(ctx, clave, min, max, paso, valor, alCambiar, formatear = numeroComa) {
   const etiqueta = document.createElement('label');
   etiqueta.className = 'cubo-ajuste';
   const rotulo = document.createElement('span');
   rotulo.className = 'cubo-ajuste-rotulo';
   const salida = document.createElement('output');
-  salida.textContent = numeroComa(valor);
+  salida.textContent = formatear(valor);
   rotulo.append(document.createTextNode(ctx.t(clave) + ' '), salida);
 
   const entrada = document.createElement('input');
@@ -88,7 +88,7 @@ function crearDeslizador(ctx, clave, min, max, paso, valor, alCambiar) {
   entrada.value = String(valor);
   salida.htmlFor = entrada.id = 'cubo-ajuste-' + clave.replace(/[^A-Za-z0-9_-]/g, '_');
   entrada.addEventListener('input', () => {
-    salida.textContent = numeroComa(Number(entrada.value));
+    salida.textContent = formatear(Number(entrada.value));
     alCambiar(Number(entrada.value));
   });
 
@@ -324,7 +324,8 @@ export async function montar(el, ctx) {
 
   controles.append(etiquetaReticula, botonEjes, botonLetras, botonRecentrar);
 
-  // ── Panel colapsable de ajustes (ventana y relieve, neutros = comportamiento de siempre) ──
+  // ── Panel colapsable de ajustes (ventana, relieve y «Salir de la pantalla»;
+  //    neutros = comportamiento de siempre) ──
   const ajustes = document.createElement('details');
   ajustes.className = 'cubo-ajustes';
   const resumen = document.createElement('summary');
@@ -334,12 +335,55 @@ export async function montar(el, ctx) {
   function aplicar() {
     vista.fijarAjustesObjeto({
       ventana: Number(deslizadorVentana.entrada.value),
-      relieve: Number(deslizadorRelieve.entrada.value)
+      relieve: Number(deslizadorRelieve.entrada.value),
+      salida: Number(deslizadorSalida.entrada.value)
     });
+    actualizarPresetsSalida();
   }
 
   const deslizadorVentana = crearDeslizador(ctx, 'cubo.ventana', 0, 1, 0.05, 0, aplicar);
   const deslizadorRelieve = crearDeslizador(ctx, 'cubo.relieve', 0, 1.5, 0.05, 1, aplicar);
+
+  // Sección «Salir de la pantalla»: tres presets y barra fina de 0 a 1 (paso 0,05).
+  const seccionSalida = document.createElement('div');
+  seccionSalida.className = 'cubo-salida';
+  const tituloSalida = document.createElement('p');
+  tituloSalida.className = 'cubo-salida-titulo';
+  tituloSalida.textContent = ctx.t('cubo.salida.titulo');
+  const formatearSalida = (v) => Math.round(v * 100) + ' %';
+  const filaPresets = document.createElement('div');
+  filaPresets.className = 'cubo-salida-presets lugares-botones';
+  filaPresets.setAttribute('role', 'group');
+  filaPresets.setAttribute('aria-label', ctx.t('cubo.salida.titulo'));
+  const presetsSalida = [
+    { valor: 0, clave: 'cubo.salida.detras' },
+    { valor: 0.25, clave: 'cubo.salida.vidrio' },
+    { valor: 0.75, clave: 'cubo.salida.sale' },
+  ];
+  const botonesSalida = presetsSalida.map((p) => {
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.textContent = ctx.t(p.clave);
+    boton.setAttribute('aria-pressed', 'false');
+    boton.addEventListener('click', () => {
+      if (!activo) return;
+      deslizadorSalida.entrada.value = String(p.valor);
+      deslizadorSalida.salida.textContent = formatearSalida(p.valor);
+      aplicar();
+    });
+    filaPresets.append(boton);
+    return { boton, valor: p.valor };
+  });
+  function actualizarPresetsSalida() {
+    const actual = Number(deslizadorSalida.entrada.value);
+    for (const { boton, valor } of botonesSalida) boton.setAttribute('aria-pressed', String(Math.abs(actual - valor) < 1e-6));
+  }
+  const deslizadorSalida = crearDeslizador(ctx, 'cubo.salida', 0, 1, 0.05, 0, aplicar, formatearSalida);
+  // Estado inicial «Detrás» marcado en los presets (aria-pressed) y clase de la barra fina
+  // (`.cubo-ajuste-salida` de css/base.css hace el riel más fino).
+  deslizadorSalida.fila.classList.add('cubo-ajuste-salida');
+  actualizarPresetsSalida();
+  seccionSalida.append(tituloSalida, filaPresets, deslizadorSalida.fila);
 
   const botonRestablecer = document.createElement('button');
   botonRestablecer.type = 'button';
@@ -350,10 +394,13 @@ export async function montar(el, ctx) {
     deslizadorVentana.salida.textContent = numeroComa(0);
     deslizadorRelieve.entrada.value = '1';
     deslizadorRelieve.salida.textContent = numeroComa(1);
+    deslizadorSalida.entrada.value = '0';
+    deslizadorSalida.salida.textContent = formatearSalida(0);
+    actualizarPresetsSalida();
     vista.restablecerAjustesObjeto();
   });
 
-  ajustes.append(deslizadorVentana.fila, deslizadorRelieve.fila, botonRestablecer);
+  ajustes.append(deslizadorVentana.fila, deslizadorRelieve.fila, seccionSalida, botonRestablecer);
 
   // ── Giros: teclado + controlador de animación ──
   const controlador = crearControladorGiros({
