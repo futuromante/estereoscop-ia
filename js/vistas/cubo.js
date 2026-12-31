@@ -27,13 +27,15 @@ const TECLAS = ['R', 'r', 'L', 'l', 'U', 'u', 'D', 'e', 'F', 'f', 'B', 'b'];
 // el modelo se corta contra los bordes de cada mitad.
 const llenadoSegunModo = (modo) => (modo === 'paralelo' || modo === 'cruzado') ? '0.9' : '1.0';
 
-// En pantallas estrechas (≤ 520 px, celulares ~390 px) el marco 16/9 limita el cubo por la altura
-// y se ve chico. El CSS (base.css) le da al marco un aspecto 1/1 en pantallas angostas, para que
-// limite el ancho del viewport; en paralelo/cruzado cada ojo ya queda limitado por su media
-// anchura, así que acá volvemos al 16/9 (un marco alto solo agregaría espacio vacío). El llenado
-// sube a 0,95 en pantallas angostas: margen justo para que el cubo no toque los bordes del marco.
+// En ventanas verticales angostas (≤ 47,5 rem de ancho, celulares ~390 px y tabletas angostas)
+// el marco 16/9 limita el cubo por la altura y se ve chico. El CSS (base.css) le da al marco un
+// aspecto 1/1 en ese rango, para que limite el ancho del viewport; en paralelo/cruzado cada ojo
+// ya queda limitado por su media anchura, así que acá volvemos al 16/9 (un marco alto solo
+// agregaría espacio vacío). El llenado sube a 0,95 en pantallas angostas: margen justo para que
+// el cubo no toque los bordes del marco. En apaisado la barra lateral sigue siendo columna.
+// La consulta debe ser idéntica a la de base.css (misma frontera del patrón de celular).
 const consultaEstrecha = (typeof matchMedia === 'function')
-  ? matchMedia('(max-width: 520px)')
+  ? matchMedia('(max-width: 47.5rem) and (orientation: portrait)')
   : null;
 const esEstrecho = () => Boolean(consultaEstrecha && consultaEstrecha.matches);
 // En pantalla angosta el llenado sube a 0,95 en todos los modos: margen justo para que el cubo no
@@ -263,7 +265,35 @@ export async function montar(el, ctx) {
     botonDeshacer.disabled = !controlador.puedeDeshacer();
   }
 
-  // ── Controles de cámara y de escena ──
+  // ── Barra lateral de controles (patrón del editor 3D de texto poético: aside a la derecha con
+  //    fondo #f7f2e4, plegable con botón de aria-expanded; en celular queda como panel
+  //    superpuesto y, plegada, un chip sobre la figura alineado a la derecha) ──
+  const cuerpo = document.createElement('div');
+  cuerpo.className = 'cubo-cuerpo';
+  const principal = document.createElement('div');
+  principal.className = 'cubo-principal';
+  const lateral = document.createElement('aside');
+  lateral.className = 'cubo-lateral';
+  lateral.setAttribute('aria-label', ctx.t('cubo.ajustes'));
+  const botonLateral = document.createElement('button');
+  botonLateral.type = 'button';
+  botonLateral.className = 'cubo-lateral-btn';
+  botonLateral.textContent = ctx.t('cubo.ajustes');
+  botonLateral.setAttribute('aria-expanded', 'true');
+  botonLateral.setAttribute('aria-controls', 'cubo-lateral-cuerpo');
+  const lateralCuerpo = document.createElement('div');
+  lateralCuerpo.className = 'cubo-lateral-cuerpo';
+  lateralCuerpo.id = 'cubo-lateral-cuerpo';
+  function plegarLateral(plegada) {
+    lateral.classList.toggle('plegada', plegada);
+    botonLateral.setAttribute('aria-expanded', String(!plegada));
+    // La figura cambia de ancho: el ResizeObserver del visor redibuja solo, pero disparar el
+    // redibujar() de siempre asegura el reencuadre inmediato al plegar o desplegar la barra.
+    if (activo) vista.redibujar();
+  }
+  botonLateral.addEventListener('click', () => plegarLateral(!lateral.classList.contains('plegada')));
+
+  // ── Controles de cámara y de escena (viven en la barra lateral) ──
   const controles = document.createElement('div');
   controles.className = 'cubo-controles lugares-botones';
 
@@ -324,13 +354,10 @@ export async function montar(el, ctx) {
 
   controles.append(etiquetaReticula, botonEjes, botonLetras, botonRecentrar);
 
-  // ── Panel colapsable de ajustes (ventana, relieve y «Salir de la pantalla»;
-  //    neutros = comportamiento de siempre) ──
-  const ajustes = document.createElement('details');
+  // ── Ajustes de la escena (ventana, relieve y «Salir de la pantalla»; neutros = comportamiento
+  //    de siempre): siempre desplegados, dentro de la barra lateral ──
+  const ajustes = document.createElement('div');
   ajustes.className = 'cubo-ajustes';
-  const resumen = document.createElement('summary');
-  resumen.textContent = ctx.t('cubo.ajustes');
-  ajustes.append(resumen);
 
   function aplicar() {
     vista.fijarAjustesObjeto({
@@ -430,9 +457,16 @@ export async function montar(el, ctx) {
 
   actualizarHUD({ estado: estadoInicial, movimientos: 0, comando: null });
 
+  // En pantalla angosta (celular) la barra arranca plegada: queda el chip «Ajustes» sobre la
+  // figura (alineado a la derecha, sin scroll) y el panel se abre superpuesto al tocarlo.
+  if (esEstrecho()) plegarLateral(true);
+
   figura.append(vista);
-  raiz.append(titulo, subtitulo, credito, licencia, figura, controles, hud, ajustes,
-    crearBarraVista(ctx, () => vista, 'cubo-educubo'));
+  lateralCuerpo.append(controles, ajustes);
+  lateral.append(botonLateral, lateralCuerpo);
+  principal.append(figura, hud, crearBarraVista(ctx, () => vista, 'cubo-educubo'));
+  cuerpo.append(principal, lateral);
+  raiz.append(titulo, subtitulo, credito, licencia, cuerpo);
   el.replaceChildren(raiz);
 
   return {

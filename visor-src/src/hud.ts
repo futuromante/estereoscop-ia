@@ -165,12 +165,23 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
   if (!e.esFoto) boton('Mover', 'mover', { marcado: Boolean(e.modoMover) });
   boton('Ficha', 'panel:ficha', { marcado: e.paneles.ficha });
   boton('Imprimir', 'panel:imprimir', { marcado: e.paneles.imprimir });
+  // «Salir de la pantalla» visible en la botonera desde la vista inicial (solo objetos 3D: en
+  // fotos el panel «Ajustes» no tiene salida). Alterna el panel «Ajustes» (ahí viven los
+  // presets Detrás / En el vidrio / Sale y la barra fina), igual que el botón «Ajustes»: queda
+  // marcado mientras el panel está abierto. En celular se abrevia «↗ Sale»: «Salir» solo se
+  // prestaba a leerse como «salir del visor», y el nombre completo no entra en un renglón.
+  if (!e.esFoto) boton(angosto ? '↗ Sale' : 'Salir de la pantalla', 'panel:salir', { marcado: Boolean(e.paneles.ajustes) });
   boton('Ajustes', 'panel:ajustes', { marcado: Boolean(e.paneles.ajustes) });
   boton('Exportar', 'exportar');
   const yTop = y + bh + g * 2;
 
-  if (e.sugerencia) items.push({ tipo: 'texto', x: m, y: yTop, w: W - 2 * m, h: fs * 1.4, nivel: 'etiqueta', texto: recortar(medir, e.sugerencia, W - 2 * m, fs * 0.85), tam: fs * 0.85, color: COLOR.tenue });
-  const yPanel = yTop + (e.sugerencia ? fs * 1.8 : 0);
+  // La sugerencia se guarda aparte: si con el panel «Ajustes» abierto ni aun escondiendo la banda
+  // y compactando el panel entra en el lienzo (ventana muy baja), se quita para liberar un renglón.
+  const itSugerencia: Item | null = e.sugerencia
+    ? { tipo: 'texto', x: m, y: yTop, w: W - 2 * m, h: fs * 1.4, nivel: 'etiqueta', texto: recortar(medir, e.sugerencia, W - 2 * m, fs * 0.85), tam: fs * 0.85, color: COLOR.tenue }
+    : null;
+  if (itSugerencia) items.push(itSugerencia);
+  let yPanel = yTop + (itSugerencia ? fs * 1.8 : 0);
 
   // Crédito completo siempre visible, junto al objeto, al nivel 0 (plano de la pantalla).
   const iwCred = W - 2 * m - 2 * pad;
@@ -189,11 +200,12 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
   if (cred.h > H * 0.42 && tc > 10) { tc = 10; ta = 10; cred = envolverCredito(); }
   // Con la ficha HTML expandida el crédito completo vive ahí: la banda se oculta para no repetirlo.
   // Si está oculta o colapsada (solo título y licencia), la banda sigue visible. Con el panel
-  // «Ajustes» abierto la banda se respeta igual que con «Objetos» e «Imprimir».
-  const banda = !e.paneles.ficha || !e.fichaExpandida || e.paneles.objetos || e.paneles.imprimir || e.paneles.ajustes;
-  const hCred = banda ? cred.h : 0;
-  const yCred = H - m - hCred;
-  const suelo = banda ? yCred - g : H - m; // los paneles no pisan el crédito
+  // «Ajustes» abierto la banda se respeta igual que con «Objetos» e «Imprimir» (si el panel no
+  // entra ni compactado, más abajo se esconde la banda: el crédito completo vive en la ficha).
+  let banda = !e.paneles.ficha || !e.fichaExpandida || e.paneles.objetos || e.paneles.imprimir || e.paneles.ajustes;
+  let hCred = banda ? cred.h : 0;
+  let yCred = H - m - hCred;
+  let suelo = banda ? yCred - g : H - m; // los paneles no pisan el crédito
 
   // Marco de referencia a paralaje cero (nivel «etiqueta», d = 0: idéntica posición en ambos ojos).
   // Solo con salida > 0: da contra qué comparar la salida del objeto, sin tapar el objeto ni el HUD
@@ -202,9 +214,12 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
     const mMarco = Math.max(3, Math.round(m * 0.55));
     items.push({ tipo: 'marco', x: mMarco, y: mMarco, w: W - 2 * mMarco, h: H - 2 * mMarco, nivel: 'etiqueta', color: 'rgba(109,102,90,0.65)' });
   }
-  if (banda) items.push({ tipo: 'panel', id: 'panel:credito', x: m, y: yCred, w: W - 2 * m, h: hCred, nivel: 'etiqueta' });
-  let yC = yCred + pad;
-  if (banda) {
+  // La banda de crédito se dibuja después de los paneles (los cubre si algún día se solaparan) y
+  // se agrega al final: el panel «Ajustes» puede escondérsela (ver más abajo) una vez elegido.
+  const ponerCredito = (): void => {
+    if (!banda) return;
+    items.push({ tipo: 'panel', id: 'panel:credito', x: m, y: yCred, w: W - 2 * m, h: hCred, nivel: 'etiqueta' });
+    let yC = yCred + pad;
     items.push({ tipo: 'texto', x: m + pad, y: yC, w: iwCred, h: fs * 1.1, nivel: 'etiqueta', texto: 'CRÉDITO', tam: Math.max(10, fs * 0.72), color: COLOR.tenue, panel: 'panel:credito' });
     yC += fs * 1.15;
     if (etiquetaUso) { items.push({ tipo: 'texto', x: m + pad, y: yC, w: iwCred, h: rhC(), nivel: 'etiqueta', texto: etiquetaUso, tam: tc, negrita: true, color: COLOR.acento, panel: 'panel:credito' }); yC += rhC(); }
@@ -212,13 +227,19 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
     yC += fs * 0.15;
     for (const l of cred.notas) { items.push({ tipo: 'texto', x: m + pad, y: yC, w: iwCred, h: Math.round(ta * 1.35), nivel: 'etiqueta', texto: l, tam: ta, color: COLOR.tenue, panel: 'panel:credito' }); yC += Math.round(ta * 1.35); }
     for (const l of cred.avisos) { items.push({ tipo: 'texto', x: m + pad, y: yC, w: iwCred, h: Math.round(ta * 1.35), nivel: 'etiqueta', texto: l, tam: ta, color: COLOR.tenue, panel: 'panel:credito' }); yC += Math.round(ta * 1.35); }
-  }
+  };
 
+  // Aviso transitorio (e.aviso): se dibuja abajo a la derecha, justo sobre la banda de crédito.
+  // Se mide una sola vez acá: los paneles abiertos que pueden llegar a esa fila (los de ancho
+  // completo, pw = W − 2·m) le reservan su alto (reservaAviso) para que el aviso nunca los tape.
+  const textoAviso = e.aviso ? recortar(medir, e.aviso, W - 2 * m - 2 * pad, fs * 0.9) : '';
+  const wAviso = textoAviso ? Math.round(medir(textoAviso, fs * 0.9)) + pad * 2 : 0;
   const pw = Math.min(W - 2 * m, Math.round(fs * (angosto ? 28 : 31)));
+  const reservaAviso = textoAviso && pw > W - 2 * m - wAviso ? bh + g : 0;
   if (e.paneles.objetos) {
     const rh = Math.round(fs * 2.0), cab = Math.round(fs * 2.4);
     const filaNC = (e.nc?.hay ?? 0) > 0;
-    const disp = suelo - yPanel - cab - pad * 2 - (filaNC ? rh + g : 0);
+    const disp = suelo - yPanel - cab - pad * 2 - (filaNC ? rh + g : 0) - reservaAviso;
     const porPag = Math.max(1, Math.floor((disp - rh - g) / (rh + 2)));
     const paginas = Math.max(1, Math.ceil(e.objetos.length / porPag));
     const pag = Math.min(e.paginaLista, paginas - 1);
@@ -289,21 +310,42 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
     };
     // El panel no pisa la banda de crédito (suelo) ni se sale del ancho: se prueban densidades de
     // más holgada a más compacta y se usa la primera que entra (la última mete etiqueta y valor en
-    // la fila del riel, para los casos con el crédito muy alto y el HUD muy chico).
-    const dispMax = Math.max(0, suelo - yPanel);
-    type Densidad = { hCab: number; mTit: number; gap: number; inline: boolean; hSec: number };
+    // la fila del riel, para los casos con el crédito muy alto y el HUD muy chico). Cuando hay
+    // aviso activo y el panel llega a su fila (ancho completo), esa fila va reservada: el panel
+    // se compacta antes que dejar que el aviso lo tape.
+    const dispMax = Math.max(0, suelo - yPanel - reservaAviso);
+    type Densidad = { hCab: number; mTit: number; gap: number; inline: boolean; hSec: number; escala: number };
     const densidades: Densidad[] = [
-      { hCab: fs * 1.45, mTit: fs * 1.9, gap: g * 2.5, inline: false, hSec: fs * 1.6 },
-      { hCab: fs * 1.25, mTit: fs * 1.6, gap: g * 1.7, inline: false, hSec: fs * 1.35 },
-      { hCab: 0, mTit: fs * 1.6, gap: g * 1.2, inline: true, hSec: fs * 1.25 },
-      { hCab: 0, mTit: fs * 1.25, gap: g * 0.6, inline: true, hSec: fs * 1.1 },
+      { hCab: fs * 1.45, mTit: fs * 1.9, gap: g * 2.5, inline: false, hSec: fs * 1.6, escala: 1 },
+      { hCab: fs * 1.25, mTit: fs * 1.6, gap: g * 1.7, inline: false, hSec: fs * 1.35, escala: 1 },
+      { hCab: 0, mTit: fs * 1.6, gap: g * 1.2, inline: true, hSec: fs * 1.25, escala: 1 },
+      { hCab: 0, mTit: fs * 1.25, gap: g * 0.6, inline: true, hSec: fs * 1.1, escala: 1 },
+      // En dos filas por deslizador (rótulo+valor, después − riel +) con altos ×0,85: a diferencia
+      // de las «inline» no pide ancho para la fila completa, así que funciona en mitades de ojo
+      // angostas (p. ej. 195 px en cruzado) donde las «inline» se descartan; entra donde la 2.ª
+      // (también en dos filas, pero holgada) ya no.
+      { hCab: fs * 1.15, mTit: fs * 1.1, gap: g * 0.5, inline: false, hSec: fs, escala: 0.85 },
+      // Última: ventana muy baja (celular apaisado, ventanas de ~250 px): además del riel en la
+      // fila de la etiqueta, se reducen los altos de los deslizadores, presets y «Restablecer».
+      { hCab: 0, mTit: fs * 1.1, gap: g * 0.4, inline: true, hSec: fs, escala: 0.85 },
     ];
+    // Las densidades «inline» meten etiqueta, −, riel, + y valor en una fila: si el ancho del
+    // panel no alcanza (mitades de ojo angostas en celular), la fila se pisa y el riel
+    // desaparece. Se descartan antes: mejor una densidad más alta pero realizable.
+    const entraEnAncho = (d: Densidad): boolean => {
+      if (!d.inline) return true;
+      const wB = Math.max(14, Math.round(bh * d.escala));
+      const tamE = Math.max(10, fs * 0.8);
+      const wEtqMax = Math.max(...deslizadores.map((dz) => Math.round(medir(dz.etq, tamE))));
+      const wTxtMax = Math.max(...deslizadores.map((dz) => Math.round(medir(txtValor(dz.campo, dz.valor), fs * 0.9))));
+      return wEtqMax + wTxtMax + 3 * wB + 4 * g <= iw; // etiqueta + [−] + riel mín. + [+] + valor
+    };
     const armar = (d: Densidad): { sub: Item[]; ph: number } => {
       const sub: Item[] = [];
       let yy = yPanel + pad;
       sub.push({ tipo: 'texto', x: m + pad, y: yy, w: iw, h: fs * 1.6, nivel: 'titulo', texto: esFotoA ? 'Ajustes de foto' : 'Ajustes estéreo', tam: fs * 1.15, negrita: true });
       yy += d.mTit;
-      const wB = bh;
+      const wB = Math.max(14, Math.round(bh * d.escala)); // alto de fila: botones −/+ y «Restablecer»
       const riel: { izq: number; der: number } = { izq: 0, der: 0 }; // extremos del riel, para los rótulos
       for (const dz of deslizadores) {
         // Sección «Salir de la pantalla»: tres presets + barra fina, solo en objetos 3D.
@@ -315,7 +357,7 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
           const anchos = presets.map((p) => Math.ceil(medir(p.t, tamP) + pad * 1.1));
           const totalP = anchos.reduce((a, b) => a + b, 0) + 2 * g;
           const escP = totalP > iw ? iw / totalP : 1;
-          const hP = Math.round(bh * 0.85);
+          const hP = Math.round(wB * 0.85);
           let xx = m + pad;
           presets.forEach((p, i) => {
             const w = Math.floor(anchos[i] * escP);
@@ -376,32 +418,76 @@ export function armarDisposicion(e: EstadoHud, medir: Medir): Disposicion {
           yy += hR + d.gap; // espacio reservado: la fila siguiente arranca más abajo
         }
       }
-      sub.push({ tipo: 'boton', x: m + pad, y: yy, w: iw, h: bh, nivel: 'valor', texto: 'Restablecer', accion: 'ajustes:restablecer' });
-      yy += bh + pad;
+      sub.push({ tipo: 'boton', x: m + pad, y: yy, w: iw, h: wB, nivel: 'valor', texto: 'Restablecer', accion: 'ajustes:restablecer' });
+      yy += wB + pad;
       return { sub, ph: yy - yPanel };
     };
-    let elegida: { sub: Item[]; ph: number } | null = null;
-    for (const d of densidades) {
-      const prueba = armar(d);
-      if (prueba.ph <= dispMax) { elegida = prueba; break; }
+    const elegirDensidad = (disp: number): { sub: Item[]; ph: number } => {
+      for (const d of densidades) {
+        if (!entraEnAncho(d)) continue;
+        const prueba = armar(d);
+        if (prueba.ph <= disp) return prueba;
+      }
+      const factibles = densidades.filter(entraEnAncho);
+      return armar(factibles.length ? factibles[factibles.length - 1] : densidades[densidades.length - 1]);
+    };
+    let elegida = elegirDensidad(dispMax);
+    // Último recurso (en celular, con el crédito muy alto, el panel compactado igual pisa la
+    // banda): se esconde la banda de crédito (el crédito completo vive en la ficha HTML) y se
+    // reevalúan las densidades con todo el alto disponible, para que el panel quede entero visible.
+    if (elegida.ph > dispMax && banda) {
+      banda = false; hCred = 0; yCred = H - m; suelo = H - m;
+      elegida = elegirDensidad(Math.max(0, suelo - yPanel - reservaAviso));
     }
-    if (!elegida) elegida = armar(densidades[densidades.length - 1]);
+    // Últimísimo recurso (ventana muy baja, p. ej. celular apaisado en ~250 px de alto): se quita
+    // la sugerencia del HUD (libera un renglón) y se reevalúan las densidades. Si aun así el
+    // panel no entra, queda cortado por abajo: es el límite documentado de alturas mínimas.
+    if (elegida.ph > Math.max(0, suelo - yPanel - reservaAviso) && itSugerencia) {
+      const k = items.indexOf(itSugerencia);
+      if (k >= 0) items.splice(k, 1);
+      yPanel = yTop;
+      elegida = elegirDensidad(Math.max(0, suelo - yPanel - reservaAviso));
+    }
     items.push({ tipo: 'panel', id: 'panel:opciones', x: m, y: yPanel, w: pw, h: elegida.ph, nivel: 'etiqueta' }, ...elegida.sub.map((s) => ({ ...s, panel: 'panel:opciones' } as Item)));
   }
-  if (e.aviso) {
-    const t = recortar(medir, e.aviso, W - 2 * m - 2 * pad, fs * 0.9);
-    const w = medir(t, fs * 0.9) + pad * 2;
-    const yAv = Math.max(yPanel, yCred - g - bh);
-    items.push({ tipo: 'panel', id: 'panel:aviso', x: W - m - w, y: yAv, w, h: bh, nivel: 'etiqueta' });
-    items.push({ tipo: 'texto', x: W - m - w + pad, y: yAv, w: w - 2 * pad, h: bh, nivel: 'valor', texto: t, tam: fs * 0.9, color: COLOR.acento, panel: 'panel:aviso' });
+  ponerCredito();
+  if (textoAviso) {
+    // El aviso va abajo a la derecha, justo sobre la banda de crédito (o del borde). Los paneles
+    // abiertos que llegan a esa fila le reservaron el alto (reservaAviso); si aun así alguno la
+    // ocupó (ventana extrema, panel desbordado), el aviso sube a la fila libre bajo la botonera —
+    // libre porque en ese mismo caso se quitó la sugerencia — y si ahí tampoco cabe sin tapar el
+    // panel, se omite: el panel abierto manda sobre un aviso transitorio.
+    const xAv = W - m - wAviso;
+    const chocaPanel = (y: number): boolean =>
+      items.some((p) => p.tipo === 'panel' && p.id && p.id !== 'panel:credito' &&
+        xAv + wAviso > p.x && xAv < p.x + p.w && y < p.y + p.h && y + bh > p.y);
+    let yAv = Math.max(yPanel, yCred - g - bh);
+    if (chocaPanel(yAv)) {
+      const sugerenciaViva = Boolean(itSugerencia && items.includes(itSugerencia));
+      yAv = !sugerenciaViva && !chocaPanel(yTop) ? yTop : -1;
+    }
+    if (yAv >= 0) {
+      items.push({ tipo: 'panel', id: 'panel:aviso', x: xAv, y: yAv, w: wAviso, h: bh, nivel: 'etiqueta' });
+      items.push({ tipo: 'texto', x: xAv + pad, y: yAv, w: wAviso - 2 * pad, h: bh, nivel: 'valor', texto: textoAviso, tam: fs * 0.9, color: COLOR.acento, panel: 'panel:aviso' });
+    }
   }
-  // Botón «Ejes»: esquina inferior derecha, fuera de la botonera, por encima del
-  // renglón del aviso (que se dibuja justo sobre la banda de crédito).
+  // Botón «Ejes»: esquina inferior derecha, fuera de la botonera, por encima del renglón del
+  // aviso (que se dibuja justo sobre la banda de crédito). No puede pisar paneles abiertos
+  // (Objetos, Imprimir, Ajustes, aviso): antes flotaba a altura fija sobre la banda y quedaba
+  // metido dentro del panel «Ajustes» (tapaba «Restablecer» y el «+» de la barra Salida en
+  // celular). Si pisara alguno, baja debajo del panel más bajo; si tampoco hay lugar entre ese
+  // panel y la banda (o el borde), se omite: el eje E del teclado sigue disponible.
   const tamEjes = Math.max(10, Math.round(fs * 0.85));
   const wEjes = Math.round(medir('Ejes', tamEjes) + pad * 1.7);
   const hEjes = Math.round(bh * 0.85);
-  const yEjes = Math.max(yPanel, yCred - 2 * g - bh - hEjes);
-  items.push({ tipo: 'boton', x: W - m - wEjes, y: yEjes, w: wEjes, h: hEjes, nivel: 'etiqueta', texto: 'Ejes', tam: tamEjes, accion: 'ejes', activo: e.ejes });
+  const xEjes = W - m - wEjes;
+  const baseEjes = Math.max(yPanel, yCred - 2 * g - bh - hEjes);
+  const panEjes = items.filter((p) => p.tipo === 'panel' && p.id !== 'panel:credito' && p.id &&
+    xEjes + wEjes > p.x && xEjes < p.x + p.w && baseEjes < p.y + p.h && baseEjes + hEjes > p.y);
+  const yEjes = panEjes.length ? panEjes.reduce((mx, p) => Math.max(mx, p.y + p.h + g), baseEjes) : baseEjes;
+  if (yEjes + hEjes <= (banda ? yCred - g : H - m)) {
+    items.push({ tipo: 'boton', x: xEjes, y: yEjes, w: wEjes, h: hEjes, nivel: 'etiqueta', texto: 'Ejes', tam: tamEjes, accion: 'ejes', activo: e.ejes });
+  }
   return { ancho: W, alto: H, fs, items, profundidades };
 }
 

@@ -562,27 +562,103 @@ a.formulas-catalogo-chip:hover { color: var(--acento-texto); text-decoration: no
 }
 
 /* ── Cubo (educubo APL, pestaña escrita de cero) ── */
-.cubo { max-width: 48rem; margin: 0 auto; }
+.cubo { max-width: 54rem; margin: 0 auto; }
 .cubo h1 { margin-top: var(--esp-2); }
 .cubo-subtitulo { font: 400 1.05rem/1.6 var(--serif); }
 .cubo-credito { font-size: .85rem; color: var(--suave); margin-bottom: .25rem; }
 .cubo-licencia { font-size: .85rem; color: var(--suave); margin-bottom: var(--esp-3); }
+.cubo-cuerpo { display: flex; align-items: stretch; gap: var(--esp-2); }
+.cubo-principal { flex: 1 1 auto; min-width: 0; }
 .cubo-figura { margin: 0 0 var(--esp-2); }
 .cubo-figura estereo-vista { --ev-aspecto: 16 / 9; width: 100%; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--ev-fondo); }
-/* En pantallas angostas (celulares ~390 px) el marco 16/9 deja el cubo chico, limitado por la
-   altura: un marco cuadrado hace que limite el ancho del viewport y el cubo crece. El JS de la
-   pestaña vuelve al 16/9 solo en paralelo/cruzado (cada ojo ya limita por su media anchura). */
-@media (max-width: 32.5rem) {
-  .cubo-figura estereo-vista { --ev-aspecto: 1 / 1; }
+/* En ventanas verticales angostas (celulares ~390 px y hasta ~47,5 rem: con la barra lateral de
+   14,5 rem al costado, la figura quedaría en ~300–460 px y el cubo, muy chico) el marco 16/9 deja
+   el cubo limitado por la altura: un marco cuadrado hace que limite el ancho del viewport y el
+   cubo crece. El JS de la pestaña vuelve al 16/9 solo en paralelo/cruzado (cada ojo ya limita por
+   su media anchura). Ahí la barra lateral pasa a panel superpuesto con un chip junto a la figura
+   (ver abajo). El max-height evita que el cuadrado desborde la primera pantalla cuando el viewport
+   es poco más alto que ancho (el visor llena el marco con llenado, sin deformar el cubo). */
+@media (max-width: 47.5rem) and (orientation: portrait) {
+  .cubo-figura estereo-vista { --ev-aspecto: 1 / 1; max-height: calc(100vh - 20rem); }
 }
+/* En escritorio la figura 16/9 no puede empujar la barra lateral fuera de la primera pantalla:
+   se limita su ancho por la altura disponible del viewport (el cubo no se deforma: el visor
+   llena el marco con llenado, sin recortar el modelo). Con un piso del 60 % para que en ventanas
+   anchas y bajas (p. ej. 900×400, donde el factor de altura da ~0) la figura no quede diminuta. */
+@media (min-width: 900px) {
+  .cubo-figura estereo-vista { width: min(100%, max(60%, calc((100vh - 22rem) * 16 / 9))); }
+}
+
+/* ── Cubo: barra lateral de controles (patrón del editor 3D de texto poético) ── */
+/* La barra reproduce la paleta del editor (ese html no tiene modo oscuro): isla clara propia,
+   con sus variables redefinidas en el ámbito del aside, para que el texto siga legible cuando
+   el resto del sitio está en tema oscuro. */
+.cubo-lateral {
+  --fondo: #f7f2e4; --superficie: #fffdf8; --texto: #25221d; --suave: #6d665a;
+  --linea: #d8cfbd; --acento: #1d5f8a; --acento-texto: #1d5f8a; --sobre-acento: #ffffff;
+  color: var(--texto); /* los rótulos heredan color computado: lo fijamos con la paleta del editor */
+}
+.cubo-lateral {
+  flex: 0 0 14.5rem; width: 14.5rem; align-self: flex-start;
+  display: flex; flex-direction: column; gap: .6rem;
+  background: #f7f2e4; border: 1px solid var(--linea); border-radius: var(--radio);
+  padding: .6rem .55rem;
+}
+.cubo-lateral-btn {
+  font: 600 .8rem/1.2 var(--sans); color: var(--suave); background: #f0e9d6;
+  border: 1px solid var(--linea); border-radius: var(--radio); padding: .3rem .45rem;
+  cursor: pointer; text-align: center;
+}
+.cubo-lateral-btn:hover { color: var(--texto); border-color: var(--acento); }
+.cubo-lateral-cuerpo { display: flex; flex-direction: column; gap: .2rem; min-height: 0; }
+.cubo-lateral .cubo-controles { margin: 0; }
+.cubo-lateral .cubo-ajustes { border: 0; padding: 0; margin: 0; }
+/* Plegada: tira vertical a la derecha, como la regla de profundidad del editor. La tira mide
+   2,25 rem (36 px) y el botón la ocupa de ancho con fondo propio claro y texto oscuro: área
+   táctil mayor que la tira de 18 px anterior y contraste suficiente también con el sitio en
+   tema oscuro (el fondo y el borde son propios, no del tema). */
+.cubo-lateral.plegada {
+  width: 2.25rem; min-width: 2.25rem; flex-basis: 2.25rem; align-items: center; align-self: stretch;
+  padding: .5rem 0; background: transparent; border: 0;
+}
+.cubo-lateral.plegada .cubo-lateral-cuerpo { display: none; }
+.cubo-lateral.plegada .cubo-lateral-btn {
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  align-self: stretch;
+  min-height: 7rem; background: #f0e9d6; border: 1px solid var(--linea); border-radius: var(--radio);
+  padding: .5rem 0; color: var(--texto);
+  letter-spacing: .08em;
+}
+/* En ventanas verticales angostas (ver el marco cuadrado, arriba) la barra es un panel superpuesto
+   desde la derecha (encima de la figura); plegada queda como chip SOBRE la figura, alineado a la
+   derecha (en un renglón propio, sin pisar el ojo derecho en paralelo/cruzado), siempre sin scroll
+   de página. */
+@media (max-width: 47.5rem) and (orientation: portrait) {
+  /* Renglón propio del chip: 2,9 rem de alto para el área táctil de 2,5 rem + aire. */
+  .cubo-cuerpo { display: block; position: relative; padding-top: 2.9rem; }
+  .cubo-lateral {
+    position: absolute; top: 0; right: 0; z-index: 30;
+    width: min(19rem, calc(100vw - 2rem));
+    max-height: min(34rem, 82vh);
+    overflow: auto;
+    box-shadow: 0 4px 16px rgba(37, 34, 29, .16);
+  }
+  .cubo-lateral.plegada {
+    width: auto; min-width: 0; padding: 0; max-height: none; overflow: visible;
+    background: transparent; border: 0; box-shadow: none;
+  }
+  /* El botón ES el chip: área táctil de 2,5 rem (40 px) de alto, con su propio fondo y borde. */
+  .cubo-lateral.plegada .cubo-lateral-btn {
+    writing-mode: horizontal-tb; transform: none; letter-spacing: normal;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 2.5rem; padding: 0 .8rem;
+    background: #f7f2e4; border: 1px solid var(--linea); border-radius: var(--radio);
+    box-shadow: 0 1px 3px rgba(37, 34, 29, .12);
+  }
+}
+
 .cubo-controles { font-size: .9rem; margin: 0 0 var(--esp-2); }
-.cubo-reticula { display: inline-flex; align-items: center; gap: .4rem; }
-.cubo-ajustes {
-  border: 1px solid var(--linea); border-radius: var(--radio);
-  padding: var(--esp-1) var(--esp-2); margin: 0 0 var(--esp-3);
-}
-.cubo-ajustes summary { cursor: pointer; font: 600 1rem/1.3 var(--serif); }
-.cubo-ajustes[open] summary { margin-bottom: var(--esp-1); }
+.cubo-reticula { display: inline-flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
 .cubo-ajuste { display: grid; gap: .3rem; font-size: .9rem; margin-top: var(--esp-1); }
 .cubo-ajuste-rotulo { display: flex; justify-content: space-between; gap: var(--esp-2); font-family: var(--mono); }
 .cubo-ajuste output { color: var(--acento-texto); }
@@ -598,6 +674,16 @@ a.formulas-catalogo-chip:hover { color: var(--acento-texto); text-decoration: no
 .cubo-salida-presets { display: flex; flex-wrap: wrap; gap: .4rem; }
 .cubo-salida-presets button { margin-top: .3rem; }
 .cubo-salida-presets button[aria-pressed="true"] { color: var(--sobre-acento, #fff); background: var(--acento); border-color: var(--acento); }
+/* Cuando la barra lateral es una columna (escritorio, o ventana apaisada aunque angosta), los tres
+   presets (Detrás / En el vidrio / Sale) deben quedar en un renglón: con la tipografía y padding
+   heredados de .cubo-ajustes button sumaban más que el ancho de la barra y «Sale» bajaba solo.
+   Tipografía y padding propios de esta fila (mayor especificidad que .cubo-ajustes button); en el
+   patrón de celular (vertical, ≤ 47,5 rem: panel superpuesto de 19 rem) se conservan los grandes
+   para el tacto. */
+@media (min-width: 47.5625rem), (orientation: landscape) {
+  .cubo-ajustes .cubo-salida-presets { gap: .3rem; }
+  .cubo-ajustes .cubo-salida-presets button { font: 500 .82rem/1.3 var(--sans); padding: .4rem .55rem; }
+}
 .cubo-ajuste-salida input[type="range"] { height: .4rem; }
 
 /* ── Cubo: HUD APL y botonera de giros (Paso 3 de 3) ── */
@@ -640,7 +726,15 @@ a.formulas-catalogo-chip:hover { color: var(--acento-texto); text-decoration: no
   .lugar-figura { break-inside: avoid; }
   .cubo-figura { break-inside: avoid; }
   .ejes-controles { display: none; }
-  .cubo-controles, .cubo-ajustes { display: none; }
+  /* .cubo-lateral.plegada tiene más especificidad que .cubo-lateral y conserva display:flex
+     (en celular la barra arranca plegada): hay que ocultar los dos estados en impresión. */
+  .cubo-lateral, .cubo-lateral.plegada, .cubo-controles, .cubo-ajustes { display: none; }
   .cubo-giros, .cubo-hud button { display: none; }
   .vista-barra { display: none; }
+  /* Las reglas del patrón de celular (renglón reservado para el chip y marco cuadrado) también
+     aplican a una página impresa angosta, donde la barra se oculta: se restablece el espaciado y
+     el encuadre 16/9 con su límite de ancho por alto de página, para que la impresión quede como
+     en escritorio. */
+  .cubo-cuerpo { padding-top: 0; }
+  .cubo-figura estereo-vista { --ev-aspecto: 16 / 9; max-height: none; width: min(100%, max(60%, calc((100vh - 22rem) * 16 / 9))); }
 }

@@ -694,3 +694,269 @@ describe('control «Salir de la pantalla» en el HUD', () => {
     expect(salida.y + salida.h).toBeLessThanOrEqual(banda.y);
   });
 });
+
+describe('botón «Salir de la pantalla» en la botonera (visible en la vista inicial)', () => {
+  it('está en la barra junto a «Ajustes», antes de «Exportar», con marcado según el panel esté abierto', () => {
+    const cerrado = armarDisposicion(estadoBase(600, 800), medirFalsa);
+    const boton = cerrado.items.find((i): i is Item & { tipo: 'boton' } => i.tipo === 'boton' && i.accion === 'panel:salir');
+    expect(boton?.texto).toBe('Salir de la pantalla');
+    expect(boton?.marcado).toBe(false);
+    const orden = cerrado.items
+      .filter((i): i is Item & { tipo: 'boton' } => i.tipo === 'boton')
+      .map((i) => i.accion ?? '');
+    expect(orden.indexOf('panel:salir')).toBeGreaterThan(orden.indexOf('panel:imprimir'));
+    expect(orden.indexOf('panel:salir')).toBeLessThan(orden.indexOf('panel:ajustes'));
+    expect(orden.indexOf('panel:ajustes')).toBeLessThan(orden.indexOf('exportar'));
+    // Alterna el panel «Ajustes», igual que «Ajustes»: con el panel abierto, marcado.
+    const abierto = armarDisposicion(estadoBase(600, 800, {
+      paneles: { objetos: false, ficha: false, imprimir: false, ajustes: true },
+    }), medirFalsa);
+    expect(abierto.items.find((i) => i.accion === 'panel:salir')?.marcado).toBe(true);
+    expect(abierto.items.find((i) => i.accion === 'panel:ajustes')?.marcado).toBe(true);
+  });
+
+  it('está presente con el panel cerrado (la vista inicial ya lo muestra) y en todos los modos', () => {
+    for (const modo of ['mono', 'cruzado', 'paralelo', 'rojo-cian', 'verde-magenta'] as const) {
+      const d = armarDisposicion(estadoBase(600, 800, { modo }), medirFalsa);
+      expect(d.items.some((i) => i.tipo === 'boton' && i.accion === 'panel:salir'), `modo ${modo}`).toBe(true);
+    }
+  });
+
+  it('en celular angosto (W < 520) se abrevia «↗ Sale» (no «Salir», que se lee como salir del visor)', () => {
+    const d = armarDisposicion(estadoBase(195, 707), medirFalsa); // tamaño real: mitad de 390 en modo doble
+    const boton = d.items.find((i): i is Item & { tipo: 'boton' } => i.tipo === 'boton' && i.accion === 'panel:salir');
+    expect(boton?.texto).toBe('↗ Sale');
+    expect(boton?.texto).not.toBe('Salir');
+  });
+
+  it('no aparece en fotos estéreo: su panel «Ajustes» no tiene salida', () => {
+    const d = armarDisposicion(estadoBase(600, 800, { esFoto: true }), medirFalsa);
+    expect(d.items.some((i) => i.accion === 'panel:salir')).toBe(false);
+    expect(d.items.some((i) => i.accion === 'panel:ajustes')).toBe(true); // «Ajustes» sigue
+  });
+
+  it('el panel «Ajustes» abierto deja el botón «Salir de la pantalla» visible (con los presets ahí)', () => {
+    const d = armarDisposicion(estadoBase(600, 800, {
+      paneles: { objetos: false, ficha: false, imprimir: false, ajustes: true },
+    }), medirFalsa);
+    expect(d.items.some((i) => i.tipo === 'boton' && i.accion === 'panel:salir')).toBe(true);
+    expect(d.items.some((i) => i.tipo === 'boton' && i.accion === 'salida:0.75')).toBe(true);
+  });
+});
+
+// Crédito REAL del objeto por defecto del visor (Estereoscopio A. Mattey, NMAAHC): la banda
+// mide ~295 px de alto en el medio ojo de 195 px. En celular la ficha HTML es una hoja inferior
+// de ~137 px, así que el HUD no ve 390×844 sino: modo doble 195×707 (mitad de ojo × escena) y
+// mono/anaglifo 390×707. Los tests de la primera pasada usaban 390×844 (viewport entero) y por
+// eso no reproducían la página real. Compartido por las pruebas de tamaños reales de esta página.
+const creditoReal = {
+  texto: 'Estereoscopio, A. Mattey (París, 1905–1920). National Museum of African American History and Culture, ' +
+    'Smithsonian Institution, n.º 2017.111.16. Donación de Alan Laird. Modelo 3D: Smithsonian Open Access, CC0 1.0. ' +
+    'https://nmaahc.si.edu/object/nmaahc_2017.111.16 — Copia reducida.',
+  avisos: [
+    'No figura el autor del escaneo, y objectRights dice «No Known Copyright Restrictions».',
+    'El CC0 cubre solo el copyright del modelo digital y no autoriza a usar sus logos ni marcas.',
+  ],
+  nota: null,
+};
+const ajustesAbiertos = { objetos: false, ficha: false, imprimir: false, ajustes: true } as const;
+const ajustesCerrados = { objetos: false, ficha: false, imprimir: false, ajustes: false } as const;
+const estadoCelular = (ancho: number, alto: number, abierto = true) => estadoBase(ancho, alto, {
+  paneles: abierto ? ajustesAbiertos : ajustesCerrados,
+  ajustesEstado: { ventana: 0, relieve: 1, salida: 0, corrimientoH: 0, corrimientoV: 0 },
+  credito: creditoReal,
+});
+
+describe('panel «Ajustes» sin pisar la banda de crédito (tamaños reales de la página)', () => {
+  const superponen = (a: Item, b: Item): boolean => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+  /** El panel queda entero visible (dentro del lienzo y sin que la banda lo tape), con el
+   *  contenido completo; y ningún elemento flotante (Ejes) entra en el panel. */
+  const verificar = (ancho: number, alto: number): void => {
+    const d = armarDisposicion(estadoCelular(ancho, alto), medirFalsa);
+    const panel = panelDeAjustes(d.items);
+    const banda = d.items.find((i) => i.tipo === 'panel' && i.id === 'panel:credito');
+    expect(panel.y).toBeGreaterThanOrEqual(0);
+    if (banda) {
+      expect(panel.y + panel.h, `${ancho}×${alto}: el panel no debería pisar la banda de crédito`).toBeLessThanOrEqual(banda.y);
+    } else {
+      expect(panel.y + panel.h, `${ancho}×${alto}: el panel no debería salir del lienzo`).toBeLessThanOrEqual(alto);
+    }
+    // el contenido del control sigue completo: los 3 presets, la barra fina y «Restablecer»
+    expect(d.items.filter((i) => i.tipo === 'boton' && i.accion?.startsWith('salida:')).map((p) => p.accion))
+      .toEqual(['salida:0', 'salida:0.25', 'salida:0.75']);
+    expect(d.items.some((i) => i.accion === 'deslizar:salida')).toBe(true);
+    expect(d.items.some((i) => i.accion === 'ajustes:restablecer')).toBe(true);
+    // «Restablecer» y el «+» de la barra Salida (los puntos señalados por la revisión) quedan
+    // dentro del panel y del lienzo, y sin ningún botón flotante encima (el «Ejes» flotante
+    // antes caía dentro del panel en 195×707).
+    const rest = d.items.find((i) => i.accion === 'ajustes:restablecer')!;
+    expect(rest.y + rest.h).toBeLessThanOrEqual(panel.y + panel.h);
+    const mas = d.items.find((i) => i.accion === 'ajuste:salida:0.05')!;
+    expect(mas.x).toBeLessThanOrEqual(panel.x + panel.w);
+    const ejes = d.items.filter((i) => i.accion === 'ejes');
+    for (const e of ejes) expect(superponen(e, panel), `${ancho}×${alto}: «Ejes» no debería entrar en el panel`).toBe(false);
+  };
+
+  it('en celular con panel abierto (doble 195×707 y único 390×707) el panel queda entero visible sin que el crédito lo tape', () => {
+    verificar(195, 707); // cruzado/paralelo: el HUD se arma por ojo, con la ficha como hoja inferior
+    verificar(390, 707); // mono/anaglifo: ancho completo, misma escena
+  });
+
+  it('con el panel abierto en celular doble el botón flotante «Ejes» se omite (no entra entre panel y banda)', () => {
+    const cerrado = armarDisposicion(estadoCelular(195, 707, false), medirFalsa);
+    const d = armarDisposicion(estadoCelular(195, 707, true), medirFalsa);
+    const banda = d.items.find((i) => i.tipo === 'panel' && i.id === 'panel:credito');
+    const panel = panelDeAjustes(d.items);
+    const fs = d.fs;
+    const hEjes = Math.round(Math.round(fs * 2.1) * 0.85), g = Math.round(fs * 0.45);
+    const hueco = (banda ? banda.y : d.alto) - (panel.y + panel.h);
+    if (hueco < hEjes + 2 * g) {
+      expect(d.items.some((i) => i.accion === 'ejes'), `hueco ${hueco} < ${hEjes + 2 * g}: «Ejes» debería omitirse`).toBe(false);
+    } else {
+      const ejes = d.items.find((i) => i.accion === 'ejes');
+      expect(ejes && !superponen(ejes, panel)).toBe(true);
+    }
+    // sin panel abierto, «Ejes» vuelve (el hueco es suyo)
+    expect(cerrado.items.some((i) => i.accion === 'ejes')).toBe(true);
+  });
+
+  it('en escritorio (600×800) con panel abierto, «Ejes» queda visible y fuera del panel', () => {
+    const d = armarDisposicion(estadoCelular(600, 800, true), medirFalsa);
+    const panel = panelDeAjustes(d.items);
+    const ejes = d.items.find((i) => i.accion === 'ejes');
+    expect(ejes, 'en escritorio hay lugar: «Ejes» sigue visible').toBeTruthy();
+    expect(superponen(ejes!, panel)).toBe(false);
+  });
+
+  it('en ventana muy baja (800×210, celular apaisado) el panel se compacta (sugerencia afuera, altos menores) y queda dentro del lienzo', () => {
+    // El panel compacto al máximo (5.ª densidad, escala 0,85 + sugerencia afuera) entra en el
+    // lienzo desde ~205 px de alto con fs=10 (con margen limpio, desde ~225 px). Por debajo
+    // (p. ej. 800×200) queda cortado ~5 px: límite documentado de ventanas mínimas.
+    const d = armarDisposicion(estadoCelular(800, 210), medirFalsa);
+    // la sugerencia se sacrificó para liberar su renglón (el último recurso del pinch)
+    expect(d.items.some((i) => i.tipo === 'texto' && i.texto?.startsWith('Cruzá la mirada'))).toBe(false);
+    const panel = panelDeAjustes(d.items);
+    expect(panel.y + panel.h, 'el panel completo debe quedar dentro del lienzo').toBeLessThanOrEqual(210);
+    // con las altas reducidas, los controles siguen completos
+    expect(d.items.filter((i) => i.tipo === 'boton' && i.accion?.startsWith('salida:')).length).toBe(3);
+    expect(d.items.some((i) => i.accion === 'ajustes:restablecer')).toBe(true);
+  });
+
+  it('la banda de crédito nunca se superpone con el panel cuando está visible', () => {
+    for (const [ancho, alto] of [[195, 707], [390, 707], [600, 800]] as const) {
+      const d = armarDisposicion(estadoCelular(ancho, alto), medirFalsa);
+      const banda = d.items.find((i) => i.tipo === 'panel' && i.id === 'panel:credito');
+      if (!banda) continue; // se escondió: no hay nada que solapar
+      const panel = panelDeAjustes(d.items);
+      expect(superponen(panel, banda), `${ancho}×${alto}`).toBe(false);
+    }
+  });
+});
+
+describe('el aviso transitorio (e.aviso) no tapa los paneles abiertos', () => {
+  const superponen = (a: Item, b: Item): boolean => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  const TEXTO_AVISO = 'No se pudo cargar el modelo: red caída.';
+  const avisoEstado = (ancho: number, alto: number, paneles: EstadoHud['paneles']): EstadoHud =>
+    estadoBase(ancho, alto, {
+      paneles,
+      ajustesEstado: { ventana: 0, relieve: 1, salida: 0, corrimientoH: 0, corrimientoV: 0 },
+      aviso: TEXTO_AVISO,
+      credito: creditoReal,
+    });
+  const panelAviso = (items: Item[]): Item | undefined =>
+    items.find((i) => i.tipo === 'panel' && i.id === 'panel:aviso');
+  const panelId = (items: Item[], id: string): Item | undefined =>
+    items.find((i) => i.tipo === 'panel' && i.id === id);
+
+  it('con «Ajustes» abierto en 195×707 (página real, aviso activo) el panel reserva la fila: el aviso no pisa el panel ni «Restablecer»', () => {
+    const d = armarDisposicion(avisoEstado(195, 707, ajustesAbiertos), medirFalsa);
+    const aviso = panelAviso(d.items);
+    expect(aviso, 'con aviso activo el aviso se dibuja (la fila quedó reservada)').toBeTruthy();
+    const panel = panelId(d.items, 'panel:opciones')!;
+    expect(superponen(aviso!, panel), 'el aviso no debería pisar el panel «Ajustes»').toBe(false);
+    const rest = d.items.find((i) => i.accion === 'ajustes:restablecer')!;
+    expect(superponen(aviso!, rest), 'el aviso no debería pisar «Restablecer»').toBe(false);
+    // el panel sigue con el contenido completo (3 presets, barra fina y «Restablecer»)
+    expect(d.items.filter((i) => i.accion?.startsWith('salida:')).map((p) => p.accion))
+      .toEqual(['salida:0', 'salida:0.25', 'salida:0.75']);
+    expect(d.items.some((i) => i.accion === 'deslizar:salida')).toBe(true);
+    expect(panel.y + panel.h).toBeLessThanOrEqual(707);
+  });
+
+  it('con «Objetos» abierto la lista también reserva la fila del aviso (195×707)', () => {
+    const d = armarDisposicion(avisoEstado(195, 707, { objetos: true, ficha: false, imprimir: false, ajustes: false }), medirFalsa);
+    const aviso = panelAviso(d.items)!;
+    const lista = panelId(d.items, 'panel:lista')!;
+    expect(superponen(aviso, lista), 'el aviso no debería pisar la lista de objetos').toBe(false);
+  });
+
+  it('sin panel abierto no cambia nada: el aviso queda justo sobre la banda de crédito', () => {
+    const d = armarDisposicion(avisoEstado(195, 707, ajustesCerrados), medirFalsa);
+    const aviso = panelAviso(d.items)!;
+    const banda = panelId(d.items, 'panel:credito');
+    expect(banda, 'sin panel abierto la banda de crédito sigue visible').toBeTruthy();
+    expect(aviso.y + aviso.h).toBeLessThanOrEqual(banda!.y);
+    expect(superponen(aviso, banda!)).toBe(false);
+  });
+
+  it('en ventana extrema (195×243, canvas de ~390×380) el panel desborda igual y el aviso se omite en vez de taparlo', () => {
+    const d = armarDisposicion(avisoEstado(195, 243, ajustesAbiertos), medirFalsa);
+    // El panel no entra ni compactado (límite documentado de alturas mínimas): no hay fila libre
+    // ni abajo (panel desbordado) ni bajo la botonera (el panel la cubre): el aviso no se dibuja.
+    expect(panelAviso(d.items), 'sin lugar libre, el aviso se omite (el panel abierto manda)').toBeUndefined();
+    const panel = panelId(d.items, 'panel:opciones')!;
+    expect(panel.y).toBeLessThan(243); // el panel arranca adentro (queda cortado por abajo: límite)
+  });
+
+  it('en escritorio ancho el aviso vive en otra columna: no se reserva fila y el panel conserva su densidad holgada', () => {
+    const sinAviso = armarDisposicion(estadoBase(800, 400, {
+      paneles: ajustesAbiertos,
+      ajustesEstado: { ventana: 0, relieve: 1, salida: 0, corrimientoH: 0, corrimientoV: 0 },
+    }), medirFalsa);
+    const conAviso = armarDisposicion(avisoEstado(800, 400, ajustesAbiertos), medirFalsa);
+    const panelSin = panelId(sinAviso.items, 'panel:opciones')!;
+    const panelCon = panelId(conAviso.items, 'panel:opciones')!;
+    expect(panelCon.h, 'sin reserva: el panel conserva exactamente la densidad de siempre').toBe(panelSin.h);
+    const aviso = panelAviso(conAviso.items)!;
+    expect(aviso.x, 'el aviso queda a la derecha del panel, sin tocarlo').toBeGreaterThanOrEqual(panelCon.x + panelCon.w);
+    expect(superponen(aviso, panelCon)).toBe(false);
+  });
+});
+
+describe('panel «Ajustes» con mitad de ojo angosta y escena baja (densidad compacta en varias filas)', () => {
+  it('«Restablecer» y los 3 presets quedan dentro del lienzo en los tamaños reales (doble y único)', () => {
+    // 195×365 es la escena real de una ventana de ~390×500 en cruzado (ficha como hoja inferior):
+    // con las densidades «inline» descartadas por ancho, antes quedaba cortado por abajo.
+    for (const [ancho, alto] of [[422, 316], [370, 261], [195, 365], [195, 707], [390, 707]] as const) {
+      const d = armarDisposicion(estadoCelular(ancho, alto), medirFalsa);
+      const panel = panelDeAjustes(d.items);
+      expect(panel.y, `${ancho}×${alto}`).toBeGreaterThanOrEqual(0);
+      expect(panel.y + panel.h, `${ancho}×${alto}: el panel no debería salir del lienzo`).toBeLessThanOrEqual(alto);
+      const rest = d.items.find((i) => i.accion === 'ajustes:restablecer');
+      expect(rest, `${ancho}×${alto}: falta «Restablecer»`).toBeTruthy();
+      expect(rest!.y + rest!.h, `${ancho}×${alto}: «Restablecer» dentro del lienzo`).toBeLessThanOrEqual(alto);
+      const presets = d.items.filter((i) => i.accion?.startsWith('salida:'));
+      expect(presets.map((p) => p.accion), `${ancho}×${alto}: presets completos`)
+        .toEqual(['salida:0', 'salida:0.25', 'salida:0.75']);
+      expect(presets.every((p) => p.y + p.h <= alto), `${ancho}×${alto}: presets dentro del lienzo`).toBe(true);
+    }
+  });
+
+  it('en 195×365 el panel entra completo con la densidad en dos filas (etiqueta en fila propia, riel debajo)', () => {
+    const d = armarDisposicion(estadoCelular(195, 365), medirFalsa);
+    const panel = panelDeAjustes(d.items);
+    expect(panel.y + panel.h).toBeLessThanOrEqual(365);
+    // dos filas: la etiqueta «Ventana» no comparte la fila del riel (a diferencia de las «inline»)
+    const etq = d.items.find((i) => i.tipo === 'texto' && i.texto === 'Ventana');
+    const riel = d.items.find((i): i is Item & { tipo: 'deslizador' } => i.tipo === 'deslizador' && i.accion === 'deslizar:ventana');
+    expect(riel, 'la barra de «Ventana» debería estar').toBeTruthy();
+    // y los botones − y + flanquean el riel en la fila de abajo, debajo de la etiqueta
+    const menos = d.items.find((i) => i.accion === 'ajuste:ventana:-0.1')!;
+    const mas = d.items.find((i) => i.accion === 'ajuste:ventana:0.1')!;
+    expect(menos.y, 'la fila del riel arranca debajo de la etiqueta').toBeGreaterThanOrEqual(etq!.y + etq!.h);
+    expect(mas.y).toBe(menos.y);
+    // el riel queda centrado en esa fila (su rectángulo desborda g/2 para el área de toque)
+    expect(riel!.y + riel!.h / 2).toBe(menos.y + menos.h / 2);
+  });
+});
