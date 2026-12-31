@@ -1477,7 +1477,7 @@ async function accion(a: string): Promise<void> {
   else if (k === 'siguiente') await elegir(indice + 1);
   else if (k === 'objeto') { paneles.objetos = false; paneles.ficha = true; cerrarAjustesPorFicha(paneles); refrescarClaseAjustes(); const i = catalogo.objetos.findIndex((o) => o.id === val); if (i < 0) avisar('Objeto no encontrado.'); else await elegir(i); }
   else if (k === 'panel') {
-    const p = val as keyof typeof paneles | 'expandir';
+    const p = val as keyof typeof paneles | 'expandir' | 'salir';
     if (p === 'ficha') {
       const mostrar = !paneles.ficha;
       paneles.objetos = false; paneles.imprimir = false; paneles.ficha = mostrar;
@@ -1488,6 +1488,14 @@ async function accion(a: string): Promise<void> {
       else fichaEst.expandida = !fichaEst.expandida;
       if (fichaEst.expandida) { paneles.objetos = false; paneles.imprimir = false; paneles.ficha = true; }
       cerrarAjustesPorFicha(paneles); refrescarClaseAjustes(); // expandir la ficha cierra Ajustes
+    } else if (p === 'salir') {
+      // Botón «Salir de la pantalla»: alterna el panel «Ajustes» (ahí viven los presets
+      // Detrás / En el vidrio / Sale y la barra fina), igual que el botón «Ajustes»; queda
+      // marcado mientras el panel está abierto.
+      const nuevo = !paneles.ajustes;
+      paneles.objetos = false; paneles.imprimir = false; paneles.ficha = false; paneles.ajustes = nuevo;
+      if (!nuevo) paneles.ficha = true;
+      refrescarClaseAjustes();
     } else {
       const nuevo = !paneles[p];
       paneles.objetos = false; paneles.imprimir = false; paneles.ajustes = false; paneles.ficha = false;
