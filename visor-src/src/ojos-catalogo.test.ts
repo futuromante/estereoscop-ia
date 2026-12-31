@@ -57,12 +57,12 @@ describe('ajustarOjosCatalogo con factores de objeto (fase C: impresión y expor
   });
 
   it('acepta los factores que devuelve factoresAjusteEstereo (los de la pantalla)', () => {
-    const fact = factoresAjusteEstereo(1, 4, 2.2, { ventana: 0.5, relieve: 1.2 });
+    const fact = factoresAjusteEstereo(1, 4, 2.2, { ventana: 0.5, relieve: 1.2, salida: 0 });
     const r = ajustarOjosCatalogo(ojos, false, 3.75, fact);
     expect(r.base).toBe(ojos.base * fact.separacion);
     expect(r.convergencia).toBe(ojos.convergencia * fact.convergencia);
     // con los ajustes neutros el resultado es idéntico al de sin factores
-    const neutros = factoresAjusteEstereo(1, 4, 2.2, { ventana: 0, relieve: 1 });
+    const neutros = factoresAjusteEstereo(1, 4, 2.2, { ventana: 0, relieve: 1, salida: 0 });
     expect(neutros).toEqual({ separacion: 1, convergencia: 1 });
     expect(ajustarOjosCatalogo(ojos, false, 3.75, neutros)).toBe(ojos);
   });

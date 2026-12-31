@@ -1,10 +1,19 @@
 import type { Ojos } from './escena';
+import type { ParametrosSalida } from './camara';
 
 /** Factores de exhibición de un objeto 3D para la fase C: los devuelve factoresAjusteEstereo
  *  (camara.ts) a partir de los ajustes de ventana y relieve. Estructuralmente compatible. */
 export interface FactoresObjeto {
   separacion: number;
   convergencia: number;
+}
+
+/** Aplica el cálculo conjunto de «Salir de la pantalla» a los ojos de catálogo (impresión y
+ *  exportación). Con salida === 0 devuelve `ojos` tal cual: 100 % idéntico a hoy; con salida > 0
+ *  manda `parametros` (base y convergencia ya calculadas sobre el rango completo). */
+export function aplicarSalidaOjosCatalogo(ojos: Ojos, salida: number, parametros: ParametrosSalida): Ojos {
+  if (!(salida > 0)) return ojos;
+  return { ...ojos, base: parametros.base, convergencia: parametros.convergencia };
 }
 
 /** Ajusta los ojos de catálogo con los mismos ajustes de la fase C que la pantalla:

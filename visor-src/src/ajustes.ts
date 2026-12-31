@@ -1,6 +1,6 @@
 // ajustes.ts — Ajustes de exhibición estéreo como estado puro (sin DOM, testeable en Node).
 // Reúne las dos familias de ajustes de la fase C:
-// - Objetos 3D: ventana y relieve (AjustesObjeto3D; su matemática sobre la cámara vive en camara.ts).
+// - Objetos 3D: ventana, relieve y salida (AjustesObjeto3D; su matemática sobre la cámara vive en camara.ts).
 // - Fotos estéreo: corrimiento horizontal y vertical del par (AjustesFoto).
 // Los valores iniciales son los neutros: reproducen exactamente el comportamiento anterior
 // (sin ventana, relieve base, sin corrimiento). El corrimiento de las fotos es simétrico: cada ojo
@@ -20,8 +20,9 @@ export interface AjustesFoto {
   corrimientoV: number;
 }
 
-/** Ajustes iniciales de los objetos 3D: sin ventana (comportamiento actual exacto) y relieve base. */
-export const AJUSTES_OBJETO_INICIAL: AjustesObjeto3D = { ventana: 0, relieve: 1 };
+/** Ajustes iniciales de los objetos 3D: sin ventana (comportamiento actual exacto), relieve base
+ *  y salida 0 («Detrás»: 100 % idéntico a hoy). */
+export const AJUSTES_OBJETO_INICIAL: AjustesObjeto3D = { ventana: 0, relieve: 1, salida: 0 };
 /** Ajustes iniciales de las fotos: sin corrimiento. */
 export const AJUSTES_FOTO_INICIAL: AjustesFoto = { corrimientoH: 0, corrimientoV: 0 };
 
@@ -65,20 +66,26 @@ export interface Rectangulo {
 
 /** Subobjeto `ajustes` del campo nuevo de la exportación estereoscop-ia/vista@1: los ajustes de la
  *  fase C que la vista tiene aplicados, en el mismo snake_case que el resto del JSON. Para objetos
- *  3D la ventana y el relieve; para fotos el corrimiento del par. Usa los valores acotados por sus
- *  limitadores: son exactamente los que el visor aplica en pantalla, impresión y exportación. */
+ *  3D la ventana, el relieve y —solo si es distinta de 0 («Detrás», el valor por defecto)— la
+ *  salida; para fotos el corrimiento del par. Usa los valores acotados por sus limitadores: son
+ *  exactamente los que el visor aplica en pantalla, impresión y exportación. */
 export type AjustesVista =
-  | { tipo: 'objeto'; ventana: number; relieve: number }
+  | { tipo: 'objeto'; ventana: number; relieve: number; salida?: number }
   | { tipo: 'foto'; corrimiento_h: number; corrimiento_v: number };
 
-/** Campos `ajustes` de la vista exportada, según el tipo de pieza. Puro y testeable en Node. */
+/** Campos `ajustes` de la vista exportada, según el tipo de pieza. Puro y testeable en Node.
+ *  Con salida === 0 la clave `salida` se OMITE: así una vista@1 con el valor por defecto
+ *  (ausente = 0 = «Detrás») es 100 % idéntica, byte a byte en ese campo, a lo que se exportaba
+ *  antes de que existiera el control. Con salida > 0 la clave se incluye. */
 export function camposAjustesVista(esFoto: boolean, ajustesObjeto: AjustesObjeto3D, ajustesFoto: AjustesFoto): AjustesVista {
   if (esFoto) {
     const f = limitarAjustesFoto(ajustesFoto);
     return { tipo: 'foto', corrimiento_h: f.corrimientoH, corrimiento_v: f.corrimientoV };
   }
   const o = limitarAjustesObjeto(ajustesObjeto);
-  return { tipo: 'objeto', ventana: o.ventana, relieve: o.relieve };
+  return o.salida > 0
+    ? { tipo: 'objeto', ventana: o.ventana, relieve: o.relieve, salida: o.salida }
+    : { tipo: 'objeto', ventana: o.ventana, relieve: o.relieve };
 }
 
 /** Región de una imagen de ancho×alto que sigue visible dentro del lienzo cuando la imagen se

@@ -217,10 +217,10 @@ describe('ajustes de los objetos 3D en el controlador (ventana y relieve)', () =
     const c = new ControladorModo({ almacenamiento: null });
     expect(c.ventana).toBe(0);
     expect(c.relieve).toBe(1);
-    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1 });
+    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1, salida: 0 });
     const copia = c.ajustesObjeto;
     copia.ventana = 0.9; copia.relieve = 1.4;
-    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1 }); // mutar la copia no toca el estado
+    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1, salida: 0 }); // mutar la copia no toca el estado
   });
 
   it('setVentana y setRelieve acotan con limitarAjustesObjeto y no tocan factores, modo ni zoom', () => {
@@ -255,11 +255,11 @@ describe('ajustes de los objetos 3D en el controlador (ventana y relieve)', () =
     const c = new ControladorModo({ almacenamiento: null });
     c.setVentana(0.3);
     const r = c.setAjustesObjeto({ relieve: 1.2 });
-    expect(r).toEqual({ ventana: 0.3, relieve: 1.2 }); // lo que no viene queda
-    expect(c.ajustesObjeto).toEqual({ ventana: 0.3, relieve: 1.2 });
-    expect(c.setAjustesObjeto({ ventana: 5, relieve: -2 })).toEqual({ ventana: 1, relieve: 0 });
-    expect(c.setAjustesObjeto({ ventana: Number.NaN, relieve: Number.NaN })).toEqual({ ventana: 0, relieve: 1 });
-    expect(c.setAjustesObjeto({})).toEqual({ ventana: 0, relieve: 1 });
+    expect(r).toEqual({ ventana: 0.3, relieve: 1.2, salida: 0 }); // lo que no viene queda
+    expect(c.ajustesObjeto).toEqual({ ventana: 0.3, relieve: 1.2, salida: 0 });
+    expect(c.setAjustesObjeto({ ventana: 5, relieve: -2 })).toEqual({ ventana: 1, relieve: 0, salida: 0 });
+    expect(c.setAjustesObjeto({ ventana: Number.NaN, relieve: Number.NaN })).toEqual({ ventana: 0, relieve: 1, salida: 0 });
+    expect(c.setAjustesObjeto({})).toEqual({ ventana: 0, relieve: 1, salida: 0 });
     const devuelto = c.setAjustesObjeto({ ventana: 0.4 });
     devuelto.ventana = 0.9;
     expect(c.ventana).toBe(0.4); // lo devuelto es una copia
@@ -314,7 +314,7 @@ describe('ajustes de los objetos 3D en el controlador (ventana y relieve)', () =
     c.restablecerAjustes();
     expect(c.ventana).toBe(0);
     expect(c.relieve).toBe(1);
-    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1 });
+    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1, salida: 0 });
     expect(c.exhibicion).toEqual({ separacion: 1, convergencia: 1, zoom: 3 });
     expect(c.modo).toBe('mono'); // el modo queda como estaba
     // el contraste con reset(), que sí vuelve modo, zoom y ajustes al inicial, sigue igual que siempre
@@ -322,9 +322,24 @@ describe('ajustes de los objetos 3D en el controlador (ventana y relieve)', () =
     c.setRelieve(1.2);
     c.setConvergencia(2);
     c.reset();
-    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1 });
+    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1, salida: 0 });
     expect(c.exhibicion).toEqual({ separacion: 1, convergencia: 1, zoom: 1 });
     expect(c.modo).toBe('paralelo');
+  });
+
+  it('setSalida acota [0, 1] y restablecerAjustes vuelve salida a 0', () => {
+    const c = new ControladorModo({ almacenamiento: null });
+    expect(c.salida).toBe(0);
+    c.setSalida(0.75);
+    expect(c.salida).toBe(0.75);
+    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1, salida: 0.75 });
+    c.setSalida(5); expect(c.salida).toBe(1);
+    c.setSalida(-2); expect(c.salida).toBe(0);
+    c.setSalida(Number.NaN); expect(c.salida).toBe(0);
+    c.setSalida(0.25);
+    c.restablecerAjustes();
+    expect(c.salida).toBe(0);
+    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1, salida: 0 });
   });
 
   it('restablecerAjustes sigue sin notificar suscriptores ni escribir en el almacenamiento', () => {
@@ -335,7 +350,7 @@ describe('ajustes de los objetos 3D en el controlador (ventana y relieve)', () =
     c.setVentana(0.7);
     c.setRelieve(1.5);
     c.restablecerAjustes();
-    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1 });
+    expect(c.ajustesObjeto).toEqual({ ventana: 0, relieve: 1, salida: 0 });
     expect(vistos).toEqual([]);
     expect(alm.datos[CLAVE]).toBe('mono'); // la preferencia guardada queda intacta
   });

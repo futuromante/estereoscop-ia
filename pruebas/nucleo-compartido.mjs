@@ -398,7 +398,7 @@ function transpilarConTsc(tsc, srcDir, archivos) {
   const temporario = mkdtempSync(join(tmpdir(), 'nucleo-compartido-'));
   try {
     execFileSync(process.execPath, [
-      tsc, '--target', 'es2022', '--module', 'esnext', '--noCheck',
+      tsc, '--ignoreConfig', '--target', 'es2022', '--module', 'esnext', '--noCheck',
       '--skipLibCheck', '--rootDir', srcDir, '--outDir', temporario,
       ...archivos.map((archivo) => join(srcDir, archivo))
     ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });

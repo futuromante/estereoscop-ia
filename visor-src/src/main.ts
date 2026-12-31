@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { cargarCatalogo, cargarModelo, completarCamara, urlLicencia, pieImpresion, combinarCatalogos, guardarMostrarNC, leerMostrarNC, etiquetaUso, type Catalogo, type Objeto, type LuzVisor } from './catalogo';
 import { Visor3D, type Ojos } from './escena';
-import { ajustarOjosCatalogo } from './ojos-catalogo';
+import { ajustarOjosCatalogo, aplicarSalidaOjosCatalogo } from './ojos-catalogo';
 import { ControladorModo, esVisor } from './modo';
-import { parametrosEstereo, rangoProfundidad, rangoVisible, fovVerticalGrados, tanHAjustado, fovVerticalDesdeTanH, distanciaVistaInicial, distanciaMinimaLibre, distanciaSuperficie, type AjustesObjeto3D } from './camara';
+import { parametrosEstereo, parametrosSalida, estimarVistaFisica, rangoProfundidad, rangoVisible, bordeConParalaje, factorEncuadreBorde, medianaProfundidadVisible, limitarSalida, SUAVIZADO_SALIDA_MS, fovVerticalGrados, tanHAjustado, fovVerticalDesdeTanH, distanciaVistaInicial, distanciaMinimaLibre, distanciaSuperficie, type AjustesObjeto3D } from './camara';
 import { AJUSTES_FOTO_INICIAL, camposAjustesVista, cerrarAjustesPorFicha, limitarAjustesFoto, type AjustesFoto } from './ajustes';
 import { DUBOIS_ROJO_CIAN, DUBOIS_VERDE_MAGENTA } from './anaglifo';
 import { armarDisposicion, dibujar, tocar, sobreInterfaz, corrimiento, valorDeDeslizadorEnX, xRelativaAlOjo, rectangulosElementosHud, elementoBajoPuntero, FUENTE, type Disposicion, type EstadoHud, type FilaFicha, type Ojo } from './hud';
@@ -105,6 +105,59 @@ const fichaEst: EstadoFicha = leerFicha(window.innerHeight || 800, window.innerW
 let paginaLista = 0, aviso = '', avisoHasta = 0;
 const impresion: { modo: Modo; tamano: Tamano; ocupado: boolean } = { modo: modoCtl.modo, tamano: 'pantalla', ocupado: false };
 let ojos: Ojos = { base: 0, convergencia: 1, tanH: 18 / 85, aspecto: 1.4, cerca: 0.1, lejos: 100 };
+/** Suavizado exponencial (~180 ms) del VALOR DE CONTROL «Salir de la pantalla» y de la razón
+ *  normalizada uMed de la mediana en (0, 1) (0 = frente, 1 = fondo). El suavizado vive en el
+ *  CONTROL, NO en (base, 1/C): cada cuadro evalúa parametrosSalida sobre el rango del cuadro, así
+ *  girar, acercar o alejar NUNCA deja la convergencia delante del objeto (C < zCercano), nunca
+ *  excede el tope frontal y el encuadre (factor y ventana flotante) y el HUD salen del mismo
+ *  resultado renderizado. Cambiar preset o mover la barra es suave (~180 ms) y el factor de
+ *  encuadre se aplica SOLO a los ojos derivados de render (nunca a camara.position,
+ *  controles.target ni controles.maxDistance), así al volver a salida = 0 la distancia y el zoom
+ *  del usuario quedan exactamente intactos y el factor nunca se acumula. */
+interface ControlSalidaSuave { salida: number; uMed: number | null; uMedValida: boolean }
+let suaveControlSalida: ControlSalidaSuave | null = null;
+let ultimoSuavizadoControl = 0;
+let transicionSalidaActiva = false;
+let dFrenteActual = 0;
+let encuadreBordes = { factor: 1, ventanaFlotante: 0 };
+/** Mediana de profundidad observada en el último recálculo del render (la misma que usa la
+ *  pantalla): la reusan la impresión y la exportación vía ojosCatalogo() para coincidir. */
+let zMedianaActual: number | null = null;
+
+/** Suaviza el control hacia su objetivo y la razón uMed de la mediana con un exponencial de
+ *  constante SUAVIZADO_SALIDA_MS (≈ 63 % en 180 ms); al converger fija el objetivo exacto.
+ *  Si este cuadro no hubo mediana observable se conserva la última suavizada. Devuelve el
+ *  control y la uMed con los que este cuadro debe evaluar parametrosSalida. */
+function suavizarControlSalida(salidaObjetivo: number, uMedObjetivo: number | null): { salida: number; uMed: number | null } {
+  const ahora = performance.now();
+  const dt = Math.max(0, ahora - ultimoSuavizadoControl);
+  ultimoSuavizadoControl = ahora;
+  if (suaveControlSalida === null) {
+    // Primer cuadro con salida > 0: el control nace en el objetivo, sin retraso.
+    suaveControlSalida = { salida: salidaObjetivo, uMed: uMedObjetivo, uMedValida: uMedObjetivo !== null };
+    transicionSalidaActiva = false;
+    return { salida: salidaObjetivo, uMed: uMedObjetivo };
+  }
+  const previa = suaveControlSalida;
+  const alpha = dt > 0 ? 1 - Math.exp(-dt / SUAVIZADO_SALIDA_MS) : 0;
+  let salidaNueva = previa.salida + (salidaObjetivo - previa.salida) * alpha;
+  if (Math.abs(salidaNueva - salidaObjetivo) <= 1e-6) salidaNueva = salidaObjetivo;
+  let uMedNueva: number | null;
+  if (uMedObjetivo !== null) {
+    if (previa.uMedValida && previa.uMed !== null) {
+      uMedNueva = previa.uMed + (uMedObjetivo - previa.uMed) * alpha;
+      if (Math.abs(uMedNueva - uMedObjetivo) <= 1e-6) uMedNueva = uMedObjetivo;
+    } else {
+      uMedNueva = uMedObjetivo;
+    }
+  } else {
+    uMedNueva = previa.uMedValida ? previa.uMed : null; // sin mediana observable: se conserva la última
+  }
+  suaveControlSalida = { salida: salidaNueva, uMed: uMedNueva, uMedValida: uMedNueva !== null };
+  transicionSalidaActiva = salidaNueva !== salidaObjetivo || (uMedObjetivo !== null && uMedNueva !== uMedObjetivo);
+  return { salida: salidaNueva, uMed: uMedNueva };
+}
+
 let rango = { zCercano: 1, zLejano: 2 };
 let rangoCompleto = { zCercano: 1, zLejano: 2 };
 let colocando = false;
@@ -238,7 +291,9 @@ function deslizarA(ev: PointerEvent): void {
   if (!it) { arrastrandoDeslizador = null; return; }
   const r = canvas.getBoundingClientRect();
   const xOjo = xRelativaAlOjo(ev.clientX, r.left, tam().ew, arrastre.mitad);
-  fijarAjuste(arrastre.accion.split(':')[1] ?? '', valorDeDeslizadorEnX(it, xOjo, arrastre.ojo, disp.ancho));
+  // Las mismas profundidades activas que usa el dibujo y el hit-test: el riel visible y el valor
+  // calculado al arrastrar coinciden en todos los modos.
+  fijarAjuste(arrastre.accion.split(':')[1] ?? '', valorDeDeslizadorEnX(it, xOjo, arrastre.ojo, disp.ancho, disp.profundidades));
 }
 
 const controles = new OrbitControls(camara, canvas);
@@ -308,41 +363,116 @@ function tanHCatalogo(): number {
  *  Con los mismos ajustes de la fase C que la pantalla: en objetos 3D la base y la convergencia
  *  llevan los factores de relieve y ventana; en fotos el par se maneja como siempre (base 0). */
 function ojosCatalogo(): Ojos {
-  const { H, ew } = tam(); const cb = obj.camara_blender;
+  const { H, ew, doble } = tam(); const cb = obj.camara_blender;
   const tanH = tanHCatalogo(), aspecto = ew / H;
-  const p = parametrosEstereo(rangoCompleto.zCercano, rangoCompleto.zLejano, tanH, { disparidadMax: cb.disparidad_max_fraccion_ancho, margenVentana: cb.margen_ventana });
-  const ojos = { base: p.base, convergencia: p.convergencia, tanH, aspecto, cerca: Math.min(v.diagonal * 0.02, rangoCompleto.zCercano * 0.5), lejos: rangoCompleto.zLejano + v.diagonal * 4 };
-  // Mismos factores de exhibición que actualizarEstereo, pero sobre el rango completo (el que usa
-  // la impresión y la exportación). Con ajustes neutros son (1, 1) y el resultado es idéntico al anterior.
-  // Derivación única: la calcula el controlador de modos sobre su estado de ajustes de objetos 3D.
-  const fact = modoCtl.factoresObjeto(rangoCompleto.zCercano, rangoCompleto.zLejano, p.convergencia);
-  return ajustarOjosCatalogo(ojos, Boolean(obj.externo?.foto), camara.position.distanceTo(controles.target), fact);
+  const reglas = { disparidadMax: cb.disparidad_max_fraccion_ancho, margenVentana: cb.margen_ventana };
+  const salida = limitarSalida(modoCtl.salida);
+  // El ancho CSS es el del LIENZO COMPLETO (en paralelo/cruzado, el de los dos ojos): el mismo
+  // dato que usa la pantalla, para que impresión y exportación coincidan con el Visor.
+  const vistaFisica = estimarVistaFisica({ anchoCss: canvas.clientWidth || (doble ? ew * 2 : ew), altoCss: H, dpr: v.renderer.getPixelRatio(), modo: modoCtl.modo });
+  const p = salida > 0 && !obj.externo?.foto
+    ? parametrosSalida(rangoCompleto.zCercano, rangoCompleto.zLejano, tanH, salida, vistaFisica, reglas, zMedianaActual)
+    : parametrosEstereo(rangoCompleto.zCercano, rangoCompleto.zLejano, tanH, reglas);
+  const baseOjos = { base: p.base, convergencia: p.convergencia, tanH, aspecto, cerca: Math.min(v.diagonal * 0.02, rangoCompleto.zCercano * 0.5), lejos: rangoCompleto.zLejano + v.diagonal * 4 };
+  // Con salida > 0 manda parametrosSalida sobre el rango completo; con salida === 0 se conservan
+  // exactamente los factores de ventana y relieve de siempre (impresión y exportación idénticas).
+  const conSalida = aplicarSalidaOjosCatalogo(baseOjos, salida, p);
+  const fact = salida > 0 && !obj.externo?.foto
+    ? { separacion: 1, convergencia: 1 }
+    : modoCtl.factoresObjeto(rangoCompleto.zCercano, rangoCompleto.zLejano, p.convergencia);
+  return ajustarOjosCatalogo(conSalida, Boolean(obj.externo?.foto), camara.position.distanceTo(controles.target), fact);
 }
 
+/** Factor de encuadre suavizado y franja de ventana flotante vigentes (solo derivados de render). */
+let factorEncuadreActual = 1;
+let ventanaFlotanteActual = 0;
+
 function actualizarEstereo(): void {
-  const { H, ew } = tam(); const cb = obj.camara_blender;
+  const { H, ew, doble } = tam(); const cb = obj.camara_blender;
   const aspecto = ew / H;
   const [rw, rh] = cb.resolucion_por_vista_px;
   const tanH = tanHAjustado(tanHCatalogo(), rw / rh, aspecto);
+  const reglas = { disparidadMax: cb.disparidad_max_fraccion_ancho, margenVentana: cb.margen_ventana };
+  const salida = limitarSalida(modoCtl.salida);
+  // El ancho CSS es el del LIENZO COMPLETO (en paralelo/cruzado, el de los dos ojos): `ew` es el
+  // ancho de UN ojo y estimarVistaFisica vuelve a dividirlo por 2 en paralelo/cruzado (igual que
+  // hace Educubo con el ancho completo de su contenedor).
+  const vistaFisica = estimarVistaFisica({ anchoCss: canvas.clientWidth || (doble ? ew * 2 : ew), altoCss: H, dpr: v.renderer.getPixelRatio(), modo: modoCtl.modo });
   camara.updateMatrixWorld();
   const adelante = new THREE.Vector3(); camara.getWorldDirection(adelante);
   const derecha = new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 0).normalize();
   const arriba = new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 1).normalize();
+  const camPos = camara.position.toArray() as [number, number, number];
+  const adelanteA = adelante.toArray() as [number, number, number];
+  const derechaA = derecha.toArray() as [number, number, number];
+  const arribaA = arriba.toArray() as [number, number, number];
+  const puntos = girando ? v.muestra : v.puntos;
   // Impresión y exportación siguen con el rango completo, como antes del zoom libre.
-  rangoCompleto = rangoProfundidad(girando ? v.muestra : v.puntos, camara.position.toArray() as [number, number, number], adelante.toArray() as [number, number, number], v.diagonal * 1e-3);
+  rangoCompleto = rangoProfundidad(puntos, camPos, adelanteA, v.diagonal * 1e-3);
   // Solo cuentan los puntos que se ven: con el zoom libre la cámara puede quedar con parte del objeto al costado.
-  rango = rangoVisible(girando ? v.muestra : v.puntos, camara.position.toArray() as [number, number, number], adelante.toArray() as [number, number, number],
-    derecha.toArray() as [number, number, number], arriba.toArray() as [number, number, number], tanH, tanH / aspecto, v.diagonal * 1e-3);
-  const p = parametrosEstereo(rango.zCercano, rango.zLejano, tanH, { disparidadMax: cb.disparidad_max_fraccion_ancho, margenVentana: cb.margen_ventana });
-  // Ajustes de la fase C (ventana y relieve) como factores de exhibición: con los neutros (ventana 0,
-  // relieve 1) los factores son { separacion: 1, convergencia: 1 } y el resultado es 100 % idéntico
-  // al anterior. En fotos no aplican: la disparidad ya está en las tomas y el par se corre aparte.
-  // Una sola derivación: el controlador calcula los factores y deja los suyos vigentes.
-  if (!obj.externo?.foto) {
-    modoCtl.aplicarAjustesObjeto(rango.zCercano, rango.zLejano, p.convergencia);
+  rango = rangoVisible(puntos, camPos, adelanteA, derechaA, arribaA, tanH, tanH / aspecto, v.diagonal * 1e-3);
+
+  let pBase: number;
+  if (salida > 0 && !obj.externo?.foto) {
+    // Anti-reset: se suaviza el VALOR DE CONTROL (y la razón uMed de la mediana) y parametrosSalida
+    // se evalúa SIEMPRE sobre el rango visible ACTUAL de este cuadro, así girar, acercar o alejar
+    // nunca deja la convergencia delante del objeto ni excede el tope frontal, y el encuadre
+    // (factor y ventana flotante) y el HUD salen del mismo resultado renderizado. Con salida > 0
+    // manda salida: ventana y relieve quedan respetados en el estado y se aplican íntegramente al
+    // volver a salida === 0.
+    const tanV = tanH / aspecto;
+    const zMediana = medianaProfundidadVisible(puntos, camPos, adelanteA, derechaA, arribaA, tanH, tanV, v.diagonal * 1e-3);
+    zMedianaActual = zMediana;
+    // Razón normalizada de la mediana en (0, 1): 0 = frente, 1 = fondo. Se suaviza para que la
+    // mediana no salte al girar; sin mediana observable se conserva la última. La uMed es relativa
+    // al rango de CADA cuadro, así al reconstruirla sigue al rango actual.
+    const invCercR = 1 / rango.zCercano;
+    const invLejR = 1 / Math.max(rango.zLejano, rango.zCercano * 1.05);
+    let uMed: number | null = null;
+    if (zMediana !== null) {
+      const u = (invCercR - 1 / zMediana) / (invCercR - invLejR);
+      if (u > 0 && u < 1) uMed = u;
+    }
+    const { salida: salidaSuave, uMed: uMedSuave } = suavizarControlSalida(salida, uMed);
+    const zMedSuavizada = uMedSuave !== null ? 1 / (invCercR - uMedSuave * (invCercR - invLejR)) : null;
+    const par = parametrosSalida(rango.zCercano, rango.zLejano, tanH, salidaSuave, vistaFisica, reglas, zMedSuavizada);
+    const bk = par.base * par.k, invC = 1 / par.convergencia;
+    const paso = Math.max(1, Math.ceil(puntos.length / 3 / 4000));
+    let maxBorde = 0;
+    for (let i = 0; i + 2 < puntos.length; i += 3 * paso) {
+      const x = puntos[i] - camPos[0], y = puntos[i + 1] - camPos[1], z = puntos[i + 2] - camPos[2];
+      const prof = x * adelanteA[0] + y * adelanteA[1] + z * adelanteA[2];
+      if (prof <= 0) continue;
+      const lx = x * derechaA[0] + y * derechaA[1] + z * derechaA[2];
+      const ly = x * arribaA[0] + y * arribaA[1] + z * arribaA[2];
+      // Margen holgado (1,6): no se descartan puntos cerca del borde, que son justamente los que
+      // definen la violación de ventana con paralaje negativa.
+      if (Math.abs(lx) > prof * tanH * 1.6 || Math.abs(ly) > prof * tanV * 1.6) continue;
+      const b = bordeConParalaje(lx, prof, bk * (invC - 1 / prof), tanH);
+      if (b > maxBorde) maxBorde = b;
+    }
+    // El factor y la ventana flotante salen del MISMO par renderizado: con el control suavizado,
+    // mover la barra o cambiar de preset los mueve suaves, y un giro o zoom los mantiene
+    // alineados con el render (sin suavizado extra que los desincronice del frustum).
+    encuadreBordes = factorEncuadreBorde(maxBorde);
+    pBase = par.base;
+    factorEncuadreActual = encuadreBordes.factor;
+    ventanaFlotanteActual = encuadreBordes.ventanaFlotante;
+    dFrenteActual = par.dFrente ?? 0;
+    ojos = { base: par.base, convergencia: par.convergencia, tanH, aspecto, cerca: Math.min(v.diagonal * 0.02, rango.zCercano * 0.5), lejos: rango.zLejano + v.diagonal * 4 };
+  } else {
+    const p = parametrosEstereo(rango.zCercano, rango.zLejano, tanH, reglas);
+    pBase = p.base;
+    // Ajustes viejos (ventana y relieve) como factores de exhibición: con los neutros son (1, 1)
+    // y el resultado es 100 % idéntico al anterior. En fotos no aplican.
+    if (!obj.externo?.foto) modoCtl.aplicarAjustesObjeto(rango.zCercano, rango.zLejano, p.convergencia);
+    ojos = { base: p.base * modoCtl.separacion, convergencia: p.convergencia * modoCtl.convergencia, tanH, aspecto, cerca: Math.min(v.diagonal * 0.02, rango.zCercano * 0.5), lejos: rango.zLejano + v.diagonal * 4 };
+    // Al volver a salida === 0 se restaura exactamente el estado del usuario, sin factor acumulado.
+    suaveControlSalida = null; ultimoSuavizadoControl = 0; transicionSalidaActiva = false;
+    zMedianaActual = null;
+    factorEncuadreActual = 1; ventanaFlotanteActual = 0; encuadreBordes = { factor: 1, ventanaFlotante: 0 };
+    dFrenteActual = 0;
   }
-  // Factores de exhibición del controlador de modos (1 = sin cambio).
-  ojos = { base: p.base * modoCtl.separacion, convergencia: p.convergencia * modoCtl.convergencia, tanH, aspecto, cerca: Math.min(v.diagonal * 0.02, rango.zCercano * 0.5), lejos: rango.zLejano + v.diagonal * 4 };
   // Fotos estéreo reales: la disparidad ya está en las fotos; las cámaras no se separan y no se gira.
   aplicarModoInteraccion();
   if (obj.externo?.foto) { ojos.base = 0; ojos.convergencia = camara.position.distanceTo(controles.target); aplicarCorrimientoFoto(); }
@@ -350,11 +480,10 @@ function actualizarEstereo(): void {
   const dist = camara.position.distanceTo(controles.target);
   if (dist < cb.distancia * 0.98 && !obj.externo?.foto) {
     const ref = controles.target.clone().addScaledVector(adelante, -cb.distancia);
-    const rRef = rangoVisible(girando ? v.muestra : v.puntos, ref.toArray() as [number, number, number], adelante.toArray() as [number, number, number],
-      derecha.toArray() as [number, number, number], arriba.toArray() as [number, number, number], tanH, tanH / aspecto, v.diagonal * 1e-3);
-    const pRef = parametrosEstereo(rRef.zCercano, rRef.zLejano, tanH, { disparidadMax: cb.disparidad_max_fraccion_ancho, margenVentana: cb.margen_ventana });
+    const rRef = rangoVisible(puntos, ref.toArray() as [number, number, number], adelanteA, derechaA, arribaA, tanH, tanH / aspecto, v.diagonal * 1e-3);
+    const pRef = parametrosEstereo(rRef.zCercano, rRef.zLejano, tanH, reglas);
     // Relativa a la distancia: acercarse «achicando al observador» en proporción da 100 %; lo que baja de ahí es reducción extra.
-    escalaObservador = pRef.base > 0 && dist > 0 ? Math.min(1, (p.base / dist) / (pRef.base / cb.distancia)) : 1;
+    escalaObservador = pRef.base > 0 && dist > 0 ? Math.min(1, (pBase / dist) / (pRef.base / cb.distancia)) : 1;
   } else escalaObservador = 1;
   camara.aspect = aspecto; camara.fov = fovVerticalDesdeTanH(tanH, aspecto); camara.near = ojos.cerca; camara.far = ojos.lejos; camara.updateProjectionMatrix();
 }
@@ -383,12 +512,13 @@ function aplicarCorrimientoFoto(mono: boolean = modoCtl.modo === 'mono'): void {
   }
 }
 
-/** Fija un ajuste por nombre de campo (ventana, relieve, corrimientoH, corrimientoV), acotado con su
- *  limitador; en fotos corre los planos al momento. Usado por los deslizadores del HUD y por «accion».
- *  Los ajustes de objetos 3D (ventana, relieve) viven en modoCtl: acá solo se los escribe. */
+/** Fija un ajuste por nombre de campo (ventana, relieve, salida, corrimientoH, corrimientoV),
+ *  acotado con su limitador; en fotos corre los planos al momento. Usado por los deslizadores del
+ *  HUD y por «accion». Los ajustes de objetos 3D (ventana, relieve, salida) viven en modoCtl. */
 function fijarAjuste(campo: string, valor: number): void {
   if (campo === 'ventana') modoCtl.setVentana(valor);
   else if (campo === 'relieve') modoCtl.setRelieve(valor);
+  else if (campo === 'salida') modoCtl.setSalida(valor);
   else if (campo === 'corrimientoH') { ajustesFoto = limitarAjustesFoto({ ...ajustesFoto, corrimientoH: valor }); aplicarCorrimientoFoto(); }
   else if (campo === 'corrimientoV') { ajustesFoto = limitarAjustesFoto({ ...ajustesFoto, corrimientoV: valor }); aplicarCorrimientoFoto(); }
   else return;
@@ -544,7 +674,9 @@ function estadoHud(ancho: number, alto: number): EstadoHud {
     aviso: Date.now() < avisoHasta ? aviso : '', sugerencia: cargando ? 'Cargando el modelo…' : sug,
     ejes: v.ejesVisibles,
     esFoto: Boolean(obj.externo?.foto), modoMover,
-    ajustesEstado: { ventana: modoCtl.ventana, relieve: modoCtl.relieve, corrimientoH: ajustesFoto.corrimientoH, corrimientoV: ajustesFoto.corrimientoV },
+    ajustesEstado: { ventana: modoCtl.ventana, relieve: modoCtl.relieve, salida: modoCtl.salida, corrimientoH: ajustesFoto.corrimientoH, corrimientoV: ajustesFoto.corrimientoV },
+    salida: modoCtl.salida,
+    dFrenteHud: dFrenteActual,
     credito: { texto: obj.atribucion.texto, avisos: obj.atribucion.avisos_marca ?? [], nota: obj.atribucion.nota, etiqueta: etiquetaUso(obj) },
     nc: { hay: hayNC, mostrar: mostrarNC },
   };
@@ -607,8 +739,14 @@ function rectFotoEnVista(grupo: THREE.Group, ojo: -1 | 1, ojosVista: Ojos, ew: n
 }
 
 /** Recalcula la cobertura del contenido detrás del HUD (mono: vacía, todo queda opaco). */
+/** Ojos derivados para el render: el factor de encuadre abre el tanH del frustum de cada ojo sin
+ *  tocar la cámara del usuario ni acumularse entre cuadros. */
+function ojosConEncuadre(): Ojos {
+  return factorEncuadreActual === 1 ? ojos : { ...ojos, tanH: ojos.tanH * factorEncuadreActual };
+}
+
 function actualizarCoberturaHud(): void {
-  coberturaHud = modoCtl.modo === 'mono' ? COBERTURA_VACIA : calcularCoberturaHud(ojos);
+  coberturaHud = modoCtl.modo === 'mono' ? COBERTURA_VACIA : calcularCoberturaHud(ojosConEncuadre());
 }
 
 /** Opacidades actuales del HUD con la cobertura cacheada y el elemento activo de este momento. */
@@ -640,24 +778,73 @@ function redibujarHud(): void {
   hudSucio = false; ultimoHud = performance.now(); sucio = true;
 }
 
+/** Ventana flotante en los modos dobles: franja opaca del color de fondo en el borde del ojo
+ *  correspondiente cuando, aun con el encuadre máximo (1,45), una parte con d < 0 toca el borde
+ *  lateral. La ventana flota DELANTE (disparidad negativa): el ojo IZQUIERDO recorta su borde
+ *  IZQUIERDO y el DERECHO su borde DERECHO. En paralelo el ojo izquierdo es la mitad izquierda
+ *  (franja en el borde exterior izquierdo del lienzo) y el derecho la mitad derecha (borde
+ *  exterior derecho); en cruzado están cruzados: el ojo izquierdo se dibuja en la mitad derecha
+ *  (franja pegada al centro, borde izquierdo de esa mitad) y el derecho en la mitad izquierda
+ *  (franja pegada al centro, borde derecho de esa mitad). En anaglifo el recorte va POR OJO dentro
+ *  de cada pasada de render (ver recortarFranjaOjo). Es una máscara a paralaje cero sobre el
+ *  lienzo final, sin tapar el objeto ni el HUD interior. */
+function dibujarVentanaFlotante(r: THREE.WebGLRenderer, W: number, H: number, ew: number, doble: boolean, modo: Modo): void {
+  if (!(modoCtl.salida > 0) || !(ventanaFlotanteActual > 0) || modo === 'mono' || !doble) return;
+  const w = Math.max(1, Math.round(ventanaFlotanteActual * ew));
+  const rects: [number, number, number, number][] = modo === 'paralelo'
+    ? [[0, 0, w, H], [W - w, 0, w, H]]
+    : [[ew - w, 0, w, H], [ew, 0, w, H]];
+  r.setClearColor(0xfbf7ec, 1);
+  r.setScissorTest(true);
+  for (const [x, y, w, h] of rects) {
+    r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); r.clear(true, false, false);
+  }
+  r.setScissorTest(false);
+  r.setViewport(0, 0, W, H);
+}
+
+/** Ventana flotante por ojo en anaglifo: dentro del render target de UN ojo borra con el color de
+ *  fondo la franja del borde correspondiente (ojo izquierdo: su borde izquierdo; ojo derecho: su
+ *  borde derecho), antes de mezclar. Así la máscara a paralaje cero es por ojo y no tapa a los
+ *  dos ojos juntos después de la mezcla. */
+function recortarFranjaOjo(rt: THREE.WebGLRenderTarget, ojo: -1 | 1, W: number, H: number, franja: number): void {
+  const r = v.renderer;
+  const w = Math.max(1, Math.round(franja * W));
+  r.setRenderTarget(rt);
+  r.setViewport(0, 0, W, H);
+  r.setClearColor(0xfbf7ec, 1);
+  r.setScissorTest(true);
+  if (ojo === -1) r.setScissor(0, 0, w, H);
+  else r.setScissor(W - w, 0, w, H);
+  r.clear(true, false, false);
+  r.setScissorTest(false);
+  r.setRenderTarget(null);
+}
+
 function render(): void {
   const { W, H, doble, ew } = tam(); const dpr = v.renderer.getPixelRatio();
   const modo = modoCtl.modo;
+  const ojosRender = ojosConEncuadre();
   const r = v.renderer; r.setRenderTarget(null); r.setViewport(0, 0, W, H); r.setClearColor(0xfbf7ec, 1); r.clear();
   if (!v.modelo) return;
   if (modo === 'mono') {
-    v.renderOjo(v.camaraOjo(0, ojos), null, Math.round(W * dpr), Math.round(H * dpr), huds.get(0)!.t, [0, 0, W, H]);
+    v.renderOjo(v.camaraOjo(0, ojosRender), null, Math.round(W * dpr), Math.round(H * dpr), huds.get(0)!.t, [0, 0, W, H]);
   } else if (doble) {
     const orden: Ojo[] = modo === 'cruzado' ? [1, -1] : [-1, 1];
-    orden.forEach((ojo, i) => v.renderOjo(v.camaraOjo(ojo, ojos), null, Math.round(ew * dpr), Math.round(H * dpr), huds.get(ojo)!.t, [i * ew, 0, ew, H]));
+    orden.forEach((ojo, i) => v.renderOjo(v.camaraOjo(ojo, ojosRender), null, Math.round(ew * dpr), Math.round(H * dpr), huds.get(ojo)!.t, [i * ew, 0, ew, H]));
   } else {
     const w = Math.round(W * dpr), h = Math.round(H * dpr);
     const a = v.rt('ojoIzq', w, h, false), b = v.rt('ojoDer', w, h, false);
-    v.renderOjo(v.camaraOjo(-1, ojos), a, w, h, huds.get(-1)!.t, undefined, muestrasAnaglifo, 'escena-anaglifo');
-    v.renderOjo(v.camaraOjo(1, ojos), b, w, h, huds.get(1)!.t, undefined, muestrasAnaglifo, 'escena-anaglifo');
+    v.renderOjo(v.camaraOjo(-1, ojosRender), a, w, h, huds.get(-1)!.t, undefined, muestrasAnaglifo, 'escena-anaglifo');
+    // Ventana flotante POR OJO: el ojo izquierdo recorta su franja en su borde izquierdo y el
+    // derecho la suya en su borde derecho, dentro de cada render target y antes de mezclar.
+    if (modoCtl.salida > 0 && ventanaFlotanteActual > 0) recortarFranjaOjo(a, -1, W, H, ventanaFlotanteActual);
+    v.renderOjo(v.camaraOjo(1, ojosRender), b, w, h, huds.get(1)!.t, undefined, muestrasAnaglifo, 'escena-anaglifo');
+    if (modoCtl.salida > 0 && ventanaFlotanteActual > 0) recortarFranjaOjo(b, 1, W, H, ventanaFlotanteActual);
     const m = modo === 'rojo-cian' ? DUBOIS_ROJO_CIAN : DUBOIS_VERDE_MAGENTA;
     v.mezclar(a.texture, b.texture, m.izquierda as number[][], m.derecha as number[][], null, [0, 0, W, H]);
   }
+  dibujarVentanaFlotante(r, W, H, ew, doble, modo);
 }
 
 let medico: { hasta: number; tiempos: number[]; girar: boolean } | null = null;
@@ -689,6 +876,7 @@ function bucle(): void {
     const nuevas = calcularOpacidadesHudActuales(disp);
     if (!mismasOpacidades(nuevas, opacidadesHud)) { opacidadesHud = nuevas; hudSucio = true; }
   }
+  if (transicionSalidaActiva) hudSucio = true; // la disparidad del HUD sigue al frente del objeto
   if (hudSucio || (sucio && performance.now() - ultimoHud > 250)) redibujarHud();
   if (sucio) {
     const t0 = performance.now();
@@ -698,7 +886,8 @@ function bucle(): void {
       gl.finish();
       medico.tiempos.push(performance.now() - t0);
     }
-    sucio = false;
+    // Render bajo demanda mientras haya transición; al converger queda fijado el valor exacto.
+    sucio = transicionSalidaActiva;
   }
 }
 
@@ -1334,6 +1523,10 @@ async function accion(a: string): Promise<void> {
   }
   else if (k === 'reiniciar') { vistaBlender(); avisar('Volviste a la vista del render de Blender.'); }
   else if (k === 'recorte') { abrirRecorteActual(); }
+  else if (k === 'salida') {
+    // Presets «Detrás» / «En el vidrio» / «Sale» del panel «Ajustes».
+    if (val !== undefined && val !== '' && Number.isFinite(Number(val))) fijarAjuste('salida', limitarSalida(Number(val)));
+  }
   else if (k === 'ejes') { const visibles = v.setEjes(!v.ejesVisibles); avisar(visibles ? 'Ejes visibles' : 'Ejes ocultos', 1800); }
   else if (k === 'exportar') { const j = exportarVista(); bajar(`vista_${obj.id}.json`, new Blob([JSON.stringify(j, null, 1)], { type: 'application/json' })); avisar(`Vista exportada: vista_${obj.id}.json`); }
   else if (k === 'imodo') impresion.modo = val as Modo;
@@ -1348,6 +1541,7 @@ async function accion(a: string): Promise<void> {
     if (Number.isFinite(delta)) {
       const actual = campo === 'ventana' ? modoCtl.ventana
         : campo === 'relieve' ? modoCtl.relieve
+        : campo === 'salida' ? modoCtl.salida
         : campo === 'corrimientoH' ? ajustesFoto.corrimientoH
         : campo === 'corrimientoV' ? ajustesFoto.corrimientoV : NaN;
       if (Number.isFinite(actual)) fijarAjuste(campo, actual + delta);
@@ -1407,6 +1601,11 @@ window.__visor = {
       sucio = true; hudSucio = true;
       return acotado;
     },
+    /** Control «Salir de la pantalla»: leer y fijar (0 = Detrás, 0,25 = En el vidrio, 0,75 = Sale, 1 = tope). */
+    salida: (valor?: number): number => {
+      if (valor !== undefined) fijarAjuste('salida', valor);
+      return modoCtl.salida;
+    },
     fijarFoto: (parcial: Partial<AjustesFoto>): AjustesFoto => {
       ajustesFoto = limitarAjustesFoto({ ...ajustesFoto, ...parcial });
       aplicarCorrimientoFoto();
@@ -1432,7 +1631,7 @@ window.__visor = {
     mouseLeft: controles.mouseButtons.LEFT,
     touchOne: controles.touches.ONE,
   }),
-  estereo: () => ({ ...ojos, ...rango, escalaObservador, vista: vistaActual(), distanciaBlender: obj.camara_blender.distancia, minDistance: controles.minDistance, maxDistance: controles.maxDistance }),
+  estereo: () => ({ ...ojos, ...rango, escalaObservador, vista: vistaActual(), distanciaBlender: obj.camara_blender.distancia, minDistance: controles.minDistance, maxDistance: controles.maxDistance, salida: modoCtl.salida, dFrente: dFrenteActual, factorEncuadre: factorEncuadreActual, ventanaFlotante: ventanaFlotanteActual }),
   hud: () => ({ disp, niveles: Object.fromEntries(['etiqueta', 'valor', 'titulo'].map((n) => [n, corrimiento(n as 'valor', 1, disp?.ancho ?? 0) * 2])) }),
   /** Tanda 4: opacidades actuales del HUD (mapa único compartido por los dos ojos). */
   opacidadesHud: () => ({ ...opacidadesHud }),

@@ -25,7 +25,7 @@ describe('constantes y valores iniciales', () => {
   });
 
   it('los ajustes iniciales son los neutros: reproducen el comportamiento anterior exacto', () => {
-    expect(AJUSTES_OBJETO_INICIAL).toEqual({ ventana: 0, relieve: 1 });
+    expect(AJUSTES_OBJETO_INICIAL).toEqual({ ventana: 0, relieve: 1, salida: 0 });
     expect(AJUSTES_FOTO_INICIAL).toEqual({ corrimientoH: 0, corrimientoV: 0 });
     // y son estables según sus propios limitadores
     expect(limitarAjustesObjeto(AJUSTES_OBJETO_INICIAL)).toEqual(AJUSTES_OBJETO_INICIAL);
@@ -171,28 +171,38 @@ describe('desplazarImagenCanvas (ayudante con DOM)', () => {
 
 describe('camposAjustesVista (campo nuevo «ajustes» de estereoscop-ia/vista@1)', () => {
   it('para objetos 3D devuelve { tipo: "objeto", ventana, relieve } con los valores aplicados', () => {
-    expect(camposAjustesVista(false, { ventana: 0.3, relieve: 1.25 }, { corrimientoH: 0.02, corrimientoV: 0.01 }))
+    expect(camposAjustesVista(false, { ventana: 0.3, relieve: 1.25, salida: 0 }, { corrimientoH: 0.02, corrimientoV: 0.01 }))
       .toEqual({ tipo: 'objeto', ventana: 0.3, relieve: 1.25 });
     // los ajustes de foto no influyen en el subobjeto de un objeto 3D
-    expect(camposAjustesVista(false, { ventana: 0.3, relieve: 1.25 }, { corrimientoH: 0.08, corrimientoV: -0.05 }))
+    expect(camposAjustesVista(false, { ventana: 0.3, relieve: 1.25, salida: 0 }, { corrimientoH: 0.08, corrimientoV: -0.05 }))
       .toEqual({ tipo: 'objeto', ventana: 0.3, relieve: 1.25 });
   });
 
+  it('con salida === 0 OMITE la clave `salida` (vista@1 con el valor por defecto idéntica a hoy) y con salida > 0 la incluye', () => {
+    const sinSalida = camposAjustesVista(false, { ventana: 0.3, relieve: 1.25, salida: 0 }, AJUSTES_FOTO_INICIAL);
+    expect(Object.hasOwn(sinSalida, 'salida')).toBe(false);
+    expect(JSON.stringify(sinSalida)).toBe('{"tipo":"objeto","ventana":0.3,"relieve":1.25}');
+    expect(camposAjustesVista(false, { ventana: 0.3, relieve: 1.25, salida: 0.75 }, AJUSTES_FOTO_INICIAL))
+      .toEqual({ tipo: 'objeto', ventana: 0.3, relieve: 1.25, salida: 0.75 });
+    expect(Object.hasOwn(camposAjustesVista(false, { ventana: 0.3, relieve: 1.25, salida: 0.75 }, AJUSTES_FOTO_INICIAL), 'salida')).toBe(true);
+  });
+
   it('para fotos devuelve { tipo: "foto", corrimiento_h, corrimiento_v } en snake_case, sin los de objeto', () => {
-    expect(camposAjustesVista(true, { ventana: 0.9, relieve: 1.5 }, { corrimientoH: 0.02, corrimientoV: -0.01 }))
+    expect(camposAjustesVista(true, { ventana: 0.9, relieve: 1.5, salida: 0 }, { corrimientoH: 0.02, corrimientoV: -0.01 }))
       .toEqual({ tipo: 'foto', corrimiento_h: 0.02, corrimiento_v: -0.01 });
   });
 
   it('acota los valores fuera de rango antes de publicarlos (los mismos topes que aplican en el visor)', () => {
-    expect(camposAjustesVista(false, { ventana: 2, relieve: -1 }, AJUSTES_FOTO_INICIAL))
+    expect(camposAjustesVista(false, { ventana: 2, relieve: -1, salida: 0 }, AJUSTES_FOTO_INICIAL))
       .toEqual({ tipo: 'objeto', ventana: 1, relieve: 0 });
     expect(camposAjustesVista(true, AJUSTES_OBJETO_INICIAL, { corrimientoH: 9, corrimientoV: -9 }))
       .toEqual({ tipo: 'foto', corrimiento_h: 0.08, corrimiento_v: -0.05 });
   });
 
   it('con los ajustes neutros (iniciales) reproduce el comportamiento anterior exacto', () => {
-    expect(camposAjustesVista(false, AJUSTES_OBJETO_INICIAL, AJUSTES_FOTO_INICIAL))
-      .toEqual({ tipo: 'objeto', ventana: 0, relieve: 1 });
+    const neutros = camposAjustesVista(false, AJUSTES_OBJETO_INICIAL, AJUSTES_FOTO_INICIAL);
+    expect(neutros).toEqual({ tipo: 'objeto', ventana: 0, relieve: 1 });
+    expect(Object.hasOwn(neutros, 'salida')).toBe(false); // sin clave `salida`: igual a antes del control
     expect(camposAjustesVista(true, AJUSTES_OBJETO_INICIAL, AJUSTES_FOTO_INICIAL))
       .toEqual({ tipo: 'foto', corrimiento_h: 0, corrimiento_v: 0 });
   });
@@ -200,7 +210,7 @@ describe('camposAjustesVista (campo nuevo «ajustes» de estereoscop-ia/vista@1)
   it('los valores dentro del rango vuelven idénticos: lo publicado es lo que el visor aplica', () => {
     for (const ventana of [0, 0.5, 1]) {
       for (const relieve of [0, 1, 1.5]) {
-        expect(camposAjustesVista(false, { ventana, relieve }, AJUSTES_FOTO_INICIAL)).toEqual({ tipo: 'objeto', ventana, relieve });
+        expect(camposAjustesVista(false, { ventana, relieve, salida: 0 }, AJUSTES_FOTO_INICIAL)).toEqual({ tipo: 'objeto', ventana, relieve });
       }
     }
     for (const [h, v] of [[0.08, 0.05], [-0.08, -0.05], [0.01, 0], [0, 0]] as const) {
